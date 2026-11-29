@@ -2,7 +2,7 @@
 
 All notable changes to this project will be documented in this file.
 
-## [Unreleased]
+## [0.5.3] - 2026-11-29
 
 ### Added
 - `npm publish` guard: `prepublishOnly` checks for Node 22 or 24, builds, and
