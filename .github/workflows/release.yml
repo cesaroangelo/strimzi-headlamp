@@ -181,10 +181,17 @@ jobs:
           # and the release disagree. GitHub needs a moment to compute
           # mergeability, so retry. If it still fails, the release is already
           # out; leave the PR for a human and let the drift job flag it.
-          # --delete-branch is avoided on purpose: it checks out main locally,
-          # which a tag checkout does not have, and fails after merging.
+          #
+          # The merge goes through the REST API, not `gh pr merge`. main
+          # requires signed commits, and the commit above is not signed, so
+          # gh sees the pull request as blocked and refuses it. A squash merge
+          # is still allowed: GitHub writes and signs the squashed commit.
+          NUMBER=$(gh pr view "$BRANCH" --json number -q .number)
           for i in 1 2 3 4 5 6; do
-            gh pr merge "$BRANCH" --squash || true
+            gh api -X PUT "repos/${GITHUB_REPOSITORY}/pulls/${NUMBER}/merge" \
+              -f merge_method=squash \
+              -f commit_title="Add Artifact Hub metadata for v${VERSION} (#${NUMBER})" \
+              -f commit_message="" > /dev/null || true
             if [ "$(gh pr view "$BRANCH" --json state -q .state)" = "MERGED" ]; then
               git push origin --delete "$BRANCH" || true
               echo "✅ metadata merged"

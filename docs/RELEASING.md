@@ -47,6 +47,11 @@ Artifact Hub can index, and it will keep serving the wrong archive until the
 next version appears. That is what happened to 0.5.0: the catalog offered
 0.5.0 and installed 0.3.9 for six weeks.
 
+`main` requires signed commits. The workflow's own commit is not signed, so
+it merges the metadata pull request as a squash, which GitHub signs. If the
+merge still fails, the release is already out: merge the pull request by
+hand.
+
 Two checks guard this. Pull request validation rejects a metadata file whose
 version, directory and archive URL disagree. `artifacthub-drift.yml` runs
 daily, compares what Artifact Hub serves against the latest release, and
