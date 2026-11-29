@@ -5,26 +5,30 @@ name: PR Validation
 
 on:
   pull_request:
-    branches: [ main, develop ]
+    branches: [ main ]
     types: [opened, synchronize, reopened]
 
 permissions:
   contents: read
-  pull-requests: write
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
 
 jobs:
   validate:
     name: Validate Pull Request
     runs-on: ubuntu-latest
+    timeout-minutes: 15
 
     steps:
       - name: Checkout code
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           fetch-depth: 0
 
       - name: Setup Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: '24.x'
           cache: 'npm'
@@ -101,6 +105,11 @@ jobs:
           print(f'checked {len(files)} metadata file(s), all consistent')
           CHECK
 
+      # The badges workflow runs this on main. Run it here too, so a change
+      # that breaks it is caught before the merge.
+      - name: Check badge data can be generated
+        run: python3 scripts/generate-badges.py "$RUNNER_TEMP/badges"
+
       - name: Check for critical TODOs
         id: todo-check
         run: |
@@ -126,8 +135,22 @@ jobs:
             echo "   Consider documenting your changes"
           fi
 
+      # Only the dependencies that end up in the plugin. The build tools come
+      # from the Headlamp SDK and are not shipped. A warning here, not a
+      # failure: an advisory is rarely caused by the pull request at hand.
+      # The release and the weekly audit do stop on it.
+      - name: Audit shipped dependencies
+        continue-on-error: true
+        run: npm audit --omit=dev --audit-level=moderate
+
       - name: Run linter
         run: npm run lint
+
+      - name: Check formatting
+        run: npm run format:check
+
+      - name: Type check
+        run: npm run tsc
 
       - name: Run tests
         run: npm run test
@@ -162,7 +185,33 @@ jobs:
             echo "- ✅ No critical TODOs" >> $GITHUB_STEP_SUMMARY
           fi
 
-          # Build status
-          echo "- ✅ Linter passed" >> $GITHUB_STEP_SUMMARY
-          echo "- ✅ Tests passed" >> $GITHUB_STEP_SUMMARY
-          echo "- ✅ Build successful" >> $GITHUB_STEP_SUMMARY
+          echo "- Audit, lint, format, type check, tests and build: ${{ job.status }}" >> $GITHUB_STEP_SUMMARY
+
+  # The plugin supports two Node versions. Check the older one before merge,
+  # not after.
+  node-22:
+    name: Build and test on Node.js 22
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '22.x'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Type check
+        run: npm run tsc
+
+      - name: Run tests
+        run: npm run test
+
+      - name: Build plugin
+        run: npm run build

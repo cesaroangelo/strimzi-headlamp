@@ -47,7 +47,8 @@ def strimzi_versions():
             m = re.search(r'static apiVersion\s*=\s*(\[[^\]]*\]|[\'"][^\'"]+[\'"])', f.read())
         if not m:
             continue
-        found = set(re.findall(r'kafka\.strimzi\.io/(v[0-9a-z]+)', m.group(1)))
+        # Any Strimzi group counts: StrimziPodSet lives in core.strimzi.io.
+        found = set(re.findall(r'[a-z]+\.strimzi\.io/(v[0-9a-z]+)', m.group(1)))
         supported = found if supported is None else supported & found
     if not supported:
         sys.exit('no Strimzi API version is supported by every resource class')
