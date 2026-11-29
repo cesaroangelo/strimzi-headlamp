@@ -1,0 +1,129 @@
+version: 0.5.3
+name: headlamp_strimzi
+displayName: Strimzi
+createdAt: 2026-11-29T19:49:43Z
+description: A Headlamp plugin for managing Strimzi (Apache Kafka on Kubernetes) resources
+logoURL: https://raw.githubusercontent.com/strimzi/strimzi-kafka-operator/main/documentation/logo/strimzi_logo.png
+license: Apache-2.0
+homeURL: https://github.com/cesaroangelo/strimzi-headlamp
+keywords:
+  - headlamp
+  - headlamp-plugin
+  - kubernetes
+  - strimzi
+  - kafka
+screenshots:
+  - title: Plugin Demo
+    url: https://img.youtube.com/vi/MNt28s6b5d8/sddefault.jpg
+readme: |
+  # Strimzi Headlamp Plugin
+
+  Manage Strimzi resources - Apache Kafka on Kubernetes - from the Headlamp UI.
+
+  ## Demo
+
+  [![Plugin Demo](https://img.youtube.com/vi/MNt28s6b5d8/sddefault.jpg)](https://www.youtube.com/watch?v=MNt28s6b5d8)
+
+  ## Features
+
+  - **Kafka clusters**: status, version, replicas, KRaft or ZooKeeper mode, and
+    a topology view of node pools and pods
+  - **Topics**: create, edit and delete, with partitions, replicas, retention,
+    compression and min in-sync replicas
+  - **Users**: create and delete, with SCRAM-SHA-512 or TLS authentication and
+    ACL rules; view the generated password or certificate
+  - **Connect clusters**: replicas, version, bootstrap servers, the REST
+    endpoint, and the connector plugins the operator found
+  - **Connectors**: desired state against runtime state, per-task detail, and
+    pause, resume or start in one step; values that look like credentials stay
+    masked until you ask for them
+  - **Resource map**: Strimzi resources appear on Headlamp's map, linked to the
+    cluster they belong to
+  - Works across namespaces, with search and sorting on every list
+
+  ## Requirements
+
+  - Headlamp 0.30 or later
+  - A cluster running the Strimzi operator. Both API versions work: `v1beta2`
+    on Strimzi 0.x, and `v1` on Strimzi 1.0 and later. The plugin checks which
+    one the cluster serves and uses it.
+
+  ## Documentation
+
+  Install steps, supported resources and guides are in the
+  [project README](https://github.com/cesaroangelo/strimzi-headlamp#readme).
+maintainers:
+  - name: Angelo Cesaro
+    email: cesaro.angelo@gmail.com
+provider:
+  name: Angelo Cesaro
+changes:
+  - kind: fixed
+    description: "Actions went to the wrong cluster with several clusters in view"
+  - kind: fixed
+    description: "\"Strimzi not detected\" could show on a cluster that has Strimzi"
+  - kind: fixed
+    description: "Kafka clusters with node pools showed \"N/A\" replicas"
+  - kind: fixed
+    description: "Saving a topic no longer writes values the user did not set"
+  - kind: fixed
+    description: "Retention, compression and min in-sync replicas can be cleared again"
+  - kind: fixed
+    description: "A topic or user can no longer be created without a Kafka cluster"
+  - kind: fixed
+    description: "\"View Secret\" reads the Secret the operator names in the status, so it works with a User Operator secret prefix"
+  - kind: fixed
+    description: "The topology needs access to the Kafka cluster's namespace only, and says so when a list is forbidden instead of showing an empty graph"
+  - kind: fixed
+    description: "An error on one page no longer stays on screen after moving to another"
+  - kind: fixed
+    description: "Local testing guide: copy the project's package.json, and turn on \"Load development plugins\" on recent Headlamp desktop versions"
+  - kind: security
+    description: "The credentials of a user are read from the cluster only after the warning is confirmed, not before it is shown"
+  - kind: added
+    description: "Kafka cluster page: node pools and listener addresses"
+  - kind: added
+    description: "Topic page: Kafka cluster, topic name in Kafka, and configuration"
+  - kind: added
+    description: "User page: username, Secret name, ACL rules and quotas"
+  - kind: added
+    description: "A cluster column on every list when several clusters are in view"
+  - kind: added
+    description: "ACL rules for transactional IDs, and a pick list for the operations"
+  - kind: added
+    description: "Form validation: resource names, whole numbers, and required fields, with the reason shown next to the field"
+  - kind: added
+    description: "npm publish guard: prepublishOnly checks for Node 22 or 24, builds, and refuses to publish without dist/main.js"
+  - kind: added
+    description: ".nvmrc pinning Node 24, and publishConfig.access so a plain npm publish works"
+  - kind: added
+    description: "README: downloads chart"
+  - kind: added
+    description: "Component tests for the forms and for every action, and a weekly audit of the shipped dependencies"
+  - kind: changed
+    description: "Headlamp 0.30 or later is required"
+  - kind: changed
+    description: "Topic and user dialogs, the credentials view, the topology and the JSON editor use standard dialogs: Esc closes them, focus stays inside, and every field has a label"
+  - kind: changed
+    description: "Edit, delete and other actions show only when the user may run them"
+  - kind: changed
+    description: "New topics leave partitions and replicas empty, which means the broker default, instead of 3 and 3"
+  - kind: changed
+    description: "The topology follows the cluster live instead of loading once"
+  - kind: changed
+    description: "The JSON editor in the topology covers the Kafka cluster and node pools"
+  - kind: changed
+    description: "Pull request checks add the type check, a formatting check and Node 22"
+  - kind: changed
+    description: "GitHub Actions are pinned to commit hashes"
+  - kind: changed
+    description: "The GitHub release notes list the changes of the version, taken from this file, instead of only linking to it"
+  - kind: changed
+    description: "Supported Node versions move from 20 and 22 to 22 and 24"
+  - kind: changed
+    description: "README: add an npm version badge and rename the npm downloads badge to \"npm pulls\""
+annotations:
+  headlamp/plugin/archive-url: https://github.com/cesaroangelo/strimzi-headlamp/releases/download/v0.5.3/acesaro-strimzi-headlamp-0.5.3.tar.gz
+  headlamp/plugin/archive-checksum: "sha256:37b40d7a31c83fd58574cdcc3730b62dda46984dc2d2f1ddaaea3cba889eedb7"
+  headlamp/plugin/version-compat: ">=0.30"
+  headlamp/plugin/distro-compat: in-cluster,web,docker-desktop,desktop
