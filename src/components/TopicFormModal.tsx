@@ -1,330 +1,155 @@
 import React from 'react';
-import { Button } from '@mui/material';
-import Box from '@mui/material/Box';
-import Typography from '@mui/material/Typography';
-import { useThemeColors } from '../utils/theme';
+import {
+  Button,
+  Dialog,
+  DialogActions,
+  DialogContent,
+  DialogTitle,
+  TextField,
+} from '@mui/material';
 import type { KafkaClusterRef } from '../utils/clusters';
-
-/** Form state for creating or editing a KafkaTopic resource. */
-export interface TopicFormData {
-  /** Topic name (immutable after creation). */
-  name: string;
-  /** Kubernetes namespace where the topic is created. */
-  namespace: string;
-  /** Name of the Kafka cluster (strimzi.io/cluster label). */
-  cluster: string;
-  /** Number of partitions for the topic. */
-  partitions: number;
-  /** Replication factor for the topic. */
-  replicas: number;
-  /** Optional retention time in milliseconds (retention.ms). */
-  retentionMs?: number;
-  /** Optional compression codec (e.g. gzip, snappy, lz4, zstd). */
-  compressionType?: string;
-  /** Optional minimum number of in-sync replicas (min.insync.replicas). */
-  minInSyncReplicas?: number;
-}
+import {
+  COMPRESSION_TYPES,
+  validateTopicForm,
+  type TopicFormData,
+  type TopicLike,
+} from '../utils/topicForm';
+import { KafkaTargetFields } from './KafkaTargetFields';
 
 export interface TopicFormModalProps {
   open: boolean;
-  isEdit: boolean;
+  /** Topic being edited. Leave out to create a new one. */
+  original?: TopicLike;
   loading: boolean;
   formData: TopicFormData;
-  setFormData: React.Dispatch<React.SetStateAction<TopicFormData>>;
+  onChange: (form: TopicFormData) => void;
+  /** Kafka clusters a new topic can be created on. */
   kafkaClusters: KafkaClusterRef[];
-  availableNamespacesForCreate: string[];
-  filteredClusterNames: string[];
   onCancel: () => void;
+  /** Called only when the form is valid. */
   onSubmit: () => void;
 }
 
+const BROKER_DEFAULT = 'Empty: use the broker default';
+
+/** Dialog to create or edit a KafkaTopic. */
 export function TopicFormModal({
   open,
-  isEdit,
+  original,
   loading,
   formData,
-  setFormData,
+  onChange,
   kafkaClusters,
-  availableNamespacesForCreate,
-  filteredClusterNames,
   onCancel,
   onSubmit,
 }: TopicFormModalProps) {
-  const colors = useThemeColors();
+  const isEdit = Boolean(original);
+  const [submitted, setSubmitted] = React.useState(false);
+  React.useEffect(() => {
+    if (open) setSubmitted(false);
+  }, [open]);
 
-  if (!open) return null;
+  const errors = validateTopicForm(formData, original);
+  // A field shows its error once it has a value or after a submit attempt,
+  // so an empty new form is not full of "Required".
+  const errorOf = (field: keyof TopicFormData) =>
+    submitted || formData[field] !== '' ? errors[field] : undefined;
 
-  const inputSx = {
-    width: '100%',
-    padding: '8px',
-    border: `1px solid ${colors.inputBorder}`,
-    borderRadius: '4px',
-    backgroundColor: colors.inputBg,
-    color: colors.text,
+  const set = (field: keyof TopicFormData) => (e: React.ChangeEvent<HTMLInputElement>) =>
+    onChange({ ...formData, [field]: e.target.value });
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    setSubmitted(true);
+    if (Object.keys(errors).length === 0) onSubmit();
   };
 
+  const compressionTypes = COMPRESSION_TYPES.includes(formData.compressionType)
+    ? COMPRESSION_TYPES
+    : [...COMPRESSION_TYPES, formData.compressionType].filter(Boolean);
+
+  const numberField = (field: keyof TopicFormData, label: string, helperText: string) => (
+    <TextField
+      label={label}
+      value={formData[field]}
+      onChange={set(field)}
+      error={Boolean(errorOf(field))}
+      helperText={errorOf(field) ?? helperText}
+      inputProps={{ inputMode: 'numeric' }}
+      fullWidth
+      margin="dense"
+    />
+  );
+
   return (
-    <Box
-      sx={{
-        position: 'fixed',
-        top: 0,
-        left: 0,
-        right: 0,
-        bottom: 0,
-        backgroundColor: colors.overlay,
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        zIndex: 1000,
-      }}
+    <Dialog
+      open={open}
+      onClose={loading ? undefined : onCancel}
+      fullWidth
+      maxWidth="sm"
+      aria-labelledby="topic-form-title"
     >
-      <Box
-        sx={{
-          backgroundColor: colors.background,
-          color: colors.text,
-          p: 3,
-          borderRadius: '8px',
-          minWidth: '500px',
-          maxHeight: '80vh',
-          overflow: 'auto',
-        }}
-      >
-        <Typography variant="h6" sx={{ color: colors.text, mb: 2 }}>
-          {isEdit ? 'Edit Topic' : 'Create New Topic'}
-        </Typography>
-
-        <Box sx={{ mb: 2 }}>
-          <label
-            style={{
-              display: 'block',
-              marginBottom: '4px',
-              fontWeight: 'bold',
-              color: colors.text,
-            }}
-          >
-            Name
-          </label>
-          <input
-            type="text"
+      <form onSubmit={handleSubmit} noValidate>
+        <DialogTitle id="topic-form-title">{isEdit ? 'Edit topic' : 'Create topic'}</DialogTitle>
+        <DialogContent>
+          <TextField
+            label="Name"
             value={formData.name}
-            disabled={!!isEdit}
-            onChange={e => setFormData({ ...formData, name: e.target.value })}
-            style={inputSx}
+            onChange={set('name')}
+            disabled={isEdit}
+            error={Boolean(errorOf('name'))}
+            helperText={errorOf('name')}
+            autoFocus={!isEdit}
+            required
+            fullWidth
+            margin="dense"
           />
-        </Box>
-
-        <Box sx={{ mb: 2 }}>
-          <label
-            style={{
-              display: 'block',
-              marginBottom: '4px',
-              fontWeight: 'bold',
-              color: colors.text,
-            }}
-          >
-            Namespace
-          </label>
-          {isEdit ? (
-            <input type="text" value={formData.namespace} disabled style={inputSx} />
-          ) : (
-            <select
-              value={formData.namespace}
-              onChange={e => {
-                const newNamespace = e.target.value;
-                const clustersInNamespace = kafkaClusters
-                  .filter(k => k.metadata.namespace === newNamespace)
-                  .map(k => k.metadata.name)
-                  .sort();
-                setFormData({
-                  ...formData,
-                  namespace: newNamespace,
-                  cluster: clustersInNamespace.length > 0 ? clustersInNamespace[0] : '',
-                });
-              }}
-              style={{ ...inputSx, cursor: 'pointer' }}
-            >
-              {availableNamespacesForCreate.length === 0 ? (
-                <option value="">No namespaces available</option>
-              ) : (
-                availableNamespacesForCreate.map(ns => (
-                  <option key={ns} value={ns}>
-                    {ns}
-                  </option>
-                ))
-              )}
-            </select>
+          <KafkaTargetFields
+            kafkaClusters={kafkaClusters}
+            value={formData}
+            onChange={target => onChange({ ...formData, ...target })}
+            readOnly={isEdit}
+            errors={submitted ? errors : {}}
+          />
+          {numberField(
+            'partitions',
+            'Partitions',
+            isEdit ? 'Can only be increased' : BROKER_DEFAULT
           )}
-        </Box>
-
-        <Box sx={{ mb: 2 }}>
-          <label
-            style={{
-              display: 'block',
-              marginBottom: '4px',
-              fontWeight: 'bold',
-              color: colors.text,
-            }}
-          >
-            Cluster
-          </label>
-          {isEdit ? (
-            <input type="text" value={formData.cluster} disabled style={inputSx} />
-          ) : (
-            <select
-              value={formData.cluster}
-              onChange={e => setFormData({ ...formData, cluster: e.target.value })}
-              style={{ ...inputSx, cursor: 'pointer' }}
-            >
-              {filteredClusterNames.length === 0 ? (
-                <option value="">No clusters available in this namespace</option>
-              ) : (
-                filteredClusterNames.map(cluster => (
-                  <option key={cluster} value={cluster}>
-                    {cluster}
-                  </option>
-                ))
-              )}
-            </select>
+          {numberField(
+            'replicas',
+            'Replicas',
+            isEdit ? 'A change needs Cruise Control on the Kafka cluster' : BROKER_DEFAULT
           )}
-        </Box>
-
-        <Box sx={{ mb: 2 }}>
-          <label
-            style={{
-              display: 'block',
-              marginBottom: '4px',
-              fontWeight: 'bold',
-              color: colors.text,
-            }}
+          {numberField('retentionMs', 'Retention (ms)', 'Optional. 604800000 is 7 days')}
+          <TextField
+            select
+            SelectProps={{ native: true }}
+            InputLabelProps={{ shrink: true }}
+            label="Compression type"
+            value={formData.compressionType}
+            onChange={set('compressionType')}
+            fullWidth
+            margin="dense"
           >
-            Partitions
-          </label>
-          <input
-            type="number"
-            value={formData.partitions}
-            min={1}
-            onChange={e => {
-              const val = parseInt(e.target.value, 10);
-              if (!isNaN(val)) setFormData({ ...formData, partitions: val });
-            }}
-            style={inputSx}
-          />
-        </Box>
-
-        <Box sx={{ mb: 2 }}>
-          <label
-            style={{
-              display: 'block',
-              marginBottom: '4px',
-              fontWeight: 'bold',
-              color: colors.text,
-            }}
-          >
-            Replicas
-          </label>
-          <input
-            type="number"
-            value={formData.replicas}
-            min={1}
-            onChange={e => {
-              const val = parseInt(e.target.value, 10);
-              if (!isNaN(val)) setFormData({ ...formData, replicas: val });
-            }}
-            style={inputSx}
-          />
-        </Box>
-
-        <Box sx={{ mb: 2 }}>
-          <label
-            style={{
-              display: 'block',
-              marginBottom: '4px',
-              fontWeight: 'bold',
-              color: colors.text,
-            }}
-          >
-            Retention (ms)
-          </label>
-          <input
-            type="number"
-            value={formData.retentionMs ?? ''}
-            placeholder="Optional, e.g., 604800000 (7 days)"
-            onChange={e =>
-              setFormData({
-                ...formData,
-                retentionMs: e.target.value ? parseInt(e.target.value, 10) : undefined,
-              })
-            }
-            style={inputSx}
-          />
-        </Box>
-
-        <Box sx={{ mb: 2 }}>
-          <label
-            style={{
-              display: 'block',
-              marginBottom: '4px',
-              fontWeight: 'bold',
-              color: colors.text,
-            }}
-          >
-            Compression Type
-          </label>
-          <select
-            value={formData.compressionType ?? ''}
-            onChange={e =>
-              setFormData({ ...formData, compressionType: e.target.value || undefined })
-            }
-            style={inputSx}
-          >
-            <option value="">None</option>
-            <option value="gzip">gzip</option>
-            <option value="snappy">snappy</option>
-            <option value="lz4">lz4</option>
-            <option value="zstd">zstd</option>
-            <option value="producer">producer</option>
-          </select>
-        </Box>
-
-        <Box sx={{ mb: 3 }}>
-          <label
-            style={{
-              display: 'block',
-              marginBottom: '4px',
-              fontWeight: 'bold',
-              color: colors.text,
-            }}
-          >
-            Min In-Sync Replicas
-          </label>
-          <input
-            type="number"
-            value={formData.minInSyncReplicas ?? ''}
-            placeholder="Optional, e.g., 2"
-            onChange={e =>
-              setFormData({
-                ...formData,
-                minInSyncReplicas: e.target.value ? parseInt(e.target.value, 10) : undefined,
-              })
-            }
-            style={inputSx}
-          />
-        </Box>
-
-        <Box sx={{ display: 'flex', gap: 1.5, justifyContent: 'flex-end' }}>
-          <Button variant="outlined" onClick={onCancel} disabled={loading}>
+            <option value="">Broker default</option>
+            {compressionTypes.map(type => (
+              <option key={type} value={type}>
+                {type}
+              </option>
+            ))}
+          </TextField>
+          {numberField('minInSyncReplicas', 'Min in-sync replicas', 'Optional')}
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={onCancel} disabled={loading}>
             Cancel
           </Button>
-          <Button
-            variant="contained"
-            color="primary"
-            onClick={onSubmit}
-            disabled={loading || !formData.name}
-          >
+          <Button type="submit" variant="contained" color="primary" disabled={loading}>
             {loading ? 'Saving...' : isEdit ? 'Update' : 'Create'}
           </Button>
-        </Box>
-      </Box>
-    </Box>
+        </DialogActions>
+      </form>
+    </Dialog>
   );
 }

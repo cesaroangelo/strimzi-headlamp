@@ -1,230 +1,93 @@
 import React from 'react';
+import { Button, Chip } from '@mui/material';
+import { K8s } from '@kinvolk/headlamp-plugin/lib';
 import {
-  Button,
-  Dialog,
-  DialogTitle,
-  DialogContent,
-  DialogContentText,
-  DialogActions,
-} from '@mui/material';
-import { ApiProxy } from '@kinvolk/headlamp-plugin/lib';
-import {
+  AuthVisible,
   ResourceListView,
   type ColumnType,
   type ResourceTableColumn,
 } from '@kinvolk/headlamp-plugin/lib/components/common';
 import { Kafka, KafkaUser } from '../resources';
-import type { CreateKafkaUserPayload, KafkaUserInterface } from '../resources';
 import { getErrorMessage } from '../utils/errors';
-import { clusterNamespaces, clusterNamesInNamespace } from '../utils/clusters';
-import { useStrimziApiVersions } from '../hooks/useStrimziApiVersions';
+import { pickKafkaTarget } from '../utils/clusters';
+import { createResource } from '../utils/strimziApi';
+import { buildUserResource, emptyUserForm, type UserFormData } from '../utils/userForm';
+import { useStrimziInstalled } from '../hooks/useStrimziInstalled';
 import { StrimziNotInstalledMessage } from './StrimziNotInstalledMessage';
-import { SecureSecretDisplay } from './SecureSecretDisplay';
+import { ConfirmDialog } from './ConfirmDialog';
 import { ReadyChip } from './ReadyChip';
 import { readyChipProps } from '../utils/readyChip';
 import { Toast, ToastMessage } from './Toast';
-import { KafkaUserCreateFormModal, type UserFormData } from './KafkaUserCreateFormModal';
+import { KafkaUserCreateFormModal } from './KafkaUserCreateFormModal';
+import { UserCredentialsDialog, type CredentialsTarget } from './UserCredentialsDialog';
 
+/**
+ * List of KafkaUser resources, with create, delete and a view of the
+ * credentials the User Operator generated.
+ *
+ * Delete and the credentials view go through the user object, which knows
+ * the cluster it came from.
+ */
 export function KafkaUserList() {
-  const { ready, installed, kafka: kafkaVersion } = useStrimziApiVersions();
-  const kafkaApiPath = `/apis/kafka.strimzi.io/${kafkaVersion}`;
+  const { ready, installed } = useStrimziInstalled();
 
   // All hooks must be called before any early return (Rules of Hooks).
-  // useList returns null while loading, so normalise to an array up front.
   const { items } = Kafka.useList({});
-  // `items` is null while loading. Memoise the fallback so the array keeps a
-  // stable identity and the memos below are not invalidated on every render.
+  // `items` is null while loading. Memoise the fallback so it keeps a stable
+  // identity between renders.
   const kafkaClusters = React.useMemo(() => items ?? [], [items]);
   const [toast, setToast] = React.useState<ToastMessage | null>(null);
-  const [showCreateDialog, setShowCreateDialog] = React.useState(false);
-  const [showDeleteDialog, setShowDeleteDialog] = React.useState(false);
-  const [showSecretDialog, setShowSecretDialog] = React.useState(false);
-  const [selectedUser, setSelectedUser] = React.useState<KafkaUserInterface | null>(null);
-  const [deletingUser, setDeletingUser] = React.useState<KafkaUserInterface | null>(null);
-  const [userSecret, setUserSecret] = React.useState<string>('');
-  const [formData, setFormData] = React.useState<UserFormData>({
-    name: '',
-    namespace: '',
-    cluster: '',
-    authenticationType: 'scram-sha-512',
-    authorizationType: 'simple',
-    acls: [],
-  });
+  const [formOpen, setFormOpen] = React.useState(false);
+  const [formData, setFormData] = React.useState<UserFormData>(emptyUserForm);
+  const [deletingUser, setDeletingUser] = React.useState<KafkaUser | null>(null);
+  const [credentialsTarget, setCredentialsTarget] = React.useState<CredentialsTarget | null>(null);
   const [loading, setLoading] = React.useState(false);
 
-  const availableNamespacesForCreate = React.useMemo(
-    () => clusterNamespaces(kafkaClusters),
-    [kafkaClusters]
-  );
-
-  const filteredClusterNames = React.useMemo(
-    () => clusterNamesInNamespace(kafkaClusters, formData.namespace),
-    [kafkaClusters, formData.namespace]
-  );
-
-  const fetchUserSecret = async (user: KafkaUserInterface) => {
-    try {
-      setLoading(true);
-      const secretName = user.metadata.name;
-      const namespace = user.metadata.namespace;
-
-      const secret = await ApiProxy.request(
-        `/api/v1/namespaces/${namespace}/secrets/${secretName}`
-      );
-
-      try {
-        if (user.spec.authentication.type === 'scram-sha-512') {
-          const password = atob(secret.data.password || '');
-          setUserSecret(password);
-        } else if (user.spec.authentication.type === 'tls') {
-          const cert = atob(secret.data['user.crt'] || '');
-          const key = atob(secret.data['user.key'] || '');
-          setUserSecret(`Certificate:\n${cert}\n\nPrivate Key:\n${key}`);
-        }
-      } catch {
-        setUserSecret('Failed to decode secret data');
-      }
-
-      setSelectedUser(user);
-      setShowSecretDialog(true);
-    } catch (err: unknown) {
-      setToast({ message: getErrorMessage(err) || 'Failed to fetch user secret', type: 'error' });
-    } finally {
-      setLoading(false);
-    }
+  const openCreateDialog = () => {
+    setFormData(emptyUserForm(pickKafkaTarget(kafkaClusters)));
+    setFormOpen(true);
   };
 
   const handleCreate = async () => {
     setLoading(true);
     try {
-      const userResource: CreateKafkaUserPayload = {
-        apiVersion: `kafka.strimzi.io/${kafkaVersion}`,
-        kind: 'KafkaUser',
-        metadata: {
-          name: formData.name,
-          namespace: formData.namespace,
-          labels: {
-            'strimzi.io/cluster': formData.cluster,
-          },
-        },
-        spec: {
-          authentication: {
-            type: formData.authenticationType,
-          },
-        },
-      };
-
-      if (formData.authorizationType !== 'none') {
-        userResource.spec.authorization = {
-          type: formData.authorizationType,
-          acls: formData.acls,
-        };
-      }
-
-      await ApiProxy.request(`${kafkaApiPath}/namespaces/${formData.namespace}/kafkausers`, {
-        method: 'POST',
-        body: JSON.stringify(userResource),
-        headers: { 'Content-Type': 'application/json' },
-      });
-
-      setShowCreateDialog(false);
-      const userName = formData.name;
-      setFormData({
-        name: '',
-        namespace: availableNamespacesForCreate.length > 0 ? availableNamespacesForCreate[0] : '',
-        cluster: '',
-        authenticationType: 'scram-sha-512',
-        authorizationType: 'simple',
-        acls: [],
-      });
-      setToast({ message: `User "${userName}" created successfully`, type: 'success' });
+      await createResource(KafkaUser, buildUserResource(formData), formData.k8sCluster);
+      setFormOpen(false);
+      setToast({ message: `User "${formData.name}" created`, type: 'success' });
     } catch (err: unknown) {
-      setToast({ message: getErrorMessage(err) || 'Failed to create user', type: 'error' });
+      setToast({ message: getErrorMessage(err), type: 'error' });
     } finally {
       setLoading(false);
     }
   };
 
-  const openDeleteDialog = (user: KafkaUserInterface) => {
-    setDeletingUser(user);
-    setShowDeleteDialog(true);
-  };
-
   const handleDeleteConfirm = async () => {
-    if (!deletingUser) return;
-
-    setShowDeleteDialog(false);
-
+    const user = deletingUser;
+    if (!user) return;
+    setDeletingUser(null);
     try {
-      await ApiProxy.request(
-        `${kafkaApiPath}/namespaces/${deletingUser.metadata.namespace}/kafkausers/${deletingUser.metadata.name}`,
-        { method: 'DELETE' }
-      );
-      setToast({
-        message: `User "${deletingUser.metadata.name}" deleted successfully`,
-        type: 'success',
-      });
+      await user.delete();
+      setToast({ message: `User "${user.metadata.name}" deleted`, type: 'success' });
     } catch (err: unknown) {
-      setToast({ message: getErrorMessage(err) || 'Failed to delete user', type: 'error' });
-    } finally {
-      setDeletingUser(null);
+      setToast({ message: getErrorMessage(err), type: 'error' });
     }
   };
-
-  const handleDeleteCancel = () => {
-    setShowDeleteDialog(false);
-    setDeletingUser(null);
-  };
-
-  const handleCloseSecretDialog = () => {
-    setShowSecretDialog(false);
-    setSelectedUser(null);
-    setUserSecret('');
-  };
-
-  const openCreateDialog = () => {
-    const firstNs = availableNamespacesForCreate[0] ?? '';
-    const firstCluster = clusterNamesInNamespace(kafkaClusters, firstNs)[0] ?? '';
-    setFormData({
-      name: '',
-      namespace: firstNs,
-      cluster: firstCluster,
-      authenticationType: 'scram-sha-512',
-      authorizationType: 'simple',
-      acls: [],
-    });
-    setShowCreateDialog(true);
-  };
-
-  const resetUserForm = () =>
-    setFormData({
-      name: '',
-      namespace: availableNamespacesForCreate.length > 0 ? availableNamespacesForCreate[0] : '',
-      cluster: '',
-      authenticationType: 'scram-sha-512',
-      authorizationType: 'simple',
-      acls: [],
-    });
 
   const columns: (ColumnType | ResourceTableColumn<KafkaUser>)[] = [
     'name',
     'namespace',
+    'cluster',
+    {
+      id: 'kafka-cluster',
+      label: 'Kafka cluster',
+      getValue: (item: KafkaUser) => item.kafkaClusterName || '-',
+    },
     {
       id: 'authentication',
       label: 'Authentication',
-      getValue: (item: KafkaUser) => item.authenticationType,
+      getValue: (item: KafkaUser) => item.authenticationType || 'None',
       render: (item: KafkaUser) => (
-        <span
-          style={{
-            padding: '4px 8px',
-            borderRadius: '4px',
-            backgroundColor: '#9c27b0',
-            color: 'white',
-            fontSize: '11px',
-          }}
-        >
-          {item.authenticationType}
-        </span>
+        <Chip label={item.authenticationType || 'None'} size="small" variant="outlined" />
       ),
     },
     {
@@ -244,24 +107,41 @@ export function KafkaUserList() {
       getValue: () => '',
       render: (item: KafkaUser) => (
         <>
-          <Button
-            size="small"
-            variant="contained"
-            color="warning"
-            disabled={loading}
-            sx={{ marginRight: 1 }}
-            onClick={() => fetchUserSecret(item.jsonData)}
-          >
-            View Secret
-          </Button>
-          <Button
-            size="small"
-            variant="contained"
-            color="error"
-            onClick={() => openDeleteDialog(item.jsonData)}
-          >
-            Delete
-          </Button>
+          {item.hasCredentialsSecret && (
+            <AuthVisible
+              item={K8s.ResourceClasses.Secret}
+              authVerb="get"
+              namespace={item.metadata.namespace}
+            >
+              <Button
+                size="small"
+                variant="contained"
+                color="warning"
+                sx={{ marginRight: 1 }}
+                onClick={() =>
+                  setCredentialsTarget({
+                    name: item.metadata.name,
+                    namespace: item.metadata.namespace ?? '',
+                    cluster: item.cluster,
+                    secretName: item.secretName,
+                    authenticationType: item.authenticationType,
+                  })
+                }
+              >
+                View Secret
+              </Button>
+            </AuthVisible>
+          )}
+          <AuthVisible item={item} authVerb="delete">
+            <Button
+              size="small"
+              variant="contained"
+              color="error"
+              onClick={() => setDeletingUser(item)}
+            >
+              Delete
+            </Button>
+          </AuthVisible>
         </>
       ),
     },
@@ -291,48 +171,29 @@ export function KafkaUserList() {
         }}
       />
       <KafkaUserCreateFormModal
-        open={showCreateDialog}
+        open={formOpen}
         loading={loading}
         formData={formData}
-        setFormData={setFormData}
+        onChange={setFormData}
         kafkaClusters={kafkaClusters}
-        availableNamespacesForCreate={availableNamespacesForCreate}
-        filteredClusterNames={filteredClusterNames}
-        onCancel={() => {
-          setShowCreateDialog(false);
-          resetUserForm();
-        }}
+        onCancel={() => setFormOpen(false)}
         onSubmit={handleCreate}
       />
-      <SecureSecretDisplay
-        secretValue={userSecret}
-        secretType={
-          selectedUser?.spec.authentication.type === 'scram-sha-512' ? 'password' : 'certificate'
-        }
-        resourceName={selectedUser?.metadata.name || ''}
-        isOpen={showSecretDialog}
-        onClose={handleCloseSecretDialog}
+      <UserCredentialsDialog
+        target={credentialsTarget}
+        onClose={() => setCredentialsTarget(null)}
       />
-      <Dialog
-        open={showDeleteDialog}
-        onClose={handleDeleteCancel}
-        aria-labelledby="delete-dialog-title"
-        aria-describedby="delete-dialog-description"
+      <ConfirmDialog
+        open={deletingUser !== null}
+        title="Delete user"
+        confirmLabel="Delete"
+        confirmColor="error"
+        onConfirm={handleDeleteConfirm}
+        onCancel={() => setDeletingUser(null)}
       >
-        <DialogTitle id="delete-dialog-title">Delete User</DialogTitle>
-        <DialogContent>
-          <DialogContentText id="delete-dialog-description">
-            Are you sure you want to delete user <strong>{deletingUser?.metadata.name}</strong>?
-            This action cannot be undone.
-          </DialogContentText>
-        </DialogContent>
-        <DialogActions>
-          <Button onClick={handleDeleteCancel}>Cancel</Button>
-          <Button onClick={handleDeleteConfirm} color="error" variant="contained" autoFocus>
-            Delete
-          </Button>
-        </DialogActions>
-      </Dialog>
+        Delete user <strong>{deletingUser?.metadata.name}</strong>? Applications that use its
+        credentials lose access. This cannot be undone.
+      </ConfirmDialog>
       <Toast toast={toast} onClose={() => setToast(null)} />
     </>
   );

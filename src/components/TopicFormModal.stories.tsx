@@ -1,55 +1,42 @@
 import React from 'react';
 import type { Meta, StoryObj } from '@storybook/react';
-import { TopicFormModal, type TopicFormData } from './TopicFormModal';
+import { emptyTopicForm, topicToForm, type TopicLike } from '../utils/topicForm';
+import { TopicFormModal } from './TopicFormModal';
 
 const mockClusters = [
-  { metadata: { namespace: 'kafka', name: 'test-cluster' } },
-  { metadata: { namespace: 'kafka', name: 'other-cluster' } },
-  { metadata: { namespace: 'default', name: 'demo-kafka' } },
+  { cluster: 'dev', metadata: { namespace: 'kafka', name: 'test-cluster' } },
+  { cluster: 'dev', metadata: { namespace: 'kafka', name: 'other-cluster' } },
+  { cluster: 'dev', metadata: { namespace: 'default', name: 'demo-kafka' } },
 ];
 
-function TopicModalHarness({ isEdit }: { isEdit: boolean }) {
-  const [formData, setFormData] = React.useState<TopicFormData>(() =>
-    isEdit
-      ? {
-          name: 'headlamp-demo-basic',
-          namespace: 'kafka',
-          cluster: 'test-cluster',
-          partitions: 3,
-          replicas: 1,
-          retentionMs: 7200000,
-          compressionType: 'snappy',
-        }
-      : {
-          name: 'new-topic',
-          namespace: 'kafka',
-          cluster: 'test-cluster',
-          partitions: 3,
-          replicas: 1,
-          retentionMs: 7200000,
-          compressionType: 'snappy',
-        }
-  );
+const existingTopic: TopicLike = {
+  metadata: {
+    name: 'headlamp-demo-basic',
+    namespace: 'kafka',
+    labels: { 'strimzi.io/cluster': 'test-cluster' },
+  },
+  spec: {
+    partitions: 3,
+    replicas: 1,
+    config: { 'retention.ms': 7200000, 'compression.type': 'snappy' },
+  },
+};
 
-  const availableNamespacesForCreate = ['default', 'kafka'];
-  const filteredClusterNames = React.useMemo(() => {
-    if (!formData.namespace) return [];
-    return mockClusters
-      .filter(k => k.metadata.namespace === formData.namespace)
-      .map(k => k.metadata.name)
-      .sort();
-  }, [formData.namespace]);
+function TopicModalHarness({ original, loading }: { original?: TopicLike; loading?: boolean }) {
+  const [formData, setFormData] = React.useState(() =>
+    original
+      ? topicToForm(original, 'dev')
+      : emptyTopicForm({ k8sCluster: 'dev', namespace: 'kafka', cluster: 'test-cluster' })
+  );
 
   return (
     <TopicFormModal
       open
-      isEdit={isEdit}
-      loading={false}
+      original={original}
+      loading={Boolean(loading)}
       formData={formData}
-      setFormData={setFormData}
+      onChange={setFormData}
       kafkaClusters={mockClusters}
-      availableNamespacesForCreate={availableNamespacesForCreate}
-      filteredClusterNames={filteredClusterNames}
       onCancel={() => {}}
       onSubmit={() => {}}
     />
@@ -61,8 +48,7 @@ const meta: Meta = {
   parameters: {
     docs: {
       description: {
-        component:
-          'Create / edit Kafka topic modal (same component as KafkaTopicList). Use dark background toolbar to check primary button contrast.',
+        component: 'Dialog to create or edit a Kafka topic, as used by the topic list.',
       },
     },
   },
@@ -73,36 +59,13 @@ export default meta;
 type Story = StoryObj;
 
 export const CreateTopic: Story = {
-  render: () => <TopicModalHarness isEdit={false} />,
+  render: () => <TopicModalHarness />,
 };
 
 export const EditTopic: Story = {
-  render: () => <TopicModalHarness isEdit />,
+  render: () => <TopicModalHarness original={existingTopic} />,
 };
 
 export const SubmitLoading: Story = {
-  render: function SubmitLoadingStory() {
-    const [formData, setFormData] = React.useState<TopicFormData>({
-      name: 'saving-topic',
-      namespace: 'kafka',
-      cluster: 'test-cluster',
-      partitions: 3,
-      replicas: 1,
-    });
-    const filteredClusterNames = ['test-cluster', 'other-cluster'];
-    return (
-      <TopicFormModal
-        open
-        isEdit={false}
-        loading
-        formData={formData}
-        setFormData={setFormData}
-        kafkaClusters={mockClusters}
-        availableNamespacesForCreate={['kafka']}
-        filteredClusterNames={filteredClusterNames}
-        onCancel={() => {}}
-        onSubmit={() => {}}
-      />
-    );
-  },
+  render: () => <TopicModalHarness loading />,
 };

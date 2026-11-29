@@ -1,144 +1,60 @@
-import React, { useCallback } from 'react';
-import { useTheme } from '@mui/material/styles';
-import type { KafkaInterface } from '../resources';
-import { KafkaClusterTopology } from './KafkaClusterTopology';
+import React from 'react';
+import { Box, Dialog, DialogContent, DialogTitle, IconButton, Typography } from '@mui/material';
+import { Icon } from '@iconify/react';
+import type { Kafka } from '../resources';
+import { KafkaClusterTopology, type EditableResource } from './KafkaClusterTopology';
 import { ResourceEditor } from './ResourceEditor';
-
-interface EditTarget {
-  resourceUrl: string;
-  resourceName: string;
-  resourceKind: string;
-}
+import { Toast, ToastMessage } from './Toast';
 
 interface KafkaTopologyModalProps {
-  kafka: KafkaInterface | null;
-  open: boolean;
+  /** Kafka cluster to show, or null to keep the dialog closed. */
+  kafka: Kafka | null;
   onClose: () => void;
 }
 
-export function KafkaTopologyModal({ kafka, open, onClose }: KafkaTopologyModalProps) {
-  const theme = useTheme();
-  const isDark = theme.palette.mode === 'dark';
-  const [editTarget, setEditTarget] = React.useState<EditTarget | null>(null);
-
-  const handleEditResource = useCallback(
-    (resourceUrl: string, resourceName: string, resourceKind: string) => {
-      setEditTarget({ resourceUrl, resourceName, resourceKind });
-    },
-    []
-  );
-
-  if (!kafka || !open) return null;
+/** Full-size dialog with the topology of one Kafka cluster. */
+export function KafkaTopologyModal({ kafka, onClose }: KafkaTopologyModalProps) {
+  const [editTarget, setEditTarget] = React.useState<EditableResource | null>(null);
+  const [toast, setToast] = React.useState<ToastMessage | null>(null);
 
   return (
     <>
-      <div
-        style={{
-          position: 'fixed',
-          top: 0,
-          left: 0,
-          right: 0,
-          bottom: 0,
-          backgroundColor: isDark ? 'rgba(0, 0, 0, 0.75)' : 'rgba(0, 0, 0, 0.5)',
-          zIndex: 9999,
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          padding: '20px',
-        }}
-        onClick={editTarget ? undefined : onClose}
+      <Dialog
+        open={kafka !== null}
+        onClose={onClose}
+        fullWidth
+        maxWidth="xl"
+        aria-labelledby="kafka-topology-title"
       >
-        <div
-          style={{
-            backgroundColor: theme.palette.background.paper,
-            borderRadius: '12px',
-            width: '95vw',
-            maxWidth: '1600px',
-            height: '90vh',
-            display: 'flex',
-            flexDirection: 'column',
-            boxShadow: isDark
-              ? '0 20px 25px -5px rgba(0, 0, 0, 0.5), 0 10px 10px -5px rgba(0, 0, 0, 0.3)'
-              : '0 20px 25px -5px rgba(0, 0, 0, 0.2), 0 10px 10px -5px rgba(0, 0, 0, 0.1)',
-          }}
-          onClick={e => e.stopPropagation()}
+        <DialogTitle
+          id="kafka-topology-title"
+          sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}
         >
-          {/* Header */}
-          <div
-            style={{
-              padding: '20px 24px',
-              borderBottom: `1px solid ${theme.palette.divider}`,
-              display: 'flex',
-              justifyContent: 'space-between',
-              alignItems: 'center',
-            }}
-          >
-            <div>
-              <div style={{ fontSize: '20px', fontWeight: 700, color: theme.palette.text.primary }}>
-                {kafka.metadata.name}
-              </div>
-              <div
-                style={{
-                  fontSize: '14px',
-                  fontWeight: 400,
-                  color: theme.palette.text.secondary,
-                  marginTop: '4px',
-                }}
-              >
-                {kafka.metadata.namespace} • Cluster Topology
-              </div>
-            </div>
-            <button
-              onClick={onClose}
-              style={{
-                width: '32px',
-                height: '32px',
-                borderRadius: '6px',
-                border: 'none',
-                backgroundColor: isDark ? '#334155' : '#e2e8f0',
-                color: theme.palette.text.secondary,
-                cursor: 'pointer',
-                fontSize: '20px',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                transition: 'all 0.2s',
-              }}
-              onMouseEnter={e => {
-                e.currentTarget.style.backgroundColor = isDark ? '#475569' : '#cbd5e1';
-                e.currentTarget.style.color = theme.palette.text.primary;
-              }}
-              onMouseLeave={e => {
-                e.currentTarget.style.backgroundColor = isDark ? '#334155' : '#e2e8f0';
-                e.currentTarget.style.color = theme.palette.text.secondary;
-              }}
-            >
-              ×
-            </button>
-          </div>
-
-          {/* Content */}
-          <div
-            style={{
-              flex: 1,
-              overflow: 'auto',
-              padding: '24px',
-              backgroundColor: theme.palette.background.default,
-            }}
-          >
-            <KafkaClusterTopology kafka={kafka} onEditResource={handleEditResource} />
-          </div>
-        </div>
-      </div>
-
-      {/* Resource Editor - outside the topology backdrop to prevent event bubbling */}
+          <Box>
+            {kafka?.metadata.name}
+            <Typography variant="body2" color="text.secondary">
+              {kafka?.metadata.namespace} • Cluster topology
+            </Typography>
+          </Box>
+          <IconButton onClick={onClose} aria-label="Close topology">
+            <Icon icon="mdi:close" />
+          </IconButton>
+        </DialogTitle>
+        <DialogContent dividers sx={{ backgroundColor: 'background.default' }}>
+          {kafka && <KafkaClusterTopology kafka={kafka} onEditResource={setEditTarget} />}
+        </DialogContent>
+      </Dialog>
       <ResourceEditor
-        open={editTarget !== null}
+        resource={editTarget}
         onClose={() => setEditTarget(null)}
-        resourceUrl={editTarget?.resourceUrl || ''}
-        resourceName={editTarget?.resourceName || ''}
-        resourceKind={editTarget?.resourceKind || ''}
+        onSaved={resource =>
+          setToast({
+            message: `${resource.kind} "${resource.metadata.name}" updated`,
+            type: 'success',
+          })
+        }
       />
+      <Toast toast={toast} onClose={() => setToast(null)} />
     </>
   );
 }

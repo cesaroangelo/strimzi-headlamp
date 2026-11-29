@@ -1,5 +1,13 @@
 import { KubeObject, KubeObjectInterface } from '@kinvolk/headlamp-plugin/lib/k8s/cluster';
+import {
+  formatKafkaNodes,
+  getClusterMode,
+  getKafkaVersion,
+  readyConditionStatus,
+  summariseKafkaNodes,
+} from '../utils/resourceHelpers';
 import { StrimziStatus } from './common';
+import type { KafkaNodePoolInterface } from './kafkaNodePool';
 
 /**
  * Kafka custom resource spec. Doc also defines clusterCa, clientsCa, cruiseControl,
@@ -10,7 +18,8 @@ import { StrimziStatus } from './common';
 export interface KafkaSpec {
   kafka: {
     version?: string;
-    replicas: number;
+    /** Empty when the cluster uses node pools. */
+    replicas?: number;
     listeners: Array<{
       name: string;
       port: number;
@@ -18,7 +27,8 @@ export interface KafkaSpec {
       tls: boolean;
     }>;
     config?: Record<string, unknown>;
-    storage: {
+    /** Empty when the cluster uses node pools. */
+    storage?: {
       type: string;
       size?: string;
       deleteClaim?: boolean;
@@ -40,11 +50,22 @@ export interface KafkaSpec {
 }
 
 /**
+ * @see https://strimzi.io/docs/operators/latest/full/configuring.html#type-KafkaStatus-reference
+ */
+export interface KafkaStatus extends StrimziStatus {
+  /** Kafka version the cluster runs. */
+  kafkaVersion?: string;
+  kafkaMetadataVersion?: string;
+  /** Node pools the cluster uses. */
+  kafkaNodePools?: Array<{ name: string }>;
+}
+
+/**
  * @see https://strimzi.io/docs/operators/latest/full/configuring.html#type-Kafka-reference
  */
 export interface KafkaInterface extends KubeObjectInterface {
   spec: KafkaSpec;
-  status?: StrimziStatus;
+  status?: KafkaStatus;
 }
 
 /**
@@ -69,30 +90,26 @@ export class Kafka extends KubeObject<KafkaInterface> {
   }
 
   get readyStatus(): string | undefined {
-    return this.status?.conditions?.find((c: { type: string }) => c.type === 'Ready')?.status;
+    return readyConditionStatus(this.jsonData);
   }
 
   get clusterMode(): 'KRaft' | 'ZooKeeper' {
-    return this.spec?.zookeeper ? 'ZooKeeper' : 'KRaft';
+    return getClusterMode(this.jsonData);
   }
 
   get kafkaVersion(): string {
-    return this.spec?.kafka?.version || 'N/A';
-  }
-
-  get kafkaReplicas(): number | undefined {
-    return this.spec?.kafka?.replicas;
+    return getKafkaVersion(this.jsonData);
   }
 
   get zookeeperReplicas(): number | undefined {
     return this.spec?.zookeeper?.replicas;
   }
 
-  get replicasDisplay(): string {
-    const zk = this.zookeeperReplicas;
-    const k = this.kafkaReplicas;
-    if (zk !== undefined) return `${zk} Zookeeper / ${k} Kafka`;
-    if (k !== undefined) return String(k);
-    return 'N/A';
+  /**
+   * Text for the Replicas column. Pass the cluster's node pools: with node
+   * pools the replicas are on them, not on the Kafka resource.
+   */
+  replicasDisplay(pools: KafkaNodePoolInterface[] = []): string {
+    return formatKafkaNodes(summariseKafkaNodes(this.jsonData, pools));
   }
 }

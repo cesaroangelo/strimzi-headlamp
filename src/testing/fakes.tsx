@@ -1,0 +1,81 @@
+/**
+ * Test doubles for the Headlamp SDK. The SDK only works inside Headlamp, so
+ * component tests replace the parts they touch with these.
+ */
+import React from 'react';
+import { vi } from 'vitest';
+
+export interface FakeJson {
+  kind?: string;
+  metadata: { name: string; namespace?: string; labels?: Record<string, string> };
+  spec?: Record<string, unknown>;
+  status?: Record<string, unknown>;
+}
+
+/** Stands in for a KubeObject: knows its cluster and records what is done to it. */
+export class FakeResource {
+  delete = vi.fn().mockResolvedValue({});
+  patch = vi.fn().mockResolvedValue({});
+  update = vi.fn().mockResolvedValue({});
+
+  constructor(
+    public jsonData: FakeJson,
+    public cluster: string,
+    extra: Record<string, unknown> = {}
+  ) {
+    Object.assign(this, extra);
+  }
+
+  get metadata() {
+    return this.jsonData.metadata;
+  }
+
+  get kind() {
+    return this.jsonData.kind ?? '';
+  }
+
+  get spec() {
+    return this.jsonData.spec;
+  }
+}
+
+type Column = string | { id: string; render?: (item: unknown) => React.ReactNode };
+
+interface ListViewProps {
+  title: string;
+  columns: Column[];
+  headerProps?: { titleSideActions?: React.ReactNode[] };
+}
+
+/**
+ * Builds a stand-in for ResourceListView that renders the given items, one
+ * labelled row each, with whatever the columns render.
+ */
+export function fakeListView(getItems: () => FakeResource[]) {
+  return function FakeListView({ title, columns, headerProps }: ListViewProps) {
+    return (
+      <div>
+        <h1>{title}</h1>
+        {headerProps?.titleSideActions}
+        {getItems().map(item => (
+          <div
+            key={`${item.cluster}/${item.metadata.name}`}
+            role="row"
+            aria-label={`${item.metadata.name} on ${item.cluster}`}
+          >
+            {columns.map(column =>
+              typeof column !== 'string' && column.render ? (
+                <span key={column.id}>{column.render(item)}</span>
+              ) : null
+            )}
+          </div>
+        ))}
+      </div>
+    );
+  };
+}
+
+/** Stand-in for AuthVisible that always shows its children. */
+export function AlwaysVisible({ children }: { children?: React.ReactNode }) {
+  return <>{children}</>;
+}

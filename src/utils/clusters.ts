@@ -1,24 +1,77 @@
-export type KafkaClusterRef = { metadata: { namespace?: string; name: string } };
+/**
+ * A Kafka cluster as the create forms need it. `cluster` is the Kubernetes
+ * cluster (Headlamp's name for it) the Kafka cluster runs on. Kafka resource
+ * objects match this shape.
+ */
+export type KafkaClusterRef = {
+  cluster?: string;
+  metadata: { namespace?: string; name: string };
+};
 
-// useList returns null while the query is loading, so every caller must
-// tolerate a null cluster list.
+// useList returns null while the query is loading, so every function here
+// accepts a null list.
 
-/** Unique, sorted namespaces that contain at least one Kafka cluster. */
-export function clusterNamespaces(clusters: KafkaClusterRef[] | null): string[] {
-  const namespaces = (clusters ?? [])
+function onCluster(clusters: KafkaClusterRef[] | null, k8sCluster?: string): KafkaClusterRef[] {
+  const all = clusters ?? [];
+  return k8sCluster === undefined ? all : all.filter(c => (c.cluster ?? '') === k8sCluster);
+}
+
+/** Unique, sorted Kubernetes clusters that run at least one Kafka cluster. */
+export function kubernetesClusters(clusters: KafkaClusterRef[] | null): string[] {
+  return [...new Set((clusters ?? []).map(c => c.cluster ?? ''))].sort();
+}
+
+/**
+ * Unique, sorted namespaces that contain at least one Kafka cluster. Pass
+ * `k8sCluster` to look at one Kubernetes cluster only.
+ */
+export function clusterNamespaces(
+  clusters: KafkaClusterRef[] | null,
+  k8sCluster?: string
+): string[] {
+  const namespaces = onCluster(clusters, k8sCluster)
     .map(cluster => cluster.metadata.namespace)
     .filter((namespace): namespace is string => Boolean(namespace));
   return [...new Set(namespaces)].sort();
 }
 
-/** Sorted names of the Kafka clusters that live in the given namespace. */
+/**
+ * Sorted names of the Kafka clusters in the given namespace. Pass
+ * `k8sCluster` to look at one Kubernetes cluster only.
+ */
 export function clusterNamesInNamespace(
   clusters: KafkaClusterRef[] | null,
-  namespace: string
+  namespace: string,
+  k8sCluster?: string
 ): string[] {
   if (!namespace) return [];
-  return (clusters ?? [])
+  return onCluster(clusters, k8sCluster)
     .filter(cluster => cluster.metadata.namespace === namespace)
     .map(cluster => cluster.metadata.name)
     .sort();
+}
+
+/** Where a new topic or user goes. */
+export interface KafkaTarget {
+  k8sCluster: string;
+  namespace: string;
+  cluster: string;
+}
+
+/**
+ * First valid target, used to fill a create form. With `prefer`, keeps each
+ * part that is still valid and picks the first option for the rest, so
+ * changing the Kubernetes cluster or the namespace resets what depends on it.
+ */
+export function pickKafkaTarget(
+  clusters: KafkaClusterRef[] | null,
+  prefer: Partial<KafkaTarget> = {}
+): KafkaTarget {
+  const pick = (options: string[], wanted?: string) =>
+    wanted !== undefined && options.includes(wanted) ? wanted : (options[0] ?? '');
+
+  const k8sCluster = pick(kubernetesClusters(clusters), prefer.k8sCluster);
+  const namespace = pick(clusterNamespaces(clusters, k8sCluster), prefer.namespace);
+  const cluster = pick(clusterNamesInNamespace(clusters, namespace, k8sCluster), prefer.cluster);
+  return { k8sCluster, namespace, cluster };
 }

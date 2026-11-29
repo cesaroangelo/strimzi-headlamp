@@ -1,8 +1,51 @@
 import React from 'react';
-import { ConditionsSection, DetailsGrid } from '@kinvolk/headlamp-plugin/lib/components/common';
+import {
+  ConditionsSection,
+  DetailsGrid,
+  NameValueTable,
+  SectionBox,
+  SimpleTable,
+} from '@kinvolk/headlamp-plugin/lib/components/common';
 import { useParams } from 'react-router-dom';
 import { KafkaUser } from '../../resources/kafkaUser';
 import { ReadyChip } from '../ReadyChip';
+
+type Acl = NonNullable<NonNullable<KafkaUser['spec']['authorization']>['acls']>[number];
+
+function AclSection({ user }: { user: KafkaUser }) {
+  return (
+    <SectionBox title="ACL rules">
+      <SimpleTable
+        columns={[
+          { label: 'Type', getter: (acl: Acl) => acl.type ?? 'allow' },
+          { label: 'Resource', getter: (acl: Acl) => acl.resource.type },
+          { label: 'Name', getter: (acl: Acl) => acl.resource.name ?? '-' },
+          { label: 'Pattern', getter: (acl: Acl) => acl.resource.patternType ?? '-' },
+          { label: 'Operations', getter: (acl: Acl) => acl.operations?.join(', ') || '-' },
+          { label: 'Host', getter: (acl: Acl) => acl.host ?? '*' },
+        ]}
+        data={user.spec?.authorization?.acls ?? []}
+        emptyMessage="This user has no ACL rules."
+      />
+    </SectionBox>
+  );
+}
+
+function QuotasSection({ user }: { user: KafkaUser }) {
+  const quotas = user.spec?.quotas;
+  if (!quotas) return null;
+  return (
+    <SectionBox title="Quotas">
+      <NameValueTable
+        rows={[
+          { name: 'Producer byte rate', value: quotas.producerByteRate ?? '-' },
+          { name: 'Consumer byte rate', value: quotas.consumerByteRate ?? '-' },
+          { name: 'Request percentage', value: quotas.requestPercentage ?? '-' },
+        ]}
+      />
+    </SectionBox>
+  );
+}
 
 export function KafkaUserDetail(props: { namespace?: string; name?: string }) {
   const params = useParams<{ namespace: string; name: string }>();
@@ -17,8 +60,14 @@ export function KafkaUserDetail(props: { namespace?: string; name?: string }) {
       extraInfo={item =>
         item
           ? [
-              { name: 'Authentication', value: item.authenticationType },
+              { name: 'Kafka cluster', value: item.kafkaClusterName || '-' },
+              { name: 'Username', value: item.status?.username ?? '-' },
+              { name: 'Authentication', value: item.authenticationType || 'None' },
               { name: 'Authorization', value: item.authorizationType },
+              {
+                name: 'Secret',
+                value: item.hasCredentialsSecret ? item.secretName : '-',
+              },
               { name: 'Status', value: <ReadyChip status={item.readyStatus} /> },
             ]
           : []
@@ -26,6 +75,8 @@ export function KafkaUserDetail(props: { namespace?: string; name?: string }) {
       extraSections={item =>
         item
           ? [
+              { id: 'acls', section: <AclSection user={item} /> },
+              { id: 'quotas', section: <QuotasSection user={item} /> },
               {
                 id: 'conditions',
                 section: <ConditionsSection resource={item?.jsonData} />,

@@ -8,7 +8,7 @@ import {
 } from '@kinvolk/headlamp-plugin/lib/components/common';
 import { Meta, StoryObj } from '@storybook/react';
 import type { KafkaConnectorInterface, KafkaConnectorState } from '../resources/kafkaConnector';
-import { getConnectorDesiredState } from '../crds-helpers';
+import { getConnectorDesiredState } from '../utils/resourceHelpers';
 import { ReadyChip } from './ReadyChip';
 import { mockKafkaConnectors } from '../storybookMocks/strimziMocks';
 

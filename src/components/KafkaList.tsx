@@ -7,24 +7,23 @@ import {
 } from '@kinvolk/headlamp-plugin/lib/components/common';
 import { Kafka } from '../resources/kafka';
 import { KafkaTopologyModal } from './KafkaTopologyModal';
-import type { KafkaInterface } from '../resources/kafka';
-import { useStrimziApiVersions } from '../hooks/useStrimziApiVersions';
+import { useNodePoolIndex } from '../hooks/useNodePoolIndex';
+import { useStrimziInstalled } from '../hooks/useStrimziInstalled';
 import { StrimziNotInstalledMessage } from './StrimziNotInstalledMessage';
 import { ReadyChip } from './ReadyChip';
 import { readyChipProps } from '../utils/readyChip';
 
 export function KafkaList() {
-  const { ready, installed } = useStrimziApiVersions();
+  const { ready, installed } = useStrimziInstalled();
 
   // All hooks must be called before any early return (Rules of Hooks).
-  // `installed` flips from true to false once the API probe resolves, so
-  // returning early above these would change the hook count between renders.
-  const [selectedKafka, setSelectedKafka] = React.useState<KafkaInterface | null>(null);
-  const [isTopologyModalOpen, setIsTopologyModalOpen] = React.useState(false);
+  const nodePoolsOf = useNodePoolIndex();
+  const [selectedKafka, setSelectedKafka] = React.useState<Kafka | null>(null);
 
   const columns: (ColumnType | ResourceTableColumn<Kafka>)[] = [
     'name',
     'namespace',
+    'cluster',
     {
       id: 'mode',
       label: 'Mode',
@@ -38,7 +37,7 @@ export function KafkaList() {
     {
       id: 'replicas',
       label: 'Replicas',
-      getValue: (item: Kafka) => item.replicasDisplay,
+      getValue: (item: Kafka) => item.replicasDisplay(nodePoolsOf(item)),
     },
     {
       id: 'status',
@@ -51,14 +50,7 @@ export function KafkaList() {
       label: 'Topology',
       getValue: () => '',
       render: (item: Kafka) => (
-        <Button
-          size="small"
-          variant="outlined"
-          onClick={() => {
-            setSelectedKafka(item.jsonData);
-            setIsTopologyModalOpen(true);
-          }}
-        >
+        <Button size="small" variant="outlined" onClick={() => setSelectedKafka(item)}>
           View
         </Button>
       ),
@@ -71,14 +63,7 @@ export function KafkaList() {
   return (
     <>
       <ResourceListView title="Kafka Clusters" resourceClass={Kafka} columns={columns} />
-      <KafkaTopologyModal
-        kafka={selectedKafka}
-        open={isTopologyModalOpen}
-        onClose={() => {
-          setIsTopologyModalOpen(false);
-          setSelectedKafka(null);
-        }}
-      />
+      <KafkaTopologyModal kafka={selectedKafka} onClose={() => setSelectedKafka(null)} />
     </>
   );
 }

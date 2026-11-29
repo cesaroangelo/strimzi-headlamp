@@ -1,0 +1,150 @@
+import {
+  formatKafkaNodes,
+  getClusterMode,
+  getConnectorDesiredState,
+  getKafkaVersion,
+  isKRaftMode,
+  readyConditionStatus,
+  summariseKafkaNodes,
+  userHasCredentialsSecret,
+  userSecretName,
+} from './resourceHelpers';
+
+describe('readyConditionStatus', () => {
+  it('returns the status of the Ready condition', () => {
+    const resource = {
+      status: {
+        conditions: [
+          { type: 'Warning', status: 'True' },
+          { type: 'Ready', status: 'False' },
+        ],
+      },
+    };
+    expect(readyConditionStatus(resource)).toBe('False');
+  });
+
+  it('returns undefined without a Ready condition or a status', () => {
+    expect(readyConditionStatus({ status: { conditions: [] } })).toBeUndefined();
+    expect(readyConditionStatus({})).toBeUndefined();
+  });
+});
+
+describe('cluster mode', () => {
+  it('is ZooKeeper when the spec has a zookeeper section', () => {
+    const kafka = { spec: { zookeeper: { replicas: 3 } } };
+    expect(isKRaftMode(kafka)).toBe(false);
+    expect(getClusterMode(kafka)).toBe('ZooKeeper');
+  });
+
+  it('is KRaft otherwise', () => {
+    expect(isKRaftMode({ spec: { kafka: {} } })).toBe(true);
+    expect(getClusterMode({})).toBe('KRaft');
+  });
+});
+
+describe('getKafkaVersion', () => {
+  it('prefers the version set in the spec', () => {
+    const kafka = { spec: { kafka: { version: '4.0.0' } }, status: { kafkaVersion: '4.1.0' } };
+    expect(getKafkaVersion(kafka)).toBe('4.0.0');
+  });
+
+  it('falls back to the version the operator reports', () => {
+    expect(getKafkaVersion({ spec: { kafka: {} }, status: { kafkaVersion: '4.1.0' } })).toBe(
+      '4.1.0'
+    );
+  });
+
+  it('returns N/A when neither is known', () => {
+    expect(getKafkaVersion({})).toBe('N/A');
+  });
+});
+
+describe('summariseKafkaNodes', () => {
+  it('counts nodes from the node pools, not from the Kafka spec', () => {
+    const pools = [
+      { spec: { replicas: 3, roles: ['controller'] } },
+      { spec: { replicas: 5, roles: ['broker'] } },
+    ];
+    expect(summariseKafkaNodes({ spec: { kafka: {} } }, pools)).toEqual({
+      nodes: 8,
+      brokers: 5,
+      controllers: 3,
+      zookeeper: undefined,
+    });
+  });
+
+  it('counts a node with both roles once', () => {
+    const pools = [{ spec: { replicas: 3, roles: ['broker', 'controller'] } }];
+    expect(summariseKafkaNodes({}, pools)).toMatchObject({ nodes: 3, brokers: 3, controllers: 3 });
+  });
+
+  it('uses the Kafka spec when there are no node pools', () => {
+    const kafka = { spec: { kafka: { replicas: 3 }, zookeeper: { replicas: 3 } } };
+    expect(summariseKafkaNodes(kafka, [])).toEqual({ nodes: 3, zookeeper: 3 });
+  });
+
+  it('leaves the node count undefined when nothing says', () => {
+    expect(summariseKafkaNodes({ spec: { kafka: {} } }, []).nodes).toBeUndefined();
+  });
+
+  it('tolerates pools without a spec', () => {
+    expect(summariseKafkaNodes({}, [{}]).nodes).toBe(0);
+  });
+});
+
+describe('formatKafkaNodes', () => {
+  it('shows the node count for KRaft clusters', () => {
+    expect(formatKafkaNodes({ nodes: 6 })).toBe('6');
+  });
+
+  it('shows both counts for ZooKeeper clusters', () => {
+    expect(formatKafkaNodes({ nodes: 3, zookeeper: 5 })).toBe('5 ZooKeeper / 3 Kafka');
+  });
+
+  it('shows a dash when the count is unknown', () => {
+    expect(formatKafkaNodes({})).toBe('-');
+  });
+});
+
+describe('getConnectorDesiredState', () => {
+  it('defaults to running', () => {
+    expect(getConnectorDesiredState({})).toBe('running');
+    expect(getConnectorDesiredState({ spec: {} })).toBe('running');
+  });
+
+  it('reads spec.state', () => {
+    expect(getConnectorDesiredState({ spec: { state: 'stopped' } })).toBe('stopped');
+  });
+
+  it('treats the deprecated pause flag as paused', () => {
+    expect(getConnectorDesiredState({ spec: { pause: true } })).toBe('paused');
+    expect(getConnectorDesiredState({ spec: { pause: false } })).toBe('running');
+  });
+
+  it('lets spec.state win over the pause flag', () => {
+    expect(getConnectorDesiredState({ spec: { pause: true, state: 'running' } })).toBe('running');
+  });
+});
+
+describe('user credentials Secret', () => {
+  const user = (type?: string, secret?: string) => ({
+    metadata: { name: 'alice' },
+    spec: type ? { authentication: { type } } : {},
+    status: secret ? { secret } : undefined,
+  });
+
+  it('exists for TLS and SCRAM users only', () => {
+    expect(userHasCredentialsSecret(user('tls'))).toBe(true);
+    expect(userHasCredentialsSecret(user('scram-sha-512'))).toBe(true);
+    expect(userHasCredentialsSecret(user('tls-external'))).toBe(false);
+    expect(userHasCredentialsSecret(user())).toBe(false);
+  });
+
+  it('takes its name from the status, which holds any operator prefix', () => {
+    expect(userSecretName(user('tls', 'kafka-user-alice'))).toBe('kafka-user-alice');
+  });
+
+  it('falls back to the user name before the operator reports it', () => {
+    expect(userSecretName(user('tls'))).toBe('alice');
+  });
+});

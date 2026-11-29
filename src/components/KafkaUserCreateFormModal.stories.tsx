@@ -1,49 +1,26 @@
 import React from 'react';
 import type { Meta, StoryObj } from '@storybook/react';
-import { KafkaUserCreateFormModal, type UserFormData } from './KafkaUserCreateFormModal';
+import { emptyUserForm, type UserFormData } from '../utils/userForm';
+import { KafkaUserCreateFormModal } from './KafkaUserCreateFormModal';
 
 const mockClusters = [
-  { metadata: { namespace: 'kafka', name: 'test-cluster' } },
-  { metadata: { namespace: 'kafka', name: 'other-cluster' } },
-  { metadata: { namespace: 'default', name: 'demo-kafka' } },
+  { cluster: 'dev', metadata: { namespace: 'kafka', name: 'test-cluster' } },
+  { cluster: 'dev', metadata: { namespace: 'kafka', name: 'other-cluster' } },
+  { cluster: 'dev', metadata: { namespace: 'default', name: 'demo-kafka' } },
 ];
 
-function UserModalHarness({ withAcls }: { withAcls: boolean }) {
-  const [formData, setFormData] = React.useState<UserFormData>({
-    name: 'demo-user',
-    namespace: 'kafka',
-    cluster: 'test-cluster',
-    authenticationType: 'scram-sha-512',
-    authorizationType: withAcls ? 'simple' : 'none',
-    acls: withAcls
-      ? [
-          {
-            resource: { type: 'topic', name: 'my-topic', patternType: 'literal' },
-            operations: ['Read', 'Write'],
-            host: '*',
-          },
-        ]
-      : [],
-  });
+const target = { k8sCluster: 'dev', namespace: 'kafka', cluster: 'test-cluster' };
 
-  const availableNamespacesForCreate = ['default', 'kafka'];
-  const filteredClusterNames = React.useMemo(() => {
-    if (!formData.namespace) return [];
-    return mockClusters
-      .filter(k => k.metadata.namespace === formData.namespace)
-      .map(k => k.metadata.name)
-      .sort();
-  }, [formData.namespace]);
+function UserModalHarness({ initial }: { initial: Partial<UserFormData> }) {
+  const [formData, setFormData] = React.useState(() => emptyUserForm({ ...target, ...initial }));
 
   return (
     <KafkaUserCreateFormModal
       open
       loading={false}
       formData={formData}
-      setFormData={setFormData}
+      onChange={setFormData}
       kafkaClusters={mockClusters}
-      availableNamespacesForCreate={availableNamespacesForCreate}
-      filteredClusterNames={filteredClusterNames}
       onCancel={() => {}}
       onSubmit={() => {}}
     />
@@ -55,8 +32,7 @@ const meta: Meta = {
   parameters: {
     docs: {
       description: {
-        component:
-          'Create Kafka user modal (same component as KafkaUserList). Toggle Storybook dark background to verify button labels.',
+        component: 'Dialog to create a Kafka user, as used by the user list.',
       },
     },
   },
@@ -67,35 +43,30 @@ export default meta;
 type Story = StoryObj;
 
 export const CreateUser: Story = {
-  render: () => <UserModalHarness withAcls={false} />,
+  render: () => <UserModalHarness initial={{ name: 'demo-user', authorizationType: 'none' }} />,
 };
 
 export const WithSimpleAuthAndAcls: Story = {
-  render: () => <UserModalHarness withAcls />,
+  render: () => (
+    <UserModalHarness
+      initial={{
+        name: 'demo-user',
+        acls: [
+          {
+            resource: { type: 'topic', name: 'my-topic', patternType: 'literal' },
+            operations: ['Read', 'Write'],
+            host: '*',
+          },
+        ],
+      }}
+    />
+  ),
 };
 
 export const TlsAuth: Story = {
-  render: function TlsAuthStory() {
-    const [formData, setFormData] = React.useState<UserFormData>({
-      name: 'tls-user',
-      namespace: 'kafka',
-      cluster: 'test-cluster',
-      authenticationType: 'tls',
-      authorizationType: 'none',
-      acls: [],
-    });
-    return (
-      <KafkaUserCreateFormModal
-        open
-        loading={false}
-        formData={formData}
-        setFormData={setFormData}
-        kafkaClusters={mockClusters}
-        availableNamespacesForCreate={['kafka']}
-        filteredClusterNames={['test-cluster', 'other-cluster']}
-        onCancel={() => {}}
-        onSubmit={() => {}}
-      />
-    );
-  },
+  render: () => (
+    <UserModalHarness
+      initial={{ name: 'tls-user', authenticationType: 'tls', authorizationType: 'none' }}
+    />
+  ),
 };

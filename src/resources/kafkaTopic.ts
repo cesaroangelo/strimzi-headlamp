@@ -1,5 +1,6 @@
 import { KubeObject, KubeObjectInterface } from '@kinvolk/headlamp-plugin/lib/k8s/cluster';
-import { StrimziStatus } from './common';
+import { readyConditionStatus } from '../utils/resourceHelpers';
+import { CLUSTER_LABEL, StrimziStatus } from './common';
 
 /**
  * @see https://strimzi.io/docs/operators/latest/full/configuring.html#type-KafkaTopicSpec-reference
@@ -12,11 +13,21 @@ export interface KafkaTopicSpec {
 }
 
 /**
+ * @see https://strimzi.io/docs/operators/latest/full/configuring.html#type-KafkaTopicStatus-reference
+ */
+export interface KafkaTopicStatus extends StrimziStatus {
+  /** Name of the topic in Kafka. */
+  topicName?: string;
+  topicId?: string;
+}
+
+/**
  * @see https://strimzi.io/docs/operators/latest/full/configuring.html#type-KafkaTopic-reference
  */
 export interface KafkaTopicInterface extends KubeObjectInterface {
-  spec: KafkaTopicSpec;
-  status?: StrimziStatus;
+  /** Optional: an empty spec leaves partitions and replicas to the broker defaults. */
+  spec?: KafkaTopicSpec;
+  status?: KafkaTopicStatus;
 }
 
 /**
@@ -41,14 +52,26 @@ export class KafkaTopic extends KubeObject<KafkaTopicInterface> {
   }
 
   get readyStatus(): string | undefined {
-    return this.status?.conditions?.find((c: { type: string }) => c.type === 'Ready')?.status;
+    return readyConditionStatus(this.jsonData);
   }
 
-  get partitions(): number {
-    return this.spec?.partitions ?? 0;
+  /** Undefined when the spec leaves it to the broker default. */
+  get partitions(): number | undefined {
+    return this.spec?.partitions;
   }
 
-  get replicas(): number {
-    return this.spec?.replicas ?? 0;
+  /** Undefined when the spec leaves it to the broker default. */
+  get replicas(): number | undefined {
+    return this.spec?.replicas;
+  }
+
+  /** Kafka cluster the topic belongs to. */
+  get kafkaClusterName(): string {
+    return this.jsonData.metadata.labels?.[CLUSTER_LABEL] ?? '';
+  }
+
+  /** Name of the topic in Kafka, which can differ from the resource name. */
+  get topicName(): string {
+    return this.status?.topicName || this.spec?.topicName || this.jsonData.metadata.name;
   }
 }

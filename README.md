@@ -17,12 +17,15 @@ from the [Headlamp](https://headlamp.dev/) UI.
 
 ## Features
 
-- **Kafka clusters** — status, version, replicas, and KRaft or ZooKeeper mode,
-  plus a topology view of node pools and pods
+- **Kafka clusters** — status, version, node count, node pools, listener
+  addresses, and KRaft or ZooKeeper mode, plus a live topology view of node
+  pools and pods
 - **Topics** — create, edit and delete, with partitions, replicas, retention,
-  compression and min in-sync replicas
+  compression and min in-sync replicas. An edit changes only the fields you
+  touch
 - **Users** — create and delete, with SCRAM-SHA-512 or TLS authentication and
-  ACL rules; view the generated password or certificate
+  ACL rules; view the generated password or certificate, and the ACL rules
+  and quotas of each user
 - **Connect clusters** — replicas, version, bootstrap servers, the REST
   endpoint, and the connector plugins the operator found
 - **Connectors** — desired state against runtime state, per-task detail, and
@@ -31,13 +34,16 @@ from the [Headlamp](https://headlamp.dev/) UI.
 - **Resource map** — Strimzi resources appear on Headlamp's map, linked to the
   cluster they belong to
 - Works across namespaces, with search and sorting on every list
+- Works with several clusters in view: every action goes to the cluster of
+  the row you act on
+- Shows edit, delete and other actions only when you have the permission
 
 ## Requirements
 
-- Headlamp 0.22 or later
+- Headlamp 0.30 or later
 - A cluster running the Strimzi operator. Both API versions work: `v1beta2` on
-  Strimzi 0.x, and `v1` on Strimzi 1.0 and later. The plugin checks which one
-  the cluster serves and uses it.
+  Strimzi 0.x, and `v1` on Strimzi 1.0 and later. The plugin uses the one the
+  cluster serves.
 
 ## Install
 
@@ -78,18 +84,23 @@ operator version. `StrimziPodSet` comes from `core.strimzi.io`.
 
 | Resource | What you can do |
 |---|---|
-| `Kafka` | View spec and status, listener addresses, and KRaft or ZooKeeper mode; open the topology view |
-| `KafkaNodePool`, `StrimziPodSet` | Shown in the topology view, with an inline JSON editor |
-| `KafkaTopic` | Create, edit and delete. Set partitions, replicas, retention, min in-sync replicas, and compression (`gzip`, `snappy`, `lz4`, `zstd`, `producer`) |
-| `KafkaUser` | Create and delete, with SCRAM-SHA-512 or TLS authentication and `simple` ACL rules on topics, groups and the cluster. Reveal the generated password or certificate |
+| `Kafka` | View status, node pools, listener addresses, and KRaft or ZooKeeper mode; open the topology view; edit as JSON from the topology |
+| `KafkaNodePool` | Listed on the Kafka cluster page and shown in the topology view; edit as JSON from the topology |
+| `StrimziPodSet` | Shown in the topology view. Read-only: the operator owns it |
+| `KafkaTopic` | Create, edit and delete. Set partitions, replicas, retention, min in-sync replicas, and compression (`gzip`, `snappy`, `lz4`, `zstd`, `uncompressed`, `producer`) |
+| `KafkaUser` | Create and delete, with SCRAM-SHA-512 or TLS authentication and `simple` ACL rules on topics, groups, transactional IDs and the cluster. Reveal the generated password or certificate |
 | `KafkaConnect` | View spec, status, the REST endpoint, and the connector plugins the operator found |
 | `KafkaConnector` | View the full config and the per-task state; pause, resume or start. Credential-like config values stay masked until revealed |
 
 Connect clusters are read-only on purpose. Their spec covers images, config,
 TLS and authentication, which are easier to keep in YAML.
 
-Connector actions send a JSON merge-patch to `spec.state`, so the rest of the
-resource is untouched. This is safe for connectors managed by GitOps.
+Topic edits and connector actions send a JSON merge-patch with only the
+changed fields, so the rest of the resource is untouched. This is safe for
+resources managed by GitOps.
+
+The password or certificate of a user is read from its Secret only after you
+confirm the warning.
 
 ## Development
 
@@ -112,6 +123,7 @@ src/
 ├── resources/    KubeObject classes for the Strimzi CRDs
 ├── hooks/        shared React hooks
 ├── utils/        pure helpers, covered by the unit tests
+├── testing/      test doubles for the Headlamp SDK
 ├── mapView.tsx   resource map sources
 └── index.tsx     routes, sidebar and registration
 ```

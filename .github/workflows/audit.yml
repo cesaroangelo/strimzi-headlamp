@@ -1,0 +1,56 @@
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2025-2026 Angelo Cesaro
+
+# New advisories appear without any change to this repository. This job
+# checks the dependencies that ship in the plugin once a week and opens an
+# issue when one of them has a known vulnerability.
+name: Dependency audit
+
+on:
+  schedule:
+    - cron: '23 5 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  audit:
+    name: Audit shipped dependencies
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '24.x'
+
+      # Reads package-lock.json only; nothing is installed.
+      - name: Audit
+        id: audit
+        run: |
+          if npm audit --omit=dev --audit-level=moderate > audit.txt 2>&1; then
+            echo "found=false" >> "$GITHUB_OUTPUT"
+            echo "✅ No known vulnerability in the shipped dependencies"
+          else
+            echo "found=true" >> "$GITHUB_OUTPUT"
+            cat audit.txt
+          fi
+
+      - name: Open an issue
+        if: steps.audit.outputs.found == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TITLE="A shipped dependency has a known vulnerability"
+          if gh issue list --state open --search "$TITLE in:title" --json title \
+             | grep -q "$TITLE"; then
+            echo "An issue is already open; nothing to do."
+            exit 0
+          fi
+          gh issue create --title "$TITLE" \
+            --body "$(printf 'Found by the weekly audit of the dependencies that ship in the plugin.\n\n```\n%s\n```\n' "$(head -c 60000 audit.txt)")"

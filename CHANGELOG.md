@@ -12,8 +12,60 @@ All notable changes to this project will be documented in this file.
   `npm publish` works
 - README: downloads chart. The badges workflow records the total once a
   day, as GitHub keeps no history
+- Kafka cluster page: node pools and listener addresses
+- Topic page: Kafka cluster, topic name in Kafka, and configuration
+- User page: username, Secret name, ACL rules and quotas
+- A cluster column on every list when several clusters are in view
+- ACL rules for transactional IDs, and a pick list for the operations
+- Form validation: resource names, whole numbers, and required fields, with
+  the reason shown next to the field
+- Component tests for the forms and for every action, and a weekly audit of
+  the shipped dependencies
+
+### Fixed
+- Actions went to the wrong cluster with several clusters in view. Delete,
+  edit, pause and "View Secret" always used the first selected cluster, so
+  they could hit a resource with the same name on another cluster. Every
+  action now goes through the resource and reaches its own cluster
+- "Strimzi not detected" could show on a cluster that has Strimzi. The check
+  ran once per page and was reused after switching cluster; it now runs per
+  cluster
+- Kafka clusters with node pools showed "N/A" replicas. The count now comes
+  from the node pools, and the version falls back to the one the operator
+  reports
+- Saving a topic no longer writes values the user did not set. A topic
+  without partitions or replicas got 3 and 3 on save; an edit now sends only
+  the changed fields
+- Retention, compression and min in-sync replicas can be cleared again
+- A topic or user can no longer be created without a Kafka cluster
+- "View Secret" reads the Secret the operator names in the status, so it
+  works with a User Operator secret prefix. It no longer appears for users
+  without a Secret
+- The topology needs access to the Kafka cluster's namespace only, and says
+  so when a list is forbidden instead of showing an empty graph
+- An error on one page no longer stays on screen after moving to another
+
+### Security
+- The credentials of a user are read from the cluster only after the warning
+  is confirmed, not before it is shown
 
 ### Changed
+- Headlamp 0.30 or later is required. Earlier versions lack the map and
+  kind icon APIs the plugin registers; the metadata said 0.22
+- Topic and user dialogs, the credentials view, the topology and the JSON
+  editor use standard dialogs: Esc closes them, focus stays inside, and every
+  field has a label
+- Edit, delete and other actions show only when the user may run them
+- New topics leave partitions and replicas empty, which means the broker
+  default, instead of 3 and 3
+- The topology follows the cluster live instead of loading once
+- The JSON editor in the topology covers the Kafka cluster and node pools.
+  Pod sets are read-only: the operator owns them
+- Pull request checks add the type check, a formatting check and Node 22.
+  The release also runs the linter and the type check, and refuses a tag
+  that is not on `main`
+- GitHub Actions are pinned to commit hashes
+
 - Supported Node versions move from 20 and 22 to 22 and 24. Node 20 reached
   end of life in April 2026; 24 is the current LTS and passes lint, type
   check, tests, build, package and Storybook. Node 26 still cannot run the
