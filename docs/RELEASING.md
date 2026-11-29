@@ -6,26 +6,33 @@ Releases use semantic versioning and run from `main`.
 
 1. Merge your work into `main` through a pull request, with all checks green.
 
-2. Tag the release from `main`:
+2. Bump the version in a pull request. `main` only takes pull requests, so
+   the version commit cannot be pushed to it directly:
+
+   ```bash
+   git switch -c release/vX.Y.Z
+   npm version patch --no-git-tag-version   # or minor, or major
+   ```
+
+   In the same pull request, rename the `Unreleased` section of
+   `CHANGELOG.md` to the new version. Commit both files and merge.
+
+3. Tag the merged commit on `main` and push the tag:
 
    ```bash
    git checkout main && git pull origin main
-   npm version patch   # or minor, or major
-   ```
-
-   `npm version` updates `package.json`, commits, and creates the `vX.Y.Z` tag.
-
-3. Push the commit and the tag:
-
-   ```bash
-   git push origin main
+   git tag vX.Y.Z
    git push origin vX.Y.Z
    ```
 
-The tag starts `release.yml`, which checks that the tag matches the version
-in `package.json`, runs the tests, builds and packages the plugin, works out
-the SHA-256 checksum, creates the GitHub release, and publishes the Artifact
-Hub metadata.
+   Tag `main` after the merge, not the branch: a squash merge creates a new
+   commit, and the release refuses a tag that is not on `main`.
+
+The tag starts `release.yml`, which checks that the tagged commit is on
+`main` and that the tag matches the version in `package.json`. It then audits
+the shipped dependencies, runs the linter, the type check and the tests,
+builds and packages the plugin, works out the SHA-256 checksum, creates the
+GitHub release, and publishes the Artifact Hub metadata.
 
 ## Artifact Hub metadata
 
@@ -33,7 +40,8 @@ Each release has its own directory, `<version>/artifacthub-pkg.yml`. The
 release workflow writes a new one after the build, when it knows both the
 archive URL and its checksum, then opens and merges that pull request itself.
 
-Never edit these files by hand, and never bump a version in one. A file that
+Never bump a version or change an archive URL or checksum in these files by
+hand. A file that
 names one version while still pointing at the previous archive is a state
 Artifact Hub can index, and it will keep serving the wrong archive until the
 next version appears. That is what happened to 0.5.0: the catalog offered
@@ -46,6 +54,14 @@ opens an issue when they differ.
 
 If the tag and `package.json` disagree, the workflow stops. Fix the version
 and tag again.
+
+### Supported Headlamp version
+
+`headlamp/plugin/version-compat` in the metadata says which Headlamp versions
+can run the plugin, and the README badge is built from it. Each release
+copies it from the newest directory. When the plugin starts to need a newer
+Headlamp, change it there, and in the README, in the same pull request as the
+code that needs it.
 
 ## Before you tag
 

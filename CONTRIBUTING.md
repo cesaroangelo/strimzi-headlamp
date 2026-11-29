@@ -24,6 +24,9 @@ npm run test
 npm run build
 ```
 
+Pull request checks run the same steps on Node 24, and the type check, tests
+and build on Node 22 too.
+
 To try your change in Headlamp, see [Local testing](docs/LOCAL-TESTING.md).
 
 ## Code style
@@ -31,7 +34,14 @@ To try your change in Headlamp, see [Local testing](docs/LOCAL-TESTING.md).
 - TypeScript everywhere.
 - Function components with hooks.
 - Comment why, not what. Explain the non-obvious choices.
-- Pure logic belongs in `src/utils/`, where it can be unit tested.
+- Pure logic belongs in `src/utils/`, where it can be unit tested. Resource
+  classes and components call it; they do not repeat it.
+- Act on a resource through its object (`item.patch()`, `item.delete()`),
+  never through a hand-built URL. The object knows which cluster it came
+  from; with several clusters in view, a hand-built request goes to the
+  first one.
+- Component tests replace the Headlamp SDK with the doubles in
+  `src/testing/`.
 
 ## Commit messages
 

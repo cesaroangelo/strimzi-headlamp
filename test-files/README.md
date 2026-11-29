@@ -35,7 +35,7 @@ YAML samples to deploy Kafka clusters, topics, and users so you can exercise the
    kubectl apply -f kafka/kraft-ephemeral.yaml
    ```
 
-   **ZooKeeper**:
+   **ZooKeeper** (Strimzi 0.45 or earlier only; later operators removed ZooKeeper):
 
    ```bash
    kubectl apply -f kafka/zookeeper-ephemeral.yaml
@@ -91,7 +91,7 @@ In Headlamp, open **Strimzi → Kafka** and confirm the cluster shows a non-read
 
 ## What to verify in Headlamp
 
-- **Kafka**: list shows **KRaft** vs **ZooKeeper** mode; detail page listeners, storage, status
+- **Kafka**: list shows **KRaft** vs **ZooKeeper** mode and the node count; detail page node pools, listeners, status
 - **KafkaTopic**: list filters; create/edit/delete (against a **Ready** cluster)
 - **KafkaUser**: SCRAM / TLS types; **View secret** for password; ACLs on detail
 - **Cluster topology** (if enabled): graph for a ready cluster

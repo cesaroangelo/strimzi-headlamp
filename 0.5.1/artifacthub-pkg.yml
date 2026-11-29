@@ -43,7 +43,7 @@ readme: |
 
   ## Requirements
 
-  - Headlamp 0.22 or later
+  - Headlamp 0.30 or later
   - A cluster running the Strimzi operator. Both API versions work: `v1beta2`
     on Strimzi 0.x, and `v1` on Strimzi 1.0 and later. The plugin checks which
     one the cluster serves and uses it.
@@ -93,5 +93,5 @@ changes:
 annotations:
   headlamp/plugin/archive-url: https://github.com/cesaroangelo/strimzi-headlamp/releases/download/v0.5.1/acesaro-strimzi-headlamp-0.5.1.tar.gz
   headlamp/plugin/archive-checksum: "sha256:f8fa7c671a9000ebe514283121e8b34adec4c6a5e732f2c25531f2536859d940"
-  headlamp/plugin/version-compat: ">=0.22"
+  headlamp/plugin/version-compat: ">=0.30"
   headlamp/plugin/distro-compat: in-cluster,web,docker-desktop,desktop
