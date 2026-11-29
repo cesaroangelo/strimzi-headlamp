@@ -38,8 +38,10 @@ cp -r dist/* package.json "$PLUGIN_DIR"/
 Uninstall the catalog version first, or set it aside, so only one copy of
 the plugin is loaded.
 
-Quit Headlamp and open it again. A restart is not enough on some systems,
-so close the app fully.
+Recent desktop versions load plugins from this directory only when
+**Settings → Plugins → Advanced → Load development plugins** is on. Turn it
+on, then quit Headlamp and open it again. A restart is not enough on some
+systems, so close the app fully.
 
 ## Headlamp server
 
