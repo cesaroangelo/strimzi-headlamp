@@ -12,8 +12,9 @@ The build writes `dist/main.js` and `dist/THIRD-PARTY-LICENSES.md`.
 
 ## Headlamp desktop app
 
-Copy the build into Headlamp's plugin directory and add a `package.json`
-next to it. Headlamp needs both files.
+Copy the build and the project's `package.json` into Headlamp's plugin
+directory. Headlamp needs both: it reads the Headlamp SDK version from
+`package.json` and does not load a plugin without it.
 
 **macOS**
 
@@ -31,11 +32,11 @@ Then:
 
 ```bash
 mkdir -p "$PLUGIN_DIR"
-cp -r dist/* "$PLUGIN_DIR"/
-cat > "$PLUGIN_DIR/package.json" <<'JSON'
-{ "name": "strimzi-headlamp", "version": "0.5.0", "main": "main.js" }
-JSON
+cp -r dist/* package.json "$PLUGIN_DIR"/
 ```
+
+Uninstall the catalog version first, or set it aside, so only one copy of
+the plugin is loaded.
 
 Quit Headlamp and open it again. A restart is not enough on some systems,
 so close the app fully.
