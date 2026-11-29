@@ -4,24 +4,6 @@ All notable changes to this project will be documented in this file.
 
 ## [0.5.3] - 2026-11-29
 
-### Added
-- `npm publish` guard: `prepublishOnly` checks for Node 22 or 24, builds, and
-  refuses to publish without `dist/main.js`. 0.5.0 reached npm without the
-  plugin because it was published on Node 26, where the build fails
-- `.nvmrc` pinning Node 24, and `publishConfig.access` so a plain
-  `npm publish` works
-- README: downloads chart. The badges workflow records the total once a
-  day, as GitHub keeps no history
-- Kafka cluster page: node pools and listener addresses
-- Topic page: Kafka cluster, topic name in Kafka, and configuration
-- User page: username, Secret name, ACL rules and quotas
-- A cluster column on every list when several clusters are in view
-- ACL rules for transactional IDs, and a pick list for the operations
-- Form validation: resource names, whole numbers, and required fields, with
-  the reason shown next to the field
-- Component tests for the forms and for every action, and a weekly audit of
-  the shipped dependencies
-
 ### Fixed
 - Actions went to the wrong cluster with several clusters in view. Delete,
   edit, pause and "View Secret" always used the first selected cluster, so
@@ -44,10 +26,31 @@ All notable changes to this project will be documented in this file.
 - The topology needs access to the Kafka cluster's namespace only, and says
   so when a list is forbidden instead of showing an empty graph
 - An error on one page no longer stays on screen after moving to another
+- Local testing guide: copy the project's `package.json`, and turn on "Load
+  development plugins" on recent Headlamp desktop versions. Without them
+  Headlamp does not load the plugin
 
 ### Security
 - The credentials of a user are read from the cluster only after the warning
   is confirmed, not before it is shown
+
+### Added
+- Kafka cluster page: node pools and listener addresses
+- Topic page: Kafka cluster, topic name in Kafka, and configuration
+- User page: username, Secret name, ACL rules and quotas
+- A cluster column on every list when several clusters are in view
+- ACL rules for transactional IDs, and a pick list for the operations
+- Form validation: resource names, whole numbers, and required fields, with
+  the reason shown next to the field
+- `npm publish` guard: `prepublishOnly` checks for Node 22 or 24, builds, and
+  refuses to publish without `dist/main.js`. 0.5.0 reached npm without the
+  plugin because it was published on Node 26, where the build fails
+- `.nvmrc` pinning Node 24, and `publishConfig.access` so a plain
+  `npm publish` works
+- README: downloads chart. The badges workflow records the total once a
+  day, as GitHub keeps no history
+- Component tests for the forms and for every action, and a weekly audit of
+  the shipped dependencies
 
 ### Changed
 - Headlamp 0.30 or later is required. Earlier versions lack the map and
@@ -65,6 +68,8 @@ All notable changes to this project will be documented in this file.
   The release also runs the linter and the type check, and refuses a tag
   that is not on `main`
 - GitHub Actions are pinned to commit hashes
+- The GitHub release notes list the changes of the version, taken from this
+  file, instead of only linking to it
 
 - Supported Node versions move from 20 and 22 to 22 and 24. Node 20 reached
   end of life in April 2026; 24 is the current LTS and passes lint, type

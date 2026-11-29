@@ -104,23 +104,19 @@ jobs:
           echo "📋 Checksum: $CHECKSUM"
           echo "📦 Tarball: $TARBALL"
 
+      # The notes are this version's CHANGELOG section, so the release page
+      # says what changed without a second place to keep up to date.
+      - name: Write release notes
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+          CHECKSUM: ${{ steps.checksum.outputs.checksum }}
+        run: python3 scripts/release-notes.py "$VERSION" "$CHECKSUM" "$RUNNER_TEMP/release-notes.md"
+
       - name: Create GitHub Release
         uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2.6.2
         with:
           name: Release ${{ steps.version.outputs.tag }}
-          body: |
-            ## Strimzi Headlamp Plugin ${{ steps.version.outputs.version }}
-
-            ### Installation
-
-            Download the `.tar.gz` file below and extract to your Headlamp plugins directory.
-
-            ### Checksums
-
-            SHA-256: `${{ steps.checksum.outputs.checksum }}`
-
-            ### What's Changed
-            See [CHANGELOG.md](https://github.com/cesaroangelo/strimzi-headlamp/blob/main/CHANGELOG.md) for details.
+          body_path: ${{ runner.temp }}/release-notes.md
           files: ${{ steps.checksum.outputs.tarball }}
           draft: false
           prerelease: false
