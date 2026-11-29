@@ -25,6 +25,8 @@ text{font:12px -apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-
 <text x="48" y="89.0" text-anchor="end">600</text>
 <line class="grid" x1="56" x2="696" y1="40.0" y2="40.0"/>
 <text x="48" y="44.0" text-anchor="end">800</text>
+<line class="mark" x1="696.0" x2="696.0" y1="40" y2="220"/>
+<text x="700.0" y="52">v0.5.3</text>
 <polygon class="area" points="56.0,220 56.0,103.2 127.1,103.0 198.2,102.8 269.3,102.3 340.4,102.3 411.6,101.7 482.7,101.2 553.8,101.2 624.9,101.2 696.0,100.5 696.0,220"/>
 <polyline class="line" points="56.0,103.2 127.1,103.0 198.2,102.8 269.3,102.3 340.4,102.3 411.6,101.7 482.7,101.2 553.8,101.2 624.9,101.2 696.0,100.5"/>
 <circle class="dot" cx="696.0" cy="100.5" r="4"/>
