@@ -1,4 +1,5 @@
 import { KubeObject, KubeObjectInterface } from '@kinvolk/headlamp-plugin/lib/k8s/cluster';
+import { readyConditionStatus } from '../utils/resourceHelpers';
 import { StrimziStatus } from './common';
 
 /**
@@ -93,7 +94,7 @@ export class KafkaConnect extends KubeObject<KafkaConnectInterface> {
 
   /** Status of the `Ready` condition reported by the Strimzi operator. */
   get readyStatus(): string | undefined {
-    return this.status?.conditions?.find((c: { type: string }) => c.type === 'Ready')?.status;
+    return readyConditionStatus(this.jsonData);
   }
 
   /** Connect REST endpoint, useful as a deep-link from the detail view. */

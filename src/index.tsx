@@ -6,6 +6,7 @@ import {
 } from '@kinvolk/headlamp-plugin/lib';
 import { Icon } from '@iconify/react';
 import React from 'react';
+import { useLocation } from 'react-router-dom';
 import { KafkaDetail } from './components/kafkas/Detail';
 import { KafkaList } from './components/KafkaList';
 import { KafkaTopicDetail } from './components/topics/Detail';
@@ -26,7 +27,13 @@ import { strimziSource } from './mapView';
  */
 function safe(Component: React.ComponentType): () => React.ReactElement {
   function SafeWrapper(): React.ReactElement {
-    return React.createElement(StrimziErrorBoundary, null, React.createElement(Component));
+    // Keyed by path, so an error on one page does not stick to the next one.
+    const { pathname } = useLocation();
+    return (
+      <StrimziErrorBoundary key={pathname}>
+        <Component />
+      </StrimziErrorBoundary>
+    );
   }
   SafeWrapper.displayName = `Safe(${Component.displayName ?? Component.name})`;
   return SafeWrapper;

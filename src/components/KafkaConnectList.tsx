@@ -7,7 +7,7 @@ import {
 import { KafkaConnect } from '../resources/kafkaConnect';
 import { readyChipProps } from '../utils/readyChip';
 import { ReadyChip } from './ReadyChip';
-import { useStrimziApiVersions } from '../hooks/useStrimziApiVersions';
+import { useStrimziInstalled } from '../hooks/useStrimziInstalled';
 import { StrimziNotInstalledMessage } from './StrimziNotInstalledMessage';
 
 /**
@@ -19,13 +19,14 @@ import { StrimziNotInstalledMessage } from './StrimziNotInstalledMessage';
  * connector plugins.
  */
 export function KafkaConnectList() {
-  const { ready, installed } = useStrimziApiVersions();
+  const { ready, installed } = useStrimziInstalled();
 
   if (ready && !installed) return <StrimziNotInstalledMessage />;
 
   const columns: (ColumnType | ResourceTableColumn<KafkaConnect>)[] = [
     'name',
     'namespace',
+    'cluster',
     {
       id: 'version',
       label: 'Version',

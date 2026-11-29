@@ -10,17 +10,31 @@ import {
 } from '@xyflow/react';
 import '@xyflow/react/dist/style.css';
 import { Icon } from '@iconify/react';
-import { Button, ButtonGroup, Box, useTheme, Chip } from '@mui/material';
-import type { KafkaInterface } from '../resources';
-import { KafkaNodePool, StrimziPodSet, isKRaftMode } from '../crds';
-import { ApiProxy } from '@kinvolk/headlamp-plugin/lib';
-import { useStrimziApiVersions } from '../hooks/useStrimziApiVersions';
+import { Alert, Button, ButtonGroup, Box, useTheme, Chip } from '@mui/material';
+import { K8s } from '@kinvolk/headlamp-plugin/lib';
+import { CLUSTER_LABEL, Kafka, KafkaNodePool, StrimziPodSet } from '../resources';
+import type { KafkaNodePoolInterface, StrimziPodSetInterface } from '../resources';
+import { getErrorMessage } from '../utils/errors';
+import { isKRaftMode } from '../utils/resourceHelpers';
 import { useTopologyTheme } from '../hooks/useTopologyTheme';
 import { hexToRgba } from '../utils/topologyColors';
 
+/** A resource the user can edit from the topology. */
+export type EditableResource = Kafka | KafkaNodePool;
+
 interface TopologyProps {
-  kafka: KafkaInterface;
-  onEditResource?: (resourceUrl: string, resourceName: string, resourceKind: string) => void;
+  kafka: Kafka;
+  /** Called when the user clicks the Kafka cluster or a node pool. */
+  onEditResource?: (resource: EditableResource) => void;
+}
+
+/** A failed request, or null. 404 means the resource type is not installed. */
+type ListError = { status?: number; message?: string } | null;
+
+function describeListError(what: string, error: ListError): string | null {
+  if (!error || error.status === 404) return null;
+  if (error.status === 403) return `You may not list ${what} in this namespace.`;
+  return `Could not load ${what}: ${getErrorMessage(error)}`;
 }
 
 interface Pod {
@@ -459,11 +473,12 @@ function StatusBadge({ ready }: { ready: boolean; theme?: ReturnType<typeof useT
   );
 }
 
-// Edit info stored in node data for onNodeClick handling
+// Edit info stored in node data for onNodeClick handling. Only the Kafka
+// cluster and its node pools are editable: the operator owns the pod sets
+// and overwrites any change to them.
 interface EditInfo {
-  resourceUrl: string;
   resourceName: string;
-  resourceKind: string;
+  resourceKind: 'Kafka' | 'KafkaNodePool';
 }
 
 // Modern group label component
@@ -596,67 +611,54 @@ function createGroupLabel(params: {
   };
 }
 
-function TopologyFlow({ kafka, onEditResource }: TopologyProps) {
-  const [nodePools, setNodePools] = React.useState<KafkaNodePool[]>([]);
-  const [podSets, setPodSets] = React.useState<StrimziPodSet[]>([]);
-  const [pods, setPods] = React.useState<Pod[]>([]);
-  const [loading, setLoading] = React.useState(true);
+function TopologyFlow({ kafka: openedKafka, onEditResource }: TopologyProps) {
+  // The caller passes the object as it was when the user opened the
+  // topology. Follow the live one, so the status stays current and the
+  // editor never starts from an old version of the resource.
+  const [liveKafka] = Kafka.useGet(openedKafka.metadata.name, openedKafka.metadata.namespace, {
+    cluster: openedKafka.cluster,
+  });
+  const kafkaResource = liveKafka ?? openedKafka;
+  const kafka = kafkaResource.jsonData;
   const [nodes, setNodes] = React.useState<Node[]>([]);
 
   const theme = useTopologyTheme();
-  const { kafka: kafkaVersion, core: coreVersion } = useStrimziApiVersions();
+
+  // Everything is read from the Kafka cluster's own Kubernetes cluster and
+  // namespace, so a user with access to one namespace still gets a topology.
+  // The lists are watched, so the graph follows the cluster.
+  const query = {
+    cluster: kafkaResource.cluster,
+    namespace: kafka.metadata.namespace,
+    labelSelector: `${CLUSTER_LABEL}=${kafka.metadata.name}`,
+  };
+  const [poolItems, poolsError] = KafkaNodePool.useList(query);
+  const [podSetItems, podSetsError] = StrimziPodSet.useList(query);
+  const [podItems, podsError] = K8s.ResourceClasses.Pod.useList(query);
+
+  const nodePools = React.useMemo<KafkaNodePoolInterface[]>(
+    () => (poolItems ?? []).map(pool => pool.jsonData),
+    [poolItems]
+  );
+  const podSets = React.useMemo<StrimziPodSetInterface[]>(
+    () => (podSetItems ?? []).map(set => set.jsonData),
+    [podSetItems]
+  );
+  const pods = React.useMemo<Pod[]>(() => (podItems ?? []).map(pod => pod.jsonData), [podItems]);
+
+  const loading =
+    (!poolItems && !poolsError) || (!podSetItems && !podSetsError) || (!podItems && !podsError);
+  const errors = [
+    describeListError('node pools', poolsError),
+    describeListError('pod sets', podSetsError),
+    describeListError('pods', podsError),
+  ].filter((message): message is string => message !== null);
 
   const isKRaft = React.useMemo(() => isKRaftMode(kafka), [kafka]);
   const clusterReady = React.useMemo(
     () => kafka.status?.conditions?.find(c => c.type === 'Ready')?.status === 'True',
     [kafka.status]
   );
-
-  // Fetch node pools, pod sets, and pods
-  React.useEffect(() => {
-    const clusterName = kafka.metadata.name;
-    const namespace = kafka.metadata.namespace;
-
-    Promise.all([
-      ApiProxy.request(`/apis/kafka.strimzi.io/${kafkaVersion}/kafkanodepools`),
-      ApiProxy.request(`/apis/core.strimzi.io/${coreVersion}/strimzipodsets`),
-      ApiProxy.request(
-        `/api/v1/namespaces/${namespace}/pods?labelSelector=strimzi.io/cluster=${clusterName}`
-      ),
-    ])
-      .then(
-        ([nodePoolData, podSetData, podData]: [
-          { items?: KafkaNodePool[] },
-          { items?: StrimziPodSet[] },
-          { items?: Pod[] },
-        ]) => {
-          if (nodePoolData?.items) {
-            const pools = nodePoolData.items.filter(
-              (pool: KafkaNodePool) =>
-                pool.metadata.labels?.['strimzi.io/cluster'] === clusterName &&
-                pool.metadata.namespace === namespace
-            );
-            setNodePools(pools);
-          }
-          if (podSetData?.items) {
-            const sets = podSetData.items.filter(
-              (set: StrimziPodSet) =>
-                set.metadata.labels?.['strimzi.io/cluster'] === clusterName &&
-                set.metadata.namespace === namespace
-            );
-            setPodSets(sets);
-          }
-          if (podData?.items) {
-            setPods(podData.items);
-          }
-          setLoading(false);
-        }
-      )
-      .catch(err => {
-        console.error('Failed to fetch Kafka topology data:', err);
-        setLoading(false);
-      });
-  }, [kafka.metadata.name, kafka.metadata.namespace, kafkaVersion, coreVersion]);
 
   // Generate topology nodes
   React.useEffect(() => {
@@ -1050,13 +1052,7 @@ function TopologyFlow({ kafka, onEditResource }: TopologyProps) {
             )}
           </div>
         ),
-        editInfo: onEditResource
-          ? {
-              resourceUrl: `/apis/kafka.strimzi.io/${kafkaVersion}/namespaces/${namespace}/kafkas/${clusterName}`,
-              resourceName: clusterName,
-              resourceKind: 'Kafka',
-            }
-          : undefined,
+        editInfo: onEditResource ? { resourceName: clusterName, resourceKind: 'Kafka' } : undefined,
       },
       style: {
         background: 'transparent',
@@ -1146,11 +1142,7 @@ function TopologyFlow({ kafka, onEditResource }: TopologyProps) {
             resourceType: 'KafkaNodePool',
             replicaInfo: `Replicas: ${replicas}`,
             editInfo: onEditResource
-              ? {
-                  resourceUrl: `/apis/kafka.strimzi.io/${kafkaVersion}/namespaces/${namespace}/kafkanodepools/${poolName}`,
-                  resourceName: poolName,
-                  resourceKind: 'KafkaNodePool',
-                }
+              ? { resourceName: poolName, resourceKind: 'KafkaNodePool' }
               : undefined,
           })
         );
@@ -1189,13 +1181,6 @@ function TopologyFlow({ kafka, onEditResource }: TopologyProps) {
               theme,
               resourceType: 'StrimziPodSet',
               replicaInfo: `Ready Pods: ${readyPodsCount}/${nodeIds.length}`,
-              editInfo: onEditResource
-                ? {
-                    resourceUrl: `/apis/core.strimzi.io/${coreVersion}/namespaces/${namespace}/strimzipodsets/${podSet.metadata.name}`,
-                    resourceName: podSet.metadata.name,
-                    resourceKind: 'StrimziPodSet',
-                  }
-                : undefined,
             })
           );
 
@@ -1274,13 +1259,6 @@ function TopologyFlow({ kafka, onEditResource }: TopologyProps) {
             theme,
             resourceType: 'StrimziPodSet',
             replicaInfo: `Ready Pods: ${readyPodsCount}/${brokerCount}`,
-            editInfo: onEditResource
-              ? {
-                  resourceUrl: `/apis/core.strimzi.io/${coreVersion}/namespaces/${namespace}/strimzipodsets/${kafkaPodSet.metadata.name}`,
-                  resourceName: kafkaPodSet.metadata.name,
-                  resourceKind: 'StrimziPodSet',
-                }
-              : undefined,
           })
         );
 
@@ -1361,13 +1339,6 @@ function TopologyFlow({ kafka, onEditResource }: TopologyProps) {
             theme,
             resourceType: 'StrimziPodSet',
             replicaInfo: `Ready Pods: ${zkReadyPodsCount}/${zkCount}`,
-            editInfo: onEditResource
-              ? {
-                  resourceUrl: `/apis/core.strimzi.io/${coreVersion}/namespaces/${namespace}/strimzipodsets/${zkPodSet.metadata.name}`,
-                  resourceName: zkPodSet.metadata.name,
-                  resourceKind: 'StrimziPodSet',
-                }
-              : undefined,
           })
         );
 
@@ -1441,13 +1412,6 @@ function TopologyFlow({ kafka, onEditResource }: TopologyProps) {
             theme,
             resourceType: 'StrimziPodSet',
             replicaInfo: `Ready Pods: ${kafkaReadyPodsCount}/${brokerCount}`,
-            editInfo: onEditResource
-              ? {
-                  resourceUrl: `/apis/core.strimzi.io/${coreVersion}/namespaces/${namespace}/strimzipodsets/${kafkaPodSet.metadata.name}`,
-                  resourceName: kafkaPodSet.metadata.name,
-                  resourceKind: 'StrimziPodSet',
-                }
-              : undefined,
           })
         );
 
@@ -1481,19 +1445,7 @@ function TopologyFlow({ kafka, onEditResource }: TopologyProps) {
     }
 
     setNodes(generatedNodes);
-  }, [
-    kafka,
-    isKRaft,
-    nodePools,
-    podSets,
-    pods,
-    loading,
-    clusterReady,
-    theme,
-    onEditResource,
-    kafkaVersion,
-    coreVersion,
-  ]);
+  }, [kafka, isKRaft, nodePools, podSets, pods, loading, clusterReady, theme, onEditResource]);
 
   if (loading) {
     return (
@@ -1526,12 +1478,19 @@ function TopologyFlow({ kafka, onEditResource }: TopologyProps) {
       style={{
         width: '100%',
         height: 'calc(100vh - 250px)',
+        display: 'flex',
+        flexDirection: 'column',
         backgroundColor: theme.colors.canvasBackground,
         borderRadius: '12px',
         overflow: 'hidden',
         boxShadow: theme.colors.nodeShadow,
       }}
     >
+      {errors.map(message => (
+        <Alert key={message} severity="warning" sx={{ borderRadius: 0 }}>
+          {message} The topology may be incomplete.
+        </Alert>
+      ))}
       <style>{`
         /* Hide ReactFlow default controls background */
         .react-flow__controls {
@@ -1566,6 +1525,7 @@ function TopologyFlow({ kafka, onEditResource }: TopologyProps) {
         }
       `}</style>
       <ReactFlow
+        style={{ flex: 1, minHeight: 0 }}
         nodes={nodes}
         edges={[]}
         nodesFocusable={false}
@@ -1579,9 +1539,12 @@ function TopologyFlow({ kafka, onEditResource }: TopologyProps) {
         panOnScroll={true}
         onNodeClick={(_event, node) => {
           const info = (node.data as { editInfo?: EditInfo }).editInfo;
-          if (info && onEditResource) {
-            onEditResource(info.resourceUrl, info.resourceName, info.resourceKind);
-          }
+          if (!info || !onEditResource) return;
+          const resource =
+            info.resourceKind === 'Kafka'
+              ? kafkaResource
+              : poolItems?.find(pool => pool.metadata.name === info.resourceName);
+          if (resource) onEditResource(resource);
         }}
       >
         <Background color={theme.colors.gridColor} gap={LAYOUT.GRID_GAP} size={LAYOUT.GRID_SIZE} />

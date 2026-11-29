@@ -1,6 +1,6 @@
 /**
- * KafkaClusterTopology uses React Flow, ApiProxy, and large Strimzi graph logic.
- * Importing it in Storybook previously triggered headlamp KubeObject init issues.
+ * KafkaClusterTopology reads live resources through Headlamp, so there is no
+ * live preview here. Use Headlamp with a cluster to try it.
  */
 import React from 'react';
 import { Alert, Box, Typography } from '@mui/material';
@@ -13,12 +13,9 @@ function TopologyNote() {
         The interactive topology graph is rendered by <strong>KafkaClusterTopology</strong> inside{' '}
         <strong>KafkaTopologyModal</strong> in the real app.
       </Alert>
-      <Typography variant="body2" color="text.secondary" paragraph>
-        Open <strong>Strimzi → Kafka Clusters</strong> in Headlamp and click <strong>View</strong>{' '}
-        in the Topology column to see pods, StrimziPodSets, and zoom controls (React Flow).
-      </Typography>
       <Typography variant="body2" color="text.secondary">
-        For a modal shell-only preview in Storybook, see <code>strimzi/KafkaTopologyModal</code>.
+        Open <strong>Strimzi → Kafka Clusters</strong> in Headlamp and click <strong>View</strong>{' '}
+        in the Topology column to see node pools, pod sets, pods and the zoom controls.
       </Typography>
     </Box>
   );

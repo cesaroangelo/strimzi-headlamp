@@ -28,3 +28,9 @@ export interface StrimziStatus {
   }>;
   clusterId?: string;
 }
+
+/**
+ * Value of the `strimzi.io/cluster` label: the Kafka cluster (or Connect
+ * cluster, for connectors) a resource belongs to.
+ */
+export const CLUSTER_LABEL = 'strimzi.io/cluster';

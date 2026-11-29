@@ -1,12 +1,12 @@
 import { KubeObject, KubeObjectInterface } from '@kinvolk/headlamp-plugin/lib/k8s/cluster';
-import { StrimziStatus } from './common';
+import {
+  getConnectorDesiredState,
+  readyConditionStatus,
+  type KafkaConnectorState,
+} from '../utils/resourceHelpers';
+import { CLUSTER_LABEL, StrimziStatus } from './common';
 
-/**
- * Allowed states for `spec.state` (since Strimzi 0.36).
- * `pause` is the older (deprecated) boolean form.
- * @see https://strimzi.io/docs/operators/latest/full/configuring.html#type-KafkaConnectorSpec-reference
- */
-export type KafkaConnectorState = 'running' | 'paused' | 'stopped';
+export type { KafkaConnectorState };
 
 /**
  * KafkaConnector custom resource spec. Only the fields rendered by the
@@ -95,7 +95,7 @@ export class KafkaConnector extends KubeObject<KafkaConnectorInterface> {
 
   /** Status of the `Ready` condition reported by the Strimzi operator. */
   get readyStatus(): string | undefined {
-    return this.status?.conditions?.find((c: { type: string }) => c.type === 'Ready')?.status;
+    return readyConditionStatus(this.jsonData);
   }
 
   /** Connector class from the spec. */
@@ -105,7 +105,7 @@ export class KafkaConnector extends KubeObject<KafkaConnectorInterface> {
 
   /** Connect cluster this connector targets, taken from the `strimzi.io/cluster` label. */
   get connectClusterName(): string {
-    return this.jsonData?.metadata?.labels?.['strimzi.io/cluster'] ?? '';
+    return this.jsonData?.metadata?.labels?.[CLUSTER_LABEL] ?? '';
   }
 
   /**
@@ -113,9 +113,7 @@ export class KafkaConnector extends KubeObject<KafkaConnectorInterface> {
    * `spec.pause` only exists in v1beta2; v1 resources never carry it.
    */
   get desiredState(): KafkaConnectorState {
-    if (this.spec?.state) return this.spec.state;
-    if (this.spec?.pause) return 'paused';
-    return 'running';
+    return getConnectorDesiredState(this.jsonData);
   }
 
   /** Runtime state from `status.connectorStatus.connector.state`, lowercased. */

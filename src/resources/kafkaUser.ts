@@ -1,11 +1,17 @@
 import { KubeObject, KubeObjectInterface } from '@kinvolk/headlamp-plugin/lib/k8s/cluster';
-import { StrimziStatus } from './common';
+import {
+  readyConditionStatus,
+  userHasCredentialsSecret,
+  userSecretName,
+} from '../utils/resourceHelpers';
+import { CLUSTER_LABEL, StrimziStatus } from './common';
 
 /**
  * @see https://strimzi.io/docs/operators/latest/full/configuring.html#type-KafkaUserSpec-reference
  */
 export interface KafkaUserSpec {
-  authentication: {
+  /** Optional: a user without it only gets ACLs and quotas. */
+  authentication?: {
     type: string;
   };
   authorization?: {
@@ -30,26 +36,21 @@ export interface KafkaUserSpec {
 }
 
 /**
+ * @see https://strimzi.io/docs/operators/latest/full/configuring.html#type-KafkaUserStatus-reference
+ */
+export interface KafkaUserStatus extends StrimziStatus {
+  /** Name of the user in Kafka. */
+  username?: string;
+  /** Name of the Secret with the user's credentials. */
+  secret?: string;
+}
+
+/**
  * @see https://strimzi.io/docs/operators/latest/full/configuring.html#type-KafkaUser-reference
  */
 export interface KafkaUserInterface extends KubeObjectInterface {
   spec: KafkaUserSpec;
-  status?: StrimziStatus;
-}
-
-/**
- * Payload for creating a KafkaUser (POST). Server adds metadata.creationTimestamp, metadata.uid.
- * @see https://strimzi.io/docs/operators/latest/full/configuring.html#type-KafkaUser-reference
- */
-export interface CreateKafkaUserPayload {
-  apiVersion: string;
-  kind: string;
-  metadata: {
-    name: string;
-    namespace: string;
-    labels?: Record<string, string>;
-  };
-  spec: KafkaUserSpec;
+  status?: KafkaUserStatus;
 }
 
 /**
@@ -74,11 +75,26 @@ export class KafkaUser extends KubeObject<KafkaUserInterface> {
   }
 
   get readyStatus(): string | undefined {
-    return this.status?.conditions?.find((c: { type: string }) => c.type === 'Ready')?.status;
+    return readyConditionStatus(this.jsonData);
   }
 
   get authenticationType(): string {
     return this.spec?.authentication?.type ?? '';
+  }
+
+  /** Kafka cluster the user belongs to. */
+  get kafkaClusterName(): string {
+    return this.jsonData.metadata.labels?.[CLUSTER_LABEL] ?? '';
+  }
+
+  /** True if the User Operator creates a Secret for this user. */
+  get hasCredentialsSecret(): boolean {
+    return userHasCredentialsSecret(this.jsonData);
+  }
+
+  /** Name of the Secret with the user's credentials. */
+  get secretName(): string {
+    return userSecretName(this.jsonData);
   }
 
   get authorizationType(): string {

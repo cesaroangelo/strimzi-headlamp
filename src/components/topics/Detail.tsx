@@ -1,8 +1,33 @@
 import React from 'react';
-import { ConditionsSection, DetailsGrid } from '@kinvolk/headlamp-plugin/lib/components/common';
+import {
+  ConditionsSection,
+  DetailsGrid,
+  NameValueTable,
+  SectionBox,
+} from '@kinvolk/headlamp-plugin/lib/components/common';
 import { useParams } from 'react-router-dom';
 import { KafkaTopic } from '../../resources/kafkaTopic';
 import { ReadyChip } from '../ReadyChip';
+
+const BROKER_DEFAULT = 'Broker default';
+
+function ConfigSection({ topic }: { topic: KafkaTopic }) {
+  const entries = Object.entries(topic.spec?.config ?? {});
+  return (
+    <SectionBox title="Configuration">
+      {entries.length === 0 ? (
+        <NameValueTable rows={[{ name: 'Config', value: 'Broker defaults' }]} />
+      ) : (
+        <NameValueTable
+          rows={entries.map(([key, value]) => ({
+            name: key,
+            value: typeof value === 'string' ? value : JSON.stringify(value),
+          }))}
+        />
+      )}
+    </SectionBox>
+  );
+}
 
 export function KafkaTopicDetail(props: { namespace?: string; name?: string }) {
   const params = useParams<{ namespace: string; name: string }>();
@@ -17,8 +42,10 @@ export function KafkaTopicDetail(props: { namespace?: string; name?: string }) {
       extraInfo={item =>
         item
           ? [
-              { name: 'Partitions', value: item.partitions },
-              { name: 'Replicas', value: item.replicas },
+              { name: 'Kafka cluster', value: item.kafkaClusterName || '-' },
+              { name: 'Topic name', value: item.topicName },
+              { name: 'Partitions', value: item.partitions ?? BROKER_DEFAULT },
+              { name: 'Replicas', value: item.replicas ?? BROKER_DEFAULT },
               { name: 'Status', value: <ReadyChip status={item.readyStatus} /> },
             ]
           : []
@@ -26,6 +53,7 @@ export function KafkaTopicDetail(props: { namespace?: string; name?: string }) {
       extraSections={item =>
         item
           ? [
+              { id: 'config', section: <ConfigSection topic={item} /> },
               {
                 id: 'conditions',
                 section: <ConditionsSection resource={item?.jsonData} />,

@@ -1,11 +1,13 @@
 export * from './common';
 export * from './kafka';
+export * from './kafkaNodePool';
+export * from './strimziPodSet';
 export * from './kafkaTopic';
 export {
   KafkaUser,
-  type CreateKafkaUserPayload,
   type KafkaUserInterface,
   type KafkaUserSpec,
+  type KafkaUserStatus,
 } from './kafkaUser';
 export {
   KafkaConnect,

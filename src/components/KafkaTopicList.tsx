@@ -1,109 +1,77 @@
 import React from 'react';
+import { Button } from '@mui/material';
 import {
-  Button,
-  Dialog,
-  DialogTitle,
-  DialogContent,
-  DialogContentText,
-  DialogActions,
-} from '@mui/material';
-import { ApiProxy } from '@kinvolk/headlamp-plugin/lib';
-import {
+  AuthVisible,
   ResourceListView,
   type ColumnType,
   type ResourceTableColumn,
 } from '@kinvolk/headlamp-plugin/lib/components/common';
 import { Kafka, KafkaTopic } from '../resources';
-import type { KafkaTopicInterface } from '../resources';
 import { getErrorMessage } from '../utils/errors';
-import { clusterNamespaces, clusterNamesInNamespace } from '../utils/clusters';
-import { useStrimziApiVersions } from '../hooks/useStrimziApiVersions';
+import { pickKafkaTarget } from '../utils/clusters';
+import { createResource } from '../utils/strimziApi';
+import {
+  buildTopicPatch,
+  buildTopicResource,
+  emptyTopicForm,
+  topicToForm,
+  type TopicFormData,
+} from '../utils/topicForm';
+import { useStrimziInstalled } from '../hooks/useStrimziInstalled';
 import { StrimziNotInstalledMessage } from './StrimziNotInstalledMessage';
+import { ConfirmDialog } from './ConfirmDialog';
 import { ReadyChip } from './ReadyChip';
 import { readyChipProps } from '../utils/readyChip';
 import { Toast, ToastMessage } from './Toast';
-import { TopicFormModal, type TopicFormData } from './TopicFormModal';
+import { TopicFormModal } from './TopicFormModal';
 
+/**
+ * List of KafkaTopic resources, with create, edit and delete.
+ *
+ * Edit and delete go through the topic object, which knows the cluster it
+ * came from. With several clusters in view, the same topic name can exist on
+ * more than one of them.
+ */
 export function KafkaTopicList() {
-  const { ready, installed, kafka: kafkaVersion } = useStrimziApiVersions();
-  const kafkaApiPath = `/apis/kafka.strimzi.io/${kafkaVersion}`;
+  const { ready, installed } = useStrimziInstalled();
 
   // All hooks must be called before any early return (Rules of Hooks).
-  // useList returns null while loading, so normalise to an array up front.
   const { items } = Kafka.useList({});
-  // `items` is null while loading. Memoise the fallback so the array keeps a
-  // stable identity and the memos below are not invalidated on every render.
+  // `items` is null while loading. Memoise the fallback so it keeps a stable
+  // identity between renders.
   const kafkaClusters = React.useMemo(() => items ?? [], [items]);
   const [toast, setToast] = React.useState<ToastMessage | null>(null);
-  const [showCreateDialog, setShowCreateDialog] = React.useState(false);
-  const [showEditDialog, setShowEditDialog] = React.useState(false);
-  const [showDeleteDialog, setShowDeleteDialog] = React.useState(false);
-  const [editingTopic, setEditingTopic] = React.useState<KafkaTopicInterface | null>(null);
-  const [deletingTopic, setDeletingTopic] = React.useState<KafkaTopicInterface | null>(null);
-  const [formData, setFormData] = React.useState<TopicFormData>({
-    name: '',
-    namespace: '',
-    cluster: '',
-    partitions: 3,
-    replicas: 3,
-  });
+  const [formOpen, setFormOpen] = React.useState(false);
+  const [editingTopic, setEditingTopic] = React.useState<KafkaTopic | null>(null);
+  const [deletingTopic, setDeletingTopic] = React.useState<KafkaTopic | null>(null);
+  const [formData, setFormData] = React.useState<TopicFormData>(emptyTopicForm);
   const [loading, setLoading] = React.useState(false);
 
-  const availableNamespacesForCreate = React.useMemo(
-    () => clusterNamespaces(kafkaClusters),
-    [kafkaClusters]
-  );
+  const closeForm = () => {
+    setFormOpen(false);
+    setEditingTopic(null);
+  };
 
-  const filteredClusterNames = React.useMemo(
-    () => clusterNamesInNamespace(kafkaClusters, formData.namespace),
-    [kafkaClusters, formData.namespace]
-  );
+  const openCreateDialog = () => {
+    setEditingTopic(null);
+    setFormData(emptyTopicForm(pickKafkaTarget(kafkaClusters)));
+    setFormOpen(true);
+  };
+
+  const openEditDialog = (topic: KafkaTopic) => {
+    setEditingTopic(topic);
+    setFormData(topicToForm(topic.jsonData, topic.cluster));
+    setFormOpen(true);
+  };
 
   const handleCreate = async () => {
     setLoading(true);
     try {
-      const topicResource = {
-        apiVersion: 'kafka.strimzi.io/' + kafkaVersion,
-        kind: 'KafkaTopic',
-        metadata: {
-          name: formData.name,
-          namespace: formData.namespace,
-          labels: {
-            'strimzi.io/cluster': formData.cluster,
-          },
-        },
-        spec: {
-          partitions: formData.partitions,
-          replicas: formData.replicas,
-          config: {
-            ...(formData.retentionMs != null
-              ? { 'retention.ms': formData.retentionMs.toString() }
-              : {}),
-            ...(formData.compressionType ? { 'compression.type': formData.compressionType } : {}),
-            ...(formData.minInSyncReplicas != null
-              ? { 'min.insync.replicas': formData.minInSyncReplicas.toString() }
-              : {}),
-          },
-        },
-      };
-
-      await ApiProxy.request(`${kafkaApiPath}/namespaces/${formData.namespace}/kafkatopics`, {
-        method: 'POST',
-        body: JSON.stringify(topicResource),
-        headers: { 'Content-Type': 'application/json' },
-      });
-
-      setShowCreateDialog(false);
-      setFormData({
-        name: '',
-        namespace: availableNamespacesForCreate.length > 0 ? availableNamespacesForCreate[0] : '',
-        cluster: '',
-        partitions: 3,
-        replicas: 3,
-      });
-      setToast({ message: `Topic "${formData.name}" created successfully`, type: 'success' });
+      await createResource(KafkaTopic, buildTopicResource(formData), formData.k8sCluster);
+      closeForm();
+      setToast({ message: `Topic "${formData.name}" created`, type: 'success' });
     } catch (err: unknown) {
-      setToast({ message: getErrorMessage(err) || 'Failed to create topic', type: 'error' });
+      setToast({ message: getErrorMessage(err), type: 'error' });
     } finally {
       setLoading(false);
     }
@@ -111,124 +79,55 @@ export function KafkaTopicList() {
 
   const handleEdit = async () => {
     if (!editingTopic) return;
+    const name = editingTopic.metadata.name;
+    const patch = buildTopicPatch(editingTopic.jsonData, formData);
+    if (!patch) {
+      closeForm();
+      setToast({ message: `Topic "${name}" has no changes`, type: 'info' });
+      return;
+    }
     setLoading(true);
     try {
-      const updatedTopic = {
-        ...editingTopic,
-        spec: {
-          ...editingTopic.spec,
-          partitions: formData.partitions,
-          replicas: formData.replicas,
-          config: {
-            ...editingTopic.spec.config,
-            ...(formData.retentionMs != null
-              ? { 'retention.ms': formData.retentionMs.toString() }
-              : {}),
-            ...(formData.compressionType ? { 'compression.type': formData.compressionType } : {}),
-            ...(formData.minInSyncReplicas != null
-              ? { 'min.insync.replicas': formData.minInSyncReplicas.toString() }
-              : {}),
-          },
-        },
-      };
-
-      await ApiProxy.request(
-        `${kafkaApiPath}/namespaces/${editingTopic.metadata.namespace}/kafkatopics/${editingTopic.metadata.name}`,
-        {
-          method: 'PUT',
-          body: JSON.stringify(updatedTopic),
-          headers: { 'Content-Type': 'application/json' },
-        }
-      );
-
-      setShowEditDialog(false);
-      setEditingTopic(null);
-      setToast({
-        message: `Topic "${editingTopic?.metadata.name}" updated successfully`,
-        type: 'success',
-      });
+      await editingTopic.patch(patch);
+      closeForm();
+      setToast({ message: `Topic "${name}" updated`, type: 'success' });
     } catch (err: unknown) {
-      setToast({ message: getErrorMessage(err) || 'Failed to update topic', type: 'error' });
+      setToast({ message: getErrorMessage(err), type: 'error' });
     } finally {
       setLoading(false);
     }
   };
 
-  const openDeleteDialog = (topic: KafkaTopicInterface) => {
-    setDeletingTopic(topic);
-    setShowDeleteDialog(true);
-  };
-
   const handleDeleteConfirm = async () => {
-    if (!deletingTopic) return;
-
-    setShowDeleteDialog(false);
-
-    try {
-      await ApiProxy.request(
-        `${kafkaApiPath}/namespaces/${deletingTopic.metadata.namespace}/kafkatopics/${deletingTopic.metadata.name}`,
-        { method: 'DELETE' }
-      );
-      setToast({
-        message: `Topic "${deletingTopic.metadata.name}" deleted successfully`,
-        type: 'success',
-      });
-    } catch (err: unknown) {
-      setToast({ message: getErrorMessage(err) || 'Failed to delete topic', type: 'error' });
-    } finally {
-      setDeletingTopic(null);
-    }
-  };
-
-  const handleDeleteCancel = () => {
-    setShowDeleteDialog(false);
+    const topic = deletingTopic;
+    if (!topic) return;
     setDeletingTopic(null);
-  };
-
-  const openEditDialog = (topic: KafkaTopicInterface) => {
-    setEditingTopic(topic);
-    setFormData({
-      name: topic.metadata.name,
-      namespace: topic.metadata.namespace,
-      cluster: topic.metadata.labels?.['strimzi.io/cluster'] || 'my-cluster',
-      partitions: topic.spec.partitions || 3,
-      replicas: topic.spec.replicas || 3,
-      retentionMs: topic.spec.config?.['retention.ms']
-        ? parseInt(topic.spec.config['retention.ms'] as string)
-        : undefined,
-      compressionType: topic.spec.config?.['compression.type'] as string | undefined,
-      minInSyncReplicas: topic.spec.config?.['min.insync.replicas']
-        ? parseInt(topic.spec.config['min.insync.replicas'] as string)
-        : undefined,
-    });
-    setShowEditDialog(true);
-  };
-
-  const openCreateDialog = () => {
-    const firstNs = availableNamespacesForCreate[0] ?? '';
-    const firstCluster = clusterNamesInNamespace(kafkaClusters, firstNs)[0] ?? '';
-    setFormData({
-      name: '',
-      namespace: firstNs,
-      cluster: firstCluster,
-      partitions: 3,
-      replicas: 3,
-    });
-    setShowCreateDialog(true);
+    try {
+      await topic.delete();
+      setToast({ message: `Topic "${topic.metadata.name}" deleted`, type: 'success' });
+    } catch (err: unknown) {
+      setToast({ message: getErrorMessage(err), type: 'error' });
+    }
   };
 
   const columns: (ColumnType | ResourceTableColumn<KafkaTopic>)[] = [
     'name',
     'namespace',
+    'cluster',
+    {
+      id: 'kafka-cluster',
+      label: 'Kafka cluster',
+      getValue: (item: KafkaTopic) => item.kafkaClusterName || '-',
+    },
     {
       id: 'partitions',
       label: 'Partitions',
-      getValue: (item: KafkaTopic) => item.partitions,
+      getValue: (item: KafkaTopic) => item.partitions ?? '-',
     },
     {
       id: 'replicas',
       label: 'Replicas',
-      getValue: (item: KafkaTopic) => item.replicas,
+      getValue: (item: KafkaTopic) => item.replicas ?? '-',
     },
     {
       id: 'status',
@@ -242,23 +141,27 @@ export function KafkaTopicList() {
       getValue: () => '',
       render: (item: KafkaTopic) => (
         <>
-          <Button
-            size="small"
-            variant="contained"
-            color="primary"
-            sx={{ marginRight: 1 }}
-            onClick={() => openEditDialog(item.jsonData)}
-          >
-            Edit
-          </Button>
-          <Button
-            size="small"
-            variant="contained"
-            color="error"
-            onClick={() => openDeleteDialog(item.jsonData)}
-          >
-            Delete
-          </Button>
+          <AuthVisible item={item} authVerb="patch">
+            <Button
+              size="small"
+              variant="contained"
+              color="primary"
+              sx={{ marginRight: 1 }}
+              onClick={() => openEditDialog(item)}
+            >
+              Edit
+            </Button>
+          </AuthVisible>
+          <AuthVisible item={item} authVerb="delete">
+            <Button
+              size="small"
+              variant="contained"
+              color="error"
+              onClick={() => setDeletingTopic(item)}
+            >
+              Delete
+            </Button>
+          </AuthVisible>
         </>
       ),
     },
@@ -288,41 +191,26 @@ export function KafkaTopicList() {
         }}
       />
       <TopicFormModal
-        open={showCreateDialog || showEditDialog}
-        isEdit={showEditDialog}
+        open={formOpen}
+        original={editingTopic?.jsonData}
         loading={loading}
         formData={formData}
-        setFormData={setFormData}
+        onChange={setFormData}
         kafkaClusters={kafkaClusters}
-        availableNamespacesForCreate={availableNamespacesForCreate}
-        filteredClusterNames={filteredClusterNames}
-        onCancel={() => {
-          setShowCreateDialog(false);
-          setShowEditDialog(false);
-          setEditingTopic(null);
-        }}
-        onSubmit={showEditDialog ? handleEdit : handleCreate}
+        onCancel={closeForm}
+        onSubmit={editingTopic ? handleEdit : handleCreate}
       />
-      <Dialog
-        open={showDeleteDialog}
-        onClose={handleDeleteCancel}
-        aria-labelledby="delete-dialog-title"
-        aria-describedby="delete-dialog-description"
+      <ConfirmDialog
+        open={deletingTopic !== null}
+        title="Delete topic"
+        confirmLabel="Delete"
+        confirmColor="error"
+        onConfirm={handleDeleteConfirm}
+        onCancel={() => setDeletingTopic(null)}
       >
-        <DialogTitle id="delete-dialog-title">Delete Topic</DialogTitle>
-        <DialogContent>
-          <DialogContentText id="delete-dialog-description">
-            Are you sure you want to delete topic <strong>{deletingTopic?.metadata.name}</strong>?
-            This action cannot be undone.
-          </DialogContentText>
-        </DialogContent>
-        <DialogActions>
-          <Button onClick={handleDeleteCancel}>Cancel</Button>
-          <Button onClick={handleDeleteConfirm} color="error" variant="contained" autoFocus>
-            Delete
-          </Button>
-        </DialogActions>
-      </Dialog>
+        Delete topic <strong>{deletingTopic?.metadata.name}</strong>? This also deletes the topic
+        and its messages in Kafka, and cannot be undone.
+      </ConfirmDialog>
       <Toast toast={toast} onClose={() => setToast(null)} />
     </>
   );

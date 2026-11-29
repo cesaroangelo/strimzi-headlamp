@@ -1,25 +1,18 @@
 import React from 'react';
-import {
-  Button,
-  Chip,
-  Dialog,
-  DialogActions,
-  DialogContent,
-  DialogContentText,
-  DialogTitle,
-} from '@mui/material';
+import { Button, Chip } from '@mui/material';
 import { useTheme } from '@mui/material/styles';
-import { ApiProxy } from '@kinvolk/headlamp-plugin/lib';
 import {
+  AuthVisible,
   ResourceListView,
   type ColumnType,
   type ResourceTableColumn,
 } from '@kinvolk/headlamp-plugin/lib/components/common';
 import { KafkaConnector } from '../resources/kafkaConnector';
-import type { KafkaConnectorInterface, KafkaConnectorState } from '../resources/kafkaConnector';
+import type { KafkaConnectorState } from '../resources/kafkaConnector';
 import { getErrorMessage } from '../utils/errors';
-import { useStrimziApiVersions } from '../hooks/useStrimziApiVersions';
+import { useStrimziInstalled } from '../hooks/useStrimziInstalled';
 import { StrimziNotInstalledMessage } from './StrimziNotInstalledMessage';
+import { ConfirmDialog } from './ConfirmDialog';
 import { readyChipProps } from '../utils/readyChip';
 import { ReadyChip } from './ReadyChip';
 import { Toast, ToastMessage } from './Toast';
@@ -37,32 +30,23 @@ const STATE_CHIP_COLORS: Record<KafkaConnectorState, 'success' | 'warning' | 'de
  * the runtime state from `status.connectorStatus.connector.state` (what
  * Kafka Connect is actually doing). Pause / Resume actions are
  * single-field PATCHes against `spec.state` so they remain safe even on
- * connectors authored as YAML elsewhere.
+ * connectors authored as YAML elsewhere. The patch goes through the
+ * connector object, which knows the cluster it came from.
  */
 export function KafkaConnectorList() {
   const theme = useTheme();
-  const { ready, installed, kafka: kafkaVersion } = useStrimziApiVersions();
+  const { ready, installed } = useStrimziInstalled();
 
   // All hooks must be called before any early return (Rules of Hooks).
-  // `installed` flips from true to false once the API probe resolves, so
-  // returning early above these would change the hook count between renders.
   const [toast, setToast] = React.useState<ToastMessage | null>(null);
   const [pendingState, setPendingState] = React.useState<{
-    connector: KafkaConnectorInterface;
+    connector: KafkaConnector;
     targetState: KafkaConnectorState;
   } | null>(null);
 
-  const patchState = async (
-    connector: KafkaConnectorInterface,
-    targetState: KafkaConnectorState
-  ) => {
-    const path = `/apis/kafka.strimzi.io/${kafkaVersion}/namespaces/${connector.metadata.namespace}/kafkaconnectors/${connector.metadata.name}`;
+  const patchState = async (connector: KafkaConnector, targetState: KafkaConnectorState) => {
     try {
-      await ApiProxy.request(path, {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/merge-patch+json' },
-        body: JSON.stringify({ spec: { state: targetState } }),
-      });
+      await connector.patch({ spec: { state: targetState } });
       setToast({
         message: `Connector "${connector.metadata.name}" set to ${targetState}`,
         type: 'success',
@@ -95,8 +79,9 @@ export function KafkaConnectorList() {
   const columns: (ColumnType | ResourceTableColumn<KafkaConnector>)[] = [
     'name',
     'namespace',
+    'cluster',
     {
-      id: 'cluster',
+      id: 'connect-cluster',
       label: 'Connect cluster',
       getValue: (item: KafkaConnector) => item.connectClusterName || '-',
     },
@@ -135,39 +120,19 @@ export function KafkaConnectorList() {
       getValue: (item: KafkaConnector) => item.desiredState,
       render: (item: KafkaConnector) => {
         const desired = item.desiredState;
-        if (desired === 'paused') {
-          return (
-            <Button
-              size="small"
-              variant="contained"
-              color="primary"
-              onClick={() => setPendingState({ connector: item.jsonData, targetState: 'running' })}
-            >
-              Resume
-            </Button>
-          );
-        }
-        if (desired === 'running') {
-          return (
-            <Button
-              size="small"
-              variant="contained"
-              color="warning"
-              onClick={() => setPendingState({ connector: item.jsonData, targetState: 'paused' })}
-            >
-              Pause
-            </Button>
-          );
-        }
+        const targetState: KafkaConnectorState = desired === 'running' ? 'paused' : 'running';
+        const label = desired === 'running' ? 'Pause' : desired === 'paused' ? 'Resume' : 'Start';
         return (
-          <Button
-            size="small"
-            variant="contained"
-            color="primary"
-            onClick={() => setPendingState({ connector: item.jsonData, targetState: 'running' })}
-          >
-            Start
-          </Button>
+          <AuthVisible item={item} authVerb="patch">
+            <Button
+              size="small"
+              variant="contained"
+              color={targetState === 'paused' ? 'warning' : 'primary'}
+              onClick={() => setPendingState({ connector: item, targetState })}
+            >
+              {label}
+            </Button>
+          </AuthVisible>
         );
       },
     },
@@ -179,31 +144,17 @@ export function KafkaConnectorList() {
   return (
     <>
       <ResourceListView title="Kafka Connectors" resourceClass={KafkaConnector} columns={columns} />
-      <Dialog
+      <ConfirmDialog
         open={pendingState !== null}
-        onClose={() => setPendingState(null)}
-        aria-labelledby="connector-state-dialog-title"
-        aria-describedby="connector-state-dialog-description"
+        title="Change connector state"
+        confirmLabel="Confirm"
+        confirmColor={pendingState?.targetState === 'paused' ? 'warning' : 'primary'}
+        onConfirm={confirmStateChange}
+        onCancel={() => setPendingState(null)}
       >
-        <DialogTitle id="connector-state-dialog-title">Change connector state</DialogTitle>
-        <DialogContent>
-          <DialogContentText id="connector-state-dialog-description">
-            Set connector <strong>{pendingState?.connector.metadata.name}</strong> to{' '}
-            <strong>{pendingState?.targetState}</strong>?
-          </DialogContentText>
-        </DialogContent>
-        <DialogActions>
-          <Button onClick={() => setPendingState(null)}>Cancel</Button>
-          <Button
-            onClick={confirmStateChange}
-            color={pendingState?.targetState === 'paused' ? 'warning' : 'primary'}
-            variant="contained"
-            autoFocus
-          >
-            Confirm
-          </Button>
-        </DialogActions>
-      </Dialog>
+        Set connector <strong>{pendingState?.connector.metadata.name}</strong> to{' '}
+        <strong>{pendingState?.targetState}</strong>?
+      </ConfirmDialog>
       <Toast toast={toast} onClose={() => setToast(null)} />
     </>
   );

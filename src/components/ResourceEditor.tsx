@@ -1,222 +1,109 @@
 import React from 'react';
+import { Alert, Button, Dialog, DialogActions, DialogContent, DialogTitle } from '@mui/material';
 import { useTheme } from '@mui/material/styles';
-import { ApiProxy } from '@kinvolk/headlamp-plugin/lib';
 import Editor from '@monaco-editor/react';
-import { Toast, ToastMessage } from './Toast';
+import { getErrorMessage } from '../utils/errors';
 
-interface ResourceEditorProps {
-  open: boolean;
-  onClose: () => void;
-  resourceUrl: string;
-  resourceName: string;
-  resourceKind: string;
+/** What the editor needs from a resource. KubeObject instances match it. */
+export interface EditableObject {
+  kind: string;
+  metadata: { name: string };
+  jsonData: object;
+  /** Replaces the resource on the cluster it came from. */
+  update: (data: never) => Promise<unknown>;
 }
 
-export function ResourceEditor({
-  open,
-  onClose,
-  resourceUrl,
-  resourceName,
-  resourceKind,
-}: ResourceEditorProps) {
+interface ResourceEditorProps {
+  /** Resource to edit, or null to keep the editor closed. */
+  resource: EditableObject | null;
+  onClose: () => void;
+  onSaved?: (resource: EditableObject) => void;
+}
+
+/**
+ * JSON editor for a single resource.
+ *
+ * Saving sends the whole object back with the `resourceVersion` it was
+ * opened with. If the resource changed in the meantime the API server
+ * refuses the save, so a concurrent change is never overwritten.
+ */
+export function ResourceEditor({ resource, onClose, onSaved }: ResourceEditorProps) {
   const theme = useTheme();
-  const isDark = theme.palette.mode === 'dark';
   const [content, setContent] = React.useState('');
-  const [loading, setLoading] = React.useState(true);
   const [saving, setSaving] = React.useState(false);
-  const [toast, setToast] = React.useState<ToastMessage | null>(null);
+  const [error, setError] = React.useState<string | null>(null);
 
-  const timeoutRef = React.useRef<ReturnType<typeof setTimeout>>();
-
+  // The caller passes the object the user clicked and keeps it until the
+  // editor closes, so this runs once per opening and never replaces what the
+  // user is typing.
   React.useEffect(() => {
-    if (!open || !resourceUrl) return;
-    let cancelled = false;
-    setLoading(true);
-    ApiProxy.request(resourceUrl)
-      .then((data: unknown) => {
-        if (!cancelled) {
-          setContent(JSON.stringify(data, null, 2));
-          setLoading(false);
-        }
-      })
-      .catch((err: unknown) => {
-        if (!cancelled) {
-          const message = err instanceof Error ? err.message : String(err);
-          setToast({ message: `Failed to load resource: ${message}`, type: 'error' });
-          setLoading(false);
-        }
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [open, resourceUrl]);
+    if (!resource) return;
+    setContent(JSON.stringify(resource.jsonData, null, 2));
+    setError(null);
+    setSaving(false);
+  }, [resource]);
 
-  React.useEffect(() => {
-    return () => {
-      clearTimeout(timeoutRef.current);
-    };
-  }, []);
-
-  const handleSave = () => {
+  const handleSave = async () => {
+    if (!resource) return;
     let parsed: unknown;
     try {
       parsed = JSON.parse(content);
-    } catch {
-      setToast({ message: 'Invalid JSON', type: 'error' });
+    } catch (err: unknown) {
+      setError(`Invalid JSON: ${getErrorMessage(err)}`);
       return;
     }
 
     setSaving(true);
-    ApiProxy.request(resourceUrl, {
-      method: 'PUT',
-      body: JSON.stringify(parsed),
-      headers: { 'Content-Type': 'application/json' },
-    })
-      .then(() => {
-        setToast({ message: `${resourceKind} "${resourceName}" updated`, type: 'success' });
-        timeoutRef.current = setTimeout(onClose, 1000);
-      })
-      .catch((err: unknown) => {
-        const message = err instanceof Error ? err.message : String(err);
-        setToast({ message: `Failed to save: ${message}`, type: 'error' });
-      })
-      .finally(() => setSaving(false));
+    setError(null);
+    try {
+      await resource.update(parsed as never);
+      onSaved?.(resource);
+      onClose();
+    } catch (err: unknown) {
+      setError(`Could not save: ${getErrorMessage(err)}`);
+    } finally {
+      setSaving(false);
+    }
   };
 
-  if (!open) return null;
-
   return (
-    <div
-      style={{
-        position: 'fixed',
-        top: 0,
-        left: 0,
-        right: 0,
-        bottom: 0,
-        backgroundColor: isDark ? 'rgba(0, 0, 0, 0.8)' : 'rgba(0, 0, 0, 0.6)',
-        zIndex: 10000,
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        padding: '40px',
-      }}
-      onClick={onClose}
+    <Dialog
+      open={resource !== null}
+      onClose={saving ? undefined : onClose}
+      fullWidth
+      maxWidth="md"
+      aria-labelledby="resource-editor-title"
     >
-      <div
-        style={{
-          backgroundColor: theme.palette.background.paper,
-          borderRadius: '12px',
-          width: '900px',
-          maxWidth: '90vw',
-          height: '80vh',
-          display: 'flex',
-          flexDirection: 'column',
-          boxShadow: isDark
-            ? '0 20px 25px -5px rgba(0, 0, 0, 0.5)'
-            : '0 20px 25px -5px rgba(0, 0, 0, 0.2)',
-          overflow: 'hidden',
-        }}
-        onClick={e => e.stopPropagation()}
-      >
-        {/* Header */}
-        <div
-          style={{
-            padding: '16px 20px',
-            borderBottom: `1px solid ${theme.palette.divider}`,
-            display: 'flex',
-            justifyContent: 'space-between',
-            alignItems: 'center',
-          }}
-        >
-          <div>
-            <div style={{ fontSize: '16px', fontWeight: 700, color: theme.palette.text.primary }}>
-              Edit {resourceKind}
-            </div>
-            <div
-              style={{ fontSize: '13px', color: theme.palette.text.secondary, marginTop: '2px' }}
-            >
-              {resourceName}
-            </div>
-          </div>
-          <div style={{ display: 'flex', gap: '8px' }}>
-            <button
-              onClick={handleSave}
-              disabled={saving || loading}
-              style={{
-                padding: '6px 16px',
-                borderRadius: '6px',
-                border: 'none',
-                backgroundColor: saving
-                  ? isDark
-                    ? '#1e3a5f'
-                    : '#93c5fd'
-                  : isDark
-                    ? '#2563eb'
-                    : '#3b82f6',
-                color: '#fff',
-                cursor: saving || loading ? 'not-allowed' : 'pointer',
-                fontSize: '13px',
-                fontWeight: 600,
-                opacity: saving || loading ? 0.6 : 1,
-              }}
-            >
-              {saving ? 'Saving...' : 'Save'}
-            </button>
-            <button
-              onClick={onClose}
-              style={{
-                padding: '6px 16px',
-                borderRadius: '6px',
-                border: `1px solid ${theme.palette.divider}`,
-                backgroundColor: 'transparent',
-                color: theme.palette.text.primary,
-                cursor: 'pointer',
-                fontSize: '13px',
-                fontWeight: 500,
-              }}
-            >
-              Cancel
-            </button>
-          </div>
+      <DialogTitle id="resource-editor-title">
+        Edit {resource?.kind} {resource?.metadata.name}
+      </DialogTitle>
+      <DialogContent sx={{ height: '65vh', display: 'flex', flexDirection: 'column', gap: 1 }}>
+        {error && <Alert severity="error">{error}</Alert>}
+        <div style={{ flex: 1, minHeight: 0 }}>
+          <Editor
+            language="json"
+            value={content}
+            theme={theme.palette.mode === 'dark' ? 'vs-dark' : 'light'}
+            onChange={(value: string | undefined) => {
+              if (value !== undefined) setContent(value);
+            }}
+            options={{
+              minimap: { enabled: false },
+              scrollBeyondLastLine: false,
+              fontSize: 13,
+              wordWrap: 'on',
+            }}
+          />
         </div>
-
-        {/* Editor */}
-        <div style={{ flex: 1, overflow: 'hidden', position: 'relative' }}>
-          {loading ? (
-            <div
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                height: '100%',
-                color: theme.palette.text.secondary,
-                fontSize: '14px',
-              }}
-            >
-              Loading resource...
-            </div>
-          ) : (
-            <div style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }}>
-              <Editor
-                language="json"
-                value={content}
-                theme={isDark ? 'vs-dark' : 'light'}
-                onChange={(value: string | undefined) => {
-                  if (value !== undefined) setContent(value);
-                }}
-                options={{
-                  minimap: { enabled: false },
-                  scrollBeyondLastLine: false,
-                  fontSize: 13,
-                  wordWrap: 'on',
-                }}
-              />
-            </div>
-          )}
-        </div>
-      </div>
-
-      <Toast toast={toast} onClose={() => setToast(null)} />
-    </div>
+      </DialogContent>
+      <DialogActions>
+        <Button onClick={onClose} disabled={saving}>
+          Cancel
+        </Button>
+        <Button onClick={handleSave} variant="contained" color="primary" disabled={saving}>
+          {saving ? 'Saving...' : 'Save'}
+        </Button>
+      </DialogActions>
+    </Dialog>
   );
 }

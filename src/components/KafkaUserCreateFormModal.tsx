@@ -1,446 +1,279 @@
 import React from 'react';
-import { Button } from '@mui/material';
-import Box from '@mui/material/Box';
-import Typography from '@mui/material/Typography';
-import { useThemeColors } from '../utils/theme';
+import {
+  Autocomplete,
+  Box,
+  Button,
+  Dialog,
+  DialogActions,
+  DialogContent,
+  DialogTitle,
+  IconButton,
+  TextField,
+  Typography,
+} from '@mui/material';
+import { Icon } from '@iconify/react';
 import type { KafkaClusterRef } from '../utils/clusters';
-
-/** Single ACL rule attached to a KafkaUser. */
-export interface UserFormAcl {
-  /** Target resource (topic, group, or cluster). */
-  resource: {
-    /** Resource type: topic, group, or cluster. */
-    type: string;
-    /** Resource name or wildcard ('*'). */
-    name: string;
-    /** Pattern type: literal or prefix. */
-    patternType: string;
-  };
-  /** Kafka operations granted by this rule (e.g. Read, Write, Describe). */
-  operations: string[];
-  /** Host from which operations are allowed ('*' for any). */
-  host: string;
-}
-
-/** Form state for creating a KafkaUser resource. */
-export interface UserFormData {
-  /** User name (becomes metadata.name). */
-  name: string;
-  /** Kubernetes namespace where the user is created. */
-  namespace: string;
-  /** Name of the Kafka cluster (strimzi.io/cluster label). */
-  cluster: string;
-  /** Authentication mechanism: TLS mutual auth or SCRAM-SHA-512. */
-  authenticationType: 'tls' | 'scram-sha-512';
-  /** Authorization type: simple (ACL-based) or none. */
-  authorizationType: 'simple' | 'none';
-  /** ACL rules (only used when authorizationType is 'simple'). */
-  acls: UserFormAcl[];
-}
+import {
+  ACL_OPERATIONS,
+  ACL_PATTERN_TYPES,
+  ACL_RESOURCE_TYPES,
+  hasUserFormErrors,
+  newAcl,
+  validateUserForm,
+  type UserFormAcl,
+  type UserFormData,
+} from '../utils/userForm';
+import { KafkaTargetFields } from './KafkaTargetFields';
 
 export interface KafkaUserCreateFormModalProps {
   open: boolean;
   loading: boolean;
   formData: UserFormData;
-  setFormData: React.Dispatch<React.SetStateAction<UserFormData>>;
+  onChange: (form: UserFormData) => void;
+  /** Kafka clusters a new user can be created on. */
   kafkaClusters: KafkaClusterRef[];
-  availableNamespacesForCreate: string[];
-  filteredClusterNames: string[];
   onCancel: () => void;
+  /** Called only when the form is valid. */
   onSubmit: () => void;
 }
 
+interface AclRuleProps {
+  index: number;
+  acl: UserFormAcl;
+  errors?: { name?: string; operations?: string };
+  onChange: (acl: UserFormAcl) => void;
+  onRemove: () => void;
+}
+
+function AclRule({ index, acl, errors, onChange, onRemove }: AclRuleProps) {
+  const setResource = (part: Partial<UserFormAcl['resource']>) =>
+    onChange({ ...acl, resource: { ...acl.resource, ...part } });
+  const isCluster = acl.resource.type === 'cluster';
+
+  return (
+    <Box
+      role="group"
+      aria-label={`ACL rule ${index + 1}`}
+      sx={{ border: 1, borderColor: 'divider', borderRadius: 1, p: 1.5, mb: 1.5 }}
+    >
+      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+        <Typography variant="subtitle2">Rule {index + 1}</Typography>
+        <IconButton size="small" onClick={onRemove} aria-label={`Remove ACL rule ${index + 1}`}>
+          <Icon icon="mdi:delete" />
+        </IconButton>
+      </Box>
+      <Box sx={{ display: 'grid', gridTemplateColumns: { sm: '1fr 1fr' }, columnGap: 1.5 }}>
+        <TextField
+          select
+          SelectProps={{ native: true }}
+          label="Resource type"
+          value={acl.resource.type}
+          onChange={e => setResource({ type: e.target.value as UserFormAcl['resource']['type'] })}
+          size="small"
+          margin="dense"
+        >
+          {ACL_RESOURCE_TYPES.map(type => (
+            <option key={type} value={type}>
+              {type}
+            </option>
+          ))}
+        </TextField>
+        <TextField
+          select
+          SelectProps={{ native: true }}
+          label="Pattern type"
+          value={acl.resource.patternType}
+          onChange={e =>
+            setResource({ patternType: e.target.value as UserFormAcl['resource']['patternType'] })
+          }
+          disabled={isCluster}
+          size="small"
+          margin="dense"
+        >
+          {ACL_PATTERN_TYPES.map(type => (
+            <option key={type} value={type}>
+              {type}
+            </option>
+          ))}
+        </TextField>
+        <TextField
+          label="Resource name"
+          value={isCluster ? '' : acl.resource.name}
+          onChange={e => setResource({ name: e.target.value })}
+          disabled={isCluster}
+          error={Boolean(errors?.name)}
+          helperText={errors?.name ?? (isCluster ? 'Not used for the cluster' : '* matches all')}
+          size="small"
+          margin="dense"
+        />
+        <TextField
+          label="Host"
+          value={acl.host}
+          onChange={e => onChange({ ...acl, host: e.target.value })}
+          helperText="* matches any host"
+          size="small"
+          margin="dense"
+        />
+      </Box>
+      <Autocomplete
+        multiple
+        size="small"
+        options={ACL_OPERATIONS as readonly string[]}
+        value={acl.operations}
+        onChange={(_event, operations) => onChange({ ...acl, operations })}
+        disableCloseOnSelect
+        renderInput={params => (
+          <TextField
+            {...params}
+            label="Operations"
+            margin="dense"
+            error={Boolean(errors?.operations)}
+            helperText={errors?.operations}
+          />
+        )}
+      />
+    </Box>
+  );
+}
+
+/** Dialog to create a KafkaUser, with optional ACL rules. */
 export function KafkaUserCreateFormModal({
   open,
   loading,
   formData,
-  setFormData,
+  onChange,
   kafkaClusters,
-  availableNamespacesForCreate,
-  filteredClusterNames,
   onCancel,
   onSubmit,
 }: KafkaUserCreateFormModalProps) {
-  const colors = useThemeColors();
+  const [submitted, setSubmitted] = React.useState(false);
+  React.useEffect(() => {
+    if (open) setSubmitted(false);
+  }, [open]);
 
-  const addACL = () => {
-    setFormData({
-      ...formData,
-      acls: [
-        ...formData.acls,
-        {
-          resource: {
-            type: 'topic',
-            name: '*',
-            patternType: 'literal',
-          },
-          operations: ['Read'],
-          host: '*',
-        },
-      ],
-    });
-  };
+  const errors = validateUserForm(formData);
+  const nameError = submitted || formData.name !== '' ? errors.name : undefined;
 
-  const removeACL = (index: number) => {
-    setFormData({
-      ...formData,
-      acls: formData.acls.filter((_, i) => i !== index),
-    });
-  };
+  const setAcl = (index: number, acl: UserFormAcl) =>
+    onChange({ ...formData, acls: formData.acls.map((a, i) => (i === index ? acl : a)) });
 
-  const updateACL = (index: number, field: string, value: string | string[]) => {
-    const newACLs = [...formData.acls];
-    if (field.startsWith('resource.')) {
-      const resourceField = field.split('.')[1];
-      newACLs[index] = {
-        ...newACLs[index],
-        resource: {
-          ...newACLs[index].resource,
-          [resourceField]: value,
-        },
-      };
-    } else if (field === 'operations') {
-      newACLs[index] = {
-        ...newACLs[index],
-        operations: value as string[],
-      };
-    } else {
-      newACLs[index] = {
-        ...newACLs[index],
-        [field]: value,
-      };
-    }
-    setFormData({ ...formData, acls: newACLs });
-  };
-
-  if (!open) return null;
-
-  const inputSx = {
-    width: '100%',
-    padding: '8px',
-    border: `1px solid ${colors.inputBorder}`,
-    borderRadius: '4px',
-    backgroundColor: colors.inputBg,
-    color: colors.text,
-  };
-
-  const smallInputSx = {
-    width: '100%',
-    padding: '4px',
-    border: `1px solid ${colors.inputBorder}`,
-    borderRadius: '4px',
-    fontSize: '12px',
-    backgroundColor: colors.background,
-    color: colors.text,
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    setSubmitted(true);
+    if (!hasUserFormErrors(errors)) onSubmit();
   };
 
   return (
-    <Box
-      sx={{
-        position: 'fixed',
-        top: 0,
-        left: 0,
-        right: 0,
-        bottom: 0,
-        backgroundColor: colors.overlay,
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        zIndex: 1000,
-      }}
+    <Dialog
+      open={open}
+      onClose={loading ? undefined : onCancel}
+      fullWidth
+      maxWidth="sm"
+      aria-labelledby="user-form-title"
     >
-      <Box
-        sx={{
-          backgroundColor: colors.background,
-          color: colors.text,
-          p: 3,
-          borderRadius: '8px',
-          minWidth: '600px',
-          maxHeight: '80vh',
-          overflow: 'auto',
-        }}
-      >
-        <Typography variant="h6" sx={{ color: colors.text, mb: 2 }}>
-          Create New User
-        </Typography>
-
-        <Box sx={{ mb: 2 }}>
-          <label
-            style={{
-              display: 'block',
-              marginBottom: '4px',
-              fontWeight: 'bold',
-              color: colors.text,
-            }}
-          >
-            Name
-          </label>
-          <input
-            type="text"
+      <form onSubmit={handleSubmit} noValidate>
+        <DialogTitle id="user-form-title">Create user</DialogTitle>
+        <DialogContent>
+          <TextField
+            label="Name"
             value={formData.name}
-            onChange={e => setFormData({ ...formData, name: e.target.value })}
-            style={inputSx}
+            onChange={e => onChange({ ...formData, name: e.target.value })}
+            error={Boolean(nameError)}
+            helperText={nameError}
+            autoFocus
+            required
+            fullWidth
+            margin="dense"
           />
-        </Box>
-
-        <Box sx={{ mb: 2 }}>
-          <label
-            style={{
-              display: 'block',
-              marginBottom: '4px',
-              fontWeight: 'bold',
-              color: colors.text,
-            }}
-          >
-            Namespace
-          </label>
-          <select
-            value={formData.namespace}
-            onChange={e => {
-              const newNamespace = e.target.value;
-              const clustersInNamespace = kafkaClusters
-                .filter(k => k.metadata.namespace === newNamespace)
-                .map(k => k.metadata.name)
-                .sort();
-              setFormData({
-                ...formData,
-                namespace: newNamespace,
-                cluster: clustersInNamespace.length > 0 ? clustersInNamespace[0] : '',
-              });
-            }}
-            style={{ ...inputSx, cursor: 'pointer' }}
-          >
-            {availableNamespacesForCreate.length === 0 ? (
-              <option value="">No namespaces available</option>
-            ) : (
-              availableNamespacesForCreate.map(ns => (
-                <option key={ns} value={ns}>
-                  {ns}
-                </option>
-              ))
-            )}
-          </select>
-        </Box>
-
-        <Box sx={{ mb: 2 }}>
-          <label
-            style={{
-              display: 'block',
-              marginBottom: '4px',
-              fontWeight: 'bold',
-              color: colors.text,
-            }}
-          >
-            Cluster
-          </label>
-          <select
-            value={formData.cluster}
-            onChange={e => setFormData({ ...formData, cluster: e.target.value })}
-            style={{ ...inputSx, cursor: 'pointer' }}
-          >
-            {filteredClusterNames.length === 0 ? (
-              <option value="">No clusters available in this namespace</option>
-            ) : (
-              filteredClusterNames.map(cluster => (
-                <option key={cluster} value={cluster}>
-                  {cluster}
-                </option>
-              ))
-            )}
-          </select>
-        </Box>
-
-        <Box sx={{ mb: 2 }}>
-          <label
-            style={{
-              display: 'block',
-              marginBottom: '4px',
-              fontWeight: 'bold',
-              color: colors.text,
-            }}
-          >
-            Authentication Type
-          </label>
-          <select
+          <KafkaTargetFields
+            kafkaClusters={kafkaClusters}
+            value={formData}
+            onChange={target => onChange({ ...formData, ...target })}
+            errors={submitted ? errors : {}}
+          />
+          <TextField
+            select
+            SelectProps={{ native: true }}
+            label="Authentication"
             value={formData.authenticationType}
             onChange={e =>
-              setFormData({
+              onChange({
                 ...formData,
-                authenticationType: e.target.value as 'tls' | 'scram-sha-512',
+                authenticationType: e.target.value as UserFormData['authenticationType'],
               })
             }
-            style={inputSx}
+            fullWidth
+            margin="dense"
           >
             <option value="scram-sha-512">SCRAM-SHA-512</option>
             <option value="tls">TLS</option>
-          </select>
-        </Box>
-
-        <Box sx={{ mb: 2 }}>
-          <label
-            style={{
-              display: 'block',
-              marginBottom: '4px',
-              fontWeight: 'bold',
-              color: colors.text,
-            }}
-          >
-            Authorization Type
-          </label>
-          <select
+          </TextField>
+          <TextField
+            select
+            SelectProps={{ native: true }}
+            label="Authorization"
             value={formData.authorizationType}
             onChange={e =>
-              setFormData({ ...formData, authorizationType: e.target.value as 'simple' | 'none' })
+              onChange({
+                ...formData,
+                authorizationType: e.target.value as UserFormData['authorizationType'],
+              })
             }
-            style={inputSx}
+            fullWidth
+            margin="dense"
           >
-            <option value="simple">Simple</option>
+            <option value="simple">Simple (ACL rules)</option>
             <option value="none">None</option>
-          </select>
-        </Box>
+          </TextField>
 
-        {formData.authorizationType === 'simple' && (
-          <Box sx={{ mb: 2 }}>
-            <Box
-              sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 1 }}
-            >
-              <label style={{ fontWeight: 'bold', color: colors.text }}>ACLs</label>
-              <Button variant="contained" size="small" color="success" onClick={addACL}>
-                + Add ACL
-              </Button>
-            </Box>
-
-            {formData.acls.map((acl, index) => (
+          {formData.authorizationType === 'simple' && (
+            <Box sx={{ mt: 2 }}>
               <Box
-                key={index}
                 sx={{
-                  mb: 1.5,
-                  p: 1.5,
-                  border: `1px solid ${colors.border}`,
-                  borderRadius: '4px',
-                  backgroundColor: colors.inputBg,
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  mb: 1,
                 }}
               >
-                <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 1 }}>
-                  <strong style={{ color: colors.text }}>ACL {index + 1}</strong>
-                  <Button
-                    variant="contained"
-                    size="small"
-                    color="error"
-                    onClick={() => removeACL(index)}
-                  >
-                    Remove
-                  </Button>
-                </Box>
-
-                <Box sx={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 1 }}>
-                  <Box>
-                    <label
-                      style={{
-                        display: 'block',
-                        fontSize: '12px',
-                        marginBottom: '2px',
-                        color: colors.text,
-                      }}
-                    >
-                      Resource Type
-                    </label>
-                    <select
-                      value={acl.resource.type}
-                      onChange={e => updateACL(index, 'resource.type', e.target.value)}
-                      style={smallInputSx}
-                    >
-                      <option value="topic">Topic</option>
-                      <option value="group">Group</option>
-                      <option value="cluster">Cluster</option>
-                    </select>
-                  </Box>
-
-                  <Box>
-                    <label
-                      style={{
-                        display: 'block',
-                        fontSize: '12px',
-                        marginBottom: '2px',
-                        color: colors.text,
-                      }}
-                    >
-                      Resource Name
-                    </label>
-                    <input
-                      type="text"
-                      value={acl.resource.name}
-                      onChange={e => updateACL(index, 'resource.name', e.target.value)}
-                      style={smallInputSx}
-                    />
-                  </Box>
-
-                  <Box>
-                    <label
-                      style={{
-                        display: 'block',
-                        fontSize: '12px',
-                        marginBottom: '2px',
-                        color: colors.text,
-                      }}
-                    >
-                      Pattern Type
-                    </label>
-                    <select
-                      value={acl.resource.patternType}
-                      onChange={e => updateACL(index, 'resource.patternType', e.target.value)}
-                      style={smallInputSx}
-                    >
-                      <option value="literal">Literal</option>
-                      <option value="prefix">Prefix</option>
-                    </select>
-                  </Box>
-
-                  <Box>
-                    <label
-                      style={{
-                        display: 'block',
-                        fontSize: '12px',
-                        marginBottom: '2px',
-                        color: colors.text,
-                      }}
-                    >
-                      Operations (comma-separated)
-                    </label>
-                    <input
-                      type="text"
-                      value={acl.operations.join(',')}
-                      onChange={e =>
-                        updateACL(
-                          index,
-                          'operations',
-                          e.target.value.split(',').map(s => s.trim())
-                        )
-                      }
-                      placeholder="e.g., Read,Write,Describe"
-                      style={smallInputSx}
-                    />
-                  </Box>
-                </Box>
+                <Typography variant="subtitle1">ACL rules</Typography>
+                <Button
+                  size="small"
+                  variant="outlined"
+                  onClick={() => onChange({ ...formData, acls: [...formData.acls, newAcl()] })}
+                >
+                  Add rule
+                </Button>
               </Box>
-            ))}
-          </Box>
-        )}
-
-        <Box sx={{ display: 'flex', gap: 1.5, justifyContent: 'flex-end', mt: 3 }}>
-          <Button variant="outlined" onClick={onCancel} disabled={loading}>
+              {formData.acls.length === 0 && (
+                <Typography variant="body2" color="text.secondary">
+                  No rules: the user can connect but has no permissions.
+                </Typography>
+              )}
+              {formData.acls.map((acl, index) => (
+                <AclRule
+                  key={index}
+                  index={index}
+                  acl={acl}
+                  errors={submitted ? errors.acls?.[index] : undefined}
+                  onChange={next => setAcl(index, next)}
+                  onRemove={() =>
+                    onChange({ ...formData, acls: formData.acls.filter((_, i) => i !== index) })
+                  }
+                />
+              ))}
+            </Box>
+          )}
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={onCancel} disabled={loading}>
             Cancel
           </Button>
-          <Button
-            variant="contained"
-            color="primary"
-            onClick={onSubmit}
-            disabled={loading || !formData.name}
-          >
-            {loading ? 'Creating...' : 'Create'}
+          <Button type="submit" variant="contained" color="primary" disabled={loading}>
+            {loading ? 'Saving...' : 'Create'}
           </Button>
-        </Box>
-      </Box>
-    </Box>
+        </DialogActions>
+      </form>
+    </Dialog>
   );
 }

@@ -1,0 +1,168 @@
+import React from 'react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { FakeResource } from '../testing/fakes';
+import { createResource } from '../utils/strimziApi';
+import { KafkaUserList } from './KafkaUserList';
+
+const state = vi.hoisted(() => ({
+  users: [] as unknown[],
+  kafkas: [] as unknown[],
+  useGet: null as unknown as ReturnType<typeof import('vitest').vi.fn>,
+}));
+
+vi.mock('@kinvolk/headlamp-plugin/lib/components/common', async () => {
+  const fakes = await vi.importActual<typeof import('../testing/fakes')>('../testing/fakes');
+  return {
+    ResourceListView: fakes.fakeListView(() => state.users as FakeResource[]),
+    AuthVisible: fakes.AlwaysVisible,
+    SectionBox: ({ title }: { title: string }) => <div>{title}</div>,
+  };
+});
+
+vi.mock('@kinvolk/headlamp-plugin/lib', () => ({
+  K8s: {
+    ResourceClasses: {
+      Secret: { useGet: (...args: unknown[]) => state.useGet(...args) },
+    },
+  },
+}));
+
+vi.mock('../resources', () => ({
+  Kafka: { useList: () => ({ items: state.kafkas }) },
+  KafkaUser: { apiName: 'kafkausers', apiVersion: ['kafka.strimzi.io/v1'] },
+}));
+
+vi.mock('../hooks/useStrimziInstalled', () => ({
+  useStrimziInstalled: () => ({ ready: true, installed: true }),
+}));
+
+vi.mock('../utils/strimziApi', () => ({ createResource: vi.fn().mockResolvedValue({}) }));
+
+function user(name: string, cluster: string, authenticationType: string, secretName = name) {
+  return new FakeResource({ kind: 'KafkaUser', metadata: { name, namespace: 'prod' } }, cluster, {
+    kafkaClusterName: 'main',
+    authenticationType,
+    authorizationType: 'simple',
+    hasCredentialsSecret: ['tls', 'scram-sha-512'].includes(authenticationType),
+    secretName,
+    readyStatus: 'True',
+  });
+}
+
+const password = (text: string) => ({ jsonData: { data: { password: btoa(text) } } });
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  state.useGet = vi.fn().mockReturnValue([null, null]);
+  state.kafkas = [new FakeResource({ metadata: { name: 'main', namespace: 'prod' } }, 'east')];
+});
+
+const row = (name: string, cluster: string) =>
+  screen.getByRole('row', { name: `${name} on ${cluster}` });
+
+describe('KafkaUserList', () => {
+  it('deletes the user on the cluster of the row', async () => {
+    const east = user('alice', 'east', 'tls');
+    const west = user('alice', 'west', 'tls');
+    state.users = [east, west];
+    render(<KafkaUserList />);
+
+    fireEvent.click(within(row('alice', 'west')).getByRole('button', { name: 'Delete' }));
+    fireEvent.click(
+      within(screen.getByRole('dialog', { name: 'Delete user' })).getByRole('button', {
+        name: 'Delete',
+      })
+    );
+
+    await waitFor(() => expect(west.delete).toHaveBeenCalledTimes(1));
+    expect(east.delete).not.toHaveBeenCalled();
+  });
+
+  it('does not read the Secret until the user confirms', () => {
+    state.users = [user('alice', 'west', 'scram-sha-512')];
+    render(<KafkaUserList />);
+
+    fireEvent.click(screen.getByRole('button', { name: 'View Secret' }));
+
+    expect(screen.getByRole('dialog', { name: 'Credentials of alice' })).toBeTruthy();
+    expect(state.useGet).not.toHaveBeenCalled();
+  });
+
+  it('reads the Secret the operator names, on the cluster of the row', async () => {
+    state.users = [user('alice', 'west', 'scram-sha-512', 'kafka-user-alice')];
+    state.useGet.mockReturnValue([password('s3cret'), null]);
+    render(<KafkaUserList />);
+
+    fireEvent.click(screen.getByRole('button', { name: 'View Secret' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Show credentials' }));
+
+    expect(state.useGet).toHaveBeenCalledWith('kafka-user-alice', 'prod', { cluster: 'west' });
+    expect((screen.getByLabelText('Password') as HTMLTextAreaElement).value).toBe('s3cret');
+  });
+
+  it('shows a readable error when the Secret cannot be read', () => {
+    state.users = [user('alice', 'west', 'scram-sha-512')];
+    state.useGet.mockReturnValue([null, { status: 403, message: 'secrets is forbidden' }]);
+    render(<KafkaUserList />);
+
+    fireEvent.click(screen.getByRole('button', { name: 'View Secret' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Show credentials' }));
+
+    expect(screen.getByText('Could not read the Secret: secrets is forbidden')).toBeTruthy();
+  });
+
+  it('asks for confirmation again each time the dialog opens', async () => {
+    state.users = [user('alice', 'west', 'scram-sha-512')];
+    state.useGet.mockReturnValue([password('s3cret'), null]);
+    render(<KafkaUserList />);
+
+    fireEvent.click(screen.getByRole('button', { name: 'View Secret' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Show credentials' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+    // The dialog fades out; until it is gone the page behind it is hidden.
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    state.useGet.mockClear();
+    fireEvent.click(screen.getByRole('button', { name: 'View Secret' }));
+
+    expect(screen.getByRole('button', { name: 'Show credentials' })).toBeTruthy();
+    expect(state.useGet).not.toHaveBeenCalled();
+  });
+
+  it('offers no Secret for users that have none', () => {
+    state.users = [user('external', 'east', 'tls-external'), user('acl-only', 'east', '')];
+    render(<KafkaUserList />);
+
+    expect(screen.queryByRole('button', { name: 'View Secret' })).toBeNull();
+    expect(screen.getAllByRole('button', { name: 'Delete' })).toHaveLength(2);
+  });
+
+  it('creates the user on the Kubernetes cluster of the chosen Kafka cluster', async () => {
+    state.users = [];
+    render(<KafkaUserList />);
+
+    fireEvent.click(screen.getByRole('button', { name: '+ Create User' }));
+    fireEvent.change(screen.getByRole('textbox', { name: 'Name' }), { target: { value: 'bob' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Create' }));
+
+    await waitFor(() => expect(createResource).toHaveBeenCalledTimes(1));
+    const [resourceClass, resource, cluster] = vi.mocked(createResource).mock.calls[0];
+    expect(resourceClass.apiName).toBe('kafkausers');
+    expect(resource.metadata.name).toBe('bob');
+    expect(cluster).toBe('east');
+  });
+
+  it('does not create a user with an invalid ACL rule', () => {
+    state.users = [];
+    render(<KafkaUserList />);
+
+    fireEvent.click(screen.getByRole('button', { name: '+ Create User' }));
+    fireEvent.change(screen.getByRole('textbox', { name: 'Name' }), { target: { value: 'bob' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Add rule' }));
+    fireEvent.change(screen.getByLabelText('Resource name'), { target: { value: '' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Create' }));
+
+    expect(createResource).not.toHaveBeenCalled();
+    expect(screen.getByText('Required')).toBeTruthy();
+  });
+});
