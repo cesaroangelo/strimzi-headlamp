@@ -55,6 +55,7 @@ jobs:
           if problems:
               sys.exit('::error::cannot merge: ' + '; '.join(problems))
           print(f"sha={pr['head']['sha']}")
+          print(f"branch={pr['head']['ref']}")
           PY
           # The title goes into the commit, so pass it as a file, never
           # through the shell.
@@ -94,6 +95,15 @@ jobs:
             -f sha="$SHA" \
             -f commit_title="$(cat title.txt) (#${NUMBER})" \
             -f commit_message="" --jq '"merged as " + .sha'
+
+      # The repository deletes merged branches by itself, but not when a
+      # workflow did the merge.
+      - name: Delete the merged branch
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BRANCH: ${{ steps.pr.outputs.branch }}
+        run: gh api -X DELETE "repos/${GITHUB_REPOSITORY}/git/refs/heads/${BRANCH}"
 
       # A merge made with this job's token starts no workflow. Start the ones
       # that follow a push to main.
