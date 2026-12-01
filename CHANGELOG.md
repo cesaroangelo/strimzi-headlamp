@@ -4,6 +4,26 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Added
+- Restart a connector or one of its tasks, from the list and from the
+  connector page
+- The error of a failed connector or task, shown on request, and the number
+  of failed tasks and automatic restarts
+- Node pools as a resource of their own: a list, a page with roles, storage,
+  node IDs, resources and pods, and a place on the resource map
+- Scale a node pool, with a warning before scaling down
+- Edit a user: authorization, ACL rules and quotas. Only the changed fields
+  are sent, and an untouched ACL rule is sent back exactly as stored
+- Deny ACL rules and quotas when creating a user
+- Node pool names on the Kafka cluster page link to the node pool
+
+### Fixed
+- A page opened from the resource map with several clusters in view could
+  load the resource of another cluster. It now reads the cluster of the node
+
+### Changed
+- Storage of a node pool shows every volume of a `jbod` storage
+
 ### Security
 - Development dependencies refreshed: `cross-spawn` and the
   `typescript-eslint` packages. Advisories in the build tools drop from 36 to

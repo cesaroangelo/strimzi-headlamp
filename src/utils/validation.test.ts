@@ -1,4 +1,4 @@
-import { onlyErrors, validateInteger, validateResourceName } from './validation';
+import { onlyErrors, validateInteger, validateNumber, validateResourceName } from './validation';
 
 describe('validateResourceName', () => {
   it('accepts valid names', () => {
@@ -47,6 +47,25 @@ describe('validateInteger', () => {
 
   it('rejects numbers too large to be exact', () => {
     expect(validateInteger('99999999999999999999')).toBe('Number is too large');
+  });
+});
+
+describe('validateNumber', () => {
+  it('accepts whole and decimal numbers, and an empty value', () => {
+    expect(validateNumber('')).toBeUndefined();
+    expect(validateNumber('3')).toBeUndefined();
+    expect(validateNumber('0.25')).toBeUndefined();
+  });
+
+  it.each(['abc', '1e3', '1.', '.5', '1,5'])('rejects %s', value => {
+    expect(validateNumber(value)).toBe('Must be a number');
+  });
+
+  it('enforces an inclusive or exclusive minimum', () => {
+    expect(validateNumber('0', { min: 0 })).toBeUndefined();
+    expect(validateNumber('-0.1', { min: 0 })).toBe('Must be at least 0');
+    expect(validateNumber('0', { exclusiveMin: 0 })).toBe('Must be more than 0');
+    expect(validateNumber('0.01', { exclusiveMin: 0 })).toBeUndefined();
   });
 });
 

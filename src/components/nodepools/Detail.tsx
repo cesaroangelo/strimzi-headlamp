@@ -68,7 +68,11 @@ function PodsSection({ pool }: { pool: KafkaNodePool }) {
 }
 
 /** Detail page of a KafkaNodePool, with a scale action. */
-export function KafkaNodePoolDetail(props: { namespace?: string; name?: string }) {
+export function KafkaNodePoolDetail(props: {
+  namespace?: string;
+  name?: string;
+  cluster?: string;
+}) {
   const params = useParams<{ namespace: string; name: string }>();
   const { namespace = params.namespace, name = params.name } = props;
 
@@ -81,6 +85,7 @@ export function KafkaNodePoolDetail(props: { namespace?: string; name?: string }
         resourceType={KafkaNodePool}
         name={name}
         namespace={namespace}
+        cluster={props.cluster}
         withEvents
         actions={item =>
           item

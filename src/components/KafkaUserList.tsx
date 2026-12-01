@@ -11,22 +11,28 @@ import { Kafka, KafkaUser } from '../resources';
 import { getErrorMessage } from '../utils/errors';
 import { pickKafkaTarget } from '../utils/clusters';
 import { createResource } from '../utils/strimziApi';
-import { buildUserResource, emptyUserForm, type UserFormData } from '../utils/userForm';
+import {
+  buildUserPatch,
+  buildUserResource,
+  emptyUserForm,
+  userToForm,
+  type UserFormData,
+} from '../utils/userForm';
 import { useStrimziInstalled } from '../hooks/useStrimziInstalled';
 import { StrimziNotInstalledMessage } from './StrimziNotInstalledMessage';
 import { ConfirmDialog } from './ConfirmDialog';
 import { ReadyChip } from './ReadyChip';
 import { readyChipProps } from '../utils/readyChip';
 import { Toast, ToastMessage } from './Toast';
-import { KafkaUserCreateFormModal } from './KafkaUserCreateFormModal';
+import { KafkaUserFormModal } from './KafkaUserFormModal';
 import { UserCredentialsDialog, type CredentialsTarget } from './UserCredentialsDialog';
 
 /**
- * List of KafkaUser resources, with create, delete and a view of the
+ * List of KafkaUser resources, with create, edit, delete and a view of the
  * credentials the User Operator generated.
  *
- * Delete and the credentials view go through the user object, which knows
- * the cluster it came from.
+ * Edit, delete and the credentials view go through the user object, which
+ * knows the cluster it came from.
  */
 export function KafkaUserList() {
   const { ready, installed } = useStrimziInstalled();
@@ -39,20 +45,54 @@ export function KafkaUserList() {
   const [toast, setToast] = React.useState<ToastMessage | null>(null);
   const [formOpen, setFormOpen] = React.useState(false);
   const [formData, setFormData] = React.useState<UserFormData>(emptyUserForm);
+  const [editingUser, setEditingUser] = React.useState<KafkaUser | null>(null);
   const [deletingUser, setDeletingUser] = React.useState<KafkaUser | null>(null);
   const [credentialsTarget, setCredentialsTarget] = React.useState<CredentialsTarget | null>(null);
   const [loading, setLoading] = React.useState(false);
 
+  const closeForm = () => {
+    setFormOpen(false);
+    setEditingUser(null);
+  };
+
   const openCreateDialog = () => {
+    setEditingUser(null);
     setFormData(emptyUserForm(pickKafkaTarget(kafkaClusters)));
     setFormOpen(true);
+  };
+
+  const openEditDialog = (user: KafkaUser) => {
+    setEditingUser(user);
+    setFormData(userToForm(user.jsonData, user.cluster));
+    setFormOpen(true);
+  };
+
+  const handleEdit = async () => {
+    if (!editingUser) return;
+    const name = editingUser.metadata.name;
+    const patch = buildUserPatch(editingUser.jsonData, formData);
+    if (!patch) {
+      closeForm();
+      setToast({ message: `User "${name}" has no changes`, type: 'info' });
+      return;
+    }
+    setLoading(true);
+    try {
+      await editingUser.patch(patch);
+      closeForm();
+      setToast({ message: `User "${name}" updated`, type: 'success' });
+    } catch (err: unknown) {
+      setToast({ message: getErrorMessage(err), type: 'error' });
+    } finally {
+      setLoading(false);
+    }
   };
 
   const handleCreate = async () => {
     setLoading(true);
     try {
       await createResource(KafkaUser, buildUserResource(formData), formData.k8sCluster);
-      setFormOpen(false);
+      closeForm();
       setToast({ message: `User "${formData.name}" created`, type: 'success' });
     } catch (err: unknown) {
       setToast({ message: getErrorMessage(err), type: 'error' });
@@ -132,6 +172,17 @@ export function KafkaUserList() {
               </Button>
             </AuthVisible>
           )}
+          <AuthVisible item={item} authVerb="patch">
+            <Button
+              size="small"
+              variant="contained"
+              color="primary"
+              sx={{ marginRight: 1 }}
+              onClick={() => openEditDialog(item)}
+            >
+              Edit
+            </Button>
+          </AuthVisible>
           <AuthVisible item={item} authVerb="delete">
             <Button
               size="small"
@@ -170,14 +221,15 @@ export function KafkaUserList() {
           ],
         }}
       />
-      <KafkaUserCreateFormModal
+      <KafkaUserFormModal
         open={formOpen}
+        original={editingUser?.jsonData}
         loading={loading}
         formData={formData}
         onChange={setFormData}
         kafkaClusters={kafkaClusters}
-        onCancel={() => setFormOpen(false)}
-        onSubmit={handleCreate}
+        onCancel={closeForm}
+        onSubmit={editingUser ? handleEdit : handleCreate}
       />
       <UserCredentialsDialog
         target={credentialsTarget}

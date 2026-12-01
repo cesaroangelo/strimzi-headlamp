@@ -87,7 +87,11 @@ function ConfigValue({
  * config as a name/value table (with credential-like values masked
  * behind an explicit reveal), and the standard conditions section.
  */
-export function KafkaConnectorDetail(props: { namespace?: string; name?: string }) {
+export function KafkaConnectorDetail(props: {
+  namespace?: string;
+  name?: string;
+  cluster?: string;
+}) {
   const params = useParams<{ namespace: string; name: string }>();
   const { namespace = params.namespace, name = params.name } = props;
 
@@ -135,6 +139,7 @@ export function KafkaConnectorDetail(props: { namespace?: string; name?: string 
         resourceType={KafkaConnector}
         name={name}
         namespace={namespace}
+        cluster={props.cluster}
         withEvents
         actions={item =>
           item ? [<RestartButton key="restart" connector={item} onDone={setToast} />] : []

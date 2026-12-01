@@ -66,7 +66,7 @@ function ListenersSection({ kafka }: { kafka: Kafka }) {
   );
 }
 
-export function KafkaDetail(props: { namespace?: string; name?: string }) {
+export function KafkaDetail(props: { namespace?: string; name?: string; cluster?: string }) {
   const params = useParams<{ namespace: string; name: string }>();
   const { namespace = params.namespace, name = params.name } = props;
 
@@ -75,6 +75,7 @@ export function KafkaDetail(props: { namespace?: string; name?: string }) {
       resourceType={Kafka}
       name={name}
       namespace={namespace}
+      cluster={props.cluster}
       withEvents
       extraInfo={item =>
         item

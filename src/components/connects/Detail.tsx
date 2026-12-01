@@ -17,7 +17,7 @@ import { ReadyChip } from '../ReadyChip';
  * discovered by the operator on the workers (so users can confirm a plugin
  * is actually loaded before creating a `KafkaConnector` against it).
  */
-export function KafkaConnectDetail(props: { namespace?: string; name?: string }) {
+export function KafkaConnectDetail(props: { namespace?: string; name?: string; cluster?: string }) {
   const params = useParams<{ namespace: string; name: string }>();
   const { namespace = params.namespace, name = params.name } = props;
 
@@ -26,6 +26,7 @@ export function KafkaConnectDetail(props: { namespace?: string; name?: string })
       resourceType={KafkaConnect}
       name={name}
       namespace={namespace}
+      cluster={props.cluster}
       withEvents
       extraInfo={item =>
         item

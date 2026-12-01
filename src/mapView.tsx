@@ -35,12 +35,15 @@ type DetailComponent = React.ComponentType<{ node: GraphNode }>;
  * forwarding to the underlying detail component.
  */
 function makeDetailsComponent(
-  Detail: React.ComponentType<{ namespace?: string; name?: string }>
+  Detail: React.ComponentType<{ namespace?: string; name?: string; cluster?: string }>
 ): DetailComponent {
   return function NodeDetails({ node }: { node: GraphNode }) {
     const meta = node.kubeObject?.jsonData?.metadata;
     if (!meta) return null;
-    return <Detail namespace={meta.namespace} name={meta.name} />;
+    // The map can show several clusters, so say which one the node is on.
+    return (
+      <Detail namespace={meta.namespace} name={meta.name} cluster={node.kubeObject?.cluster} />
+    );
   };
 }
 
