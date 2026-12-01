@@ -1,0 +1,44 @@
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2025-2026 Angelo Cesaro
+
+# Some tools sign the pull request descriptions they write. This project
+# keeps descriptions free of signatures, as it does commit messages (see the
+# trailer check in pr-check.yml). This removes one when a description is
+# written or edited.
+#
+# GitHub keeps the earlier versions of a description under its "edited" menu
+# and offers no API to remove them. Only the author can, by hand.
+name: PR description
+
+on:
+  pull_request:
+    types: [opened, edited, reopened]
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  tidy:
+    name: Remove tool signature
+    # Pull requests from forks get a read-only token, so skip them.
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - name: Remove a trailing signature from the description
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          gh api "repos/${GITHUB_REPOSITORY}/pulls/${NUMBER}" --jq '.body // ""' > "$RUNNER_TEMP/body.md"
+          if python3 scripts/strip-signature.py "$RUNNER_TEMP/body.md" "$RUNNER_TEMP/clean.md"; then
+            gh api -X PATCH "repos/${GITHUB_REPOSITORY}/pulls/${NUMBER}" \
+              -F body=@"$RUNNER_TEMP/clean.md" > /dev/null
+            echo "✅ signature removed"
+          else
+            echo "✅ no signature in the description"
+          fi
