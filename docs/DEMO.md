@@ -1,100 +1,67 @@
-# Strimzi Headlamp plugin — demo
+# Demo walkthrough
 
-Step-by-step demo: cluster prep → apply `test-files/` → Headlamp UI.
+Set up a small Kafka cluster with the sample files, then tour the plugin.
+It takes about ten minutes.
 
----
+## You need
 
-## Prerequisites
+- A Kubernetes cluster and `kubectl` pointing at it. Minikube or kind is
+  enough: `minikube start --cpus=4 --memory=8192`.
+- The [Strimzi operator](https://strimzi.io/quickstarts/) watching the
+  `strimzi-headlamp-test` namespace, or all namespaces.
+- Headlamp with this plugin, on the same cluster. See the
+  [README](../README.md#install) to install it.
 
-| Requirement | Notes |
-|-------------|--------|
-| Kubernetes cluster | e.g. minikube, kind, or cloud |
-| `kubectl` | Context points at that cluster |
-| Strimzi Cluster Operator | [Install](https://strimzi.io/docs/operators/latest/deploying.html#deploying-cluster-operator-helm) |
-| Headlamp + Strimzi plugin | Same kube context as `kubectl` — [plugin README](../README.md) |
-
-**Minikube example**
-
-```bash
-minikube start --cpus=4 --memory=8192
-kubectl cluster-info
-```
-
-**Operator / CRDs**
+Check that the operator's resources are there:
 
 ```bash
 kubectl get crd | grep kafka.strimzi.io
 ```
 
----
+## 1. Deploy the sample stack
 
-## 1. Deploy test stack
-
-Paths: `plugins/strimzi/test-files/` (from this repo).
-
-**Commands**
+From the repository root:
 
 ```bash
-cd /path/to/plugins/strimzi/test-files
-
-kubectl apply -f namespace.yaml
-kubectl apply -f kafka/zookeeper-ephemeral.yaml
-kubectl wait kafka/strimzi-demo-zk -n strimzi-headlamp-test --for=condition=Ready --timeout=15m
-kubectl apply -f topics/topic-basic-zk.yaml
-kubectl apply -f users/user-scram-zk.yaml
+bash docs/demo-apply-test-stack.sh
 ```
 
-**Or** from repo root:
+The script creates the namespace, a KRaft Kafka cluster with one node, a
+topic and two users, and waits for the cluster to be ready. To apply the
+files one by one, or to add more, see
+[`test-files/`](../test-files/README.md).
+
+If the cluster does not become ready:
 
 ```bash
-bash plugins/strimzi/docs/demo-apply-test-stack.sh
+kubectl get kafka,kafkanodepool,pods -n strimzi-headlamp-test
+kubectl describe kafka strimzi-demo-kraft -n strimzi-headlamp-test
 ```
 
-**If wait fails**
+## 2. Tour the plugin
 
-```bash
-kubectl get kafka,pods -n strimzi-headlamp-test
-kubectl describe kafka strimzi-demo-zk -n strimzi-headlamp-test
-kubectl get events -n strimzi-headlamp-test --sort-by='.lastTimestamp' | tail -25
-```
+Open Headlamp and pick **Strimzi** in the sidebar.
 
----
+1. **Kafka Clusters.** `strimzi-demo-kraft` shows mode KRaft, one replica and
+   status Ready. Open it for its node pools and listener addresses.
+2. **Topology.** Back on the list, click **View**. The graph shows the node
+   pool and its pod, and follows the cluster live.
+3. **Kafka Node Pools.** Open `brokers` for its roles, storage and pod. **Scale**
+   changes the number of nodes.
+4. **Kafka Topics.** Open `headlamp-demo-basic` for its configuration. On the
+   list, **Edit** it and raise the partitions; only that field is sent.
+   **+ Create Topic** adds a new one.
+5. **Kafka Users.** `headlamp-demo-acls` has two ACL rules: **Edit** changes
+   rules and quotas. **View Secret** on `headlamp-demo-scram` shows its
+   password, after a warning.
+6. **Map.** Headlamp's map shows the Strimzi resources linked to their
+   cluster.
 
-## 2. Headlamp
+The sample stack has no Kafka Connect, so the Connect and Connectors lists
+stay empty.
 
-1. Open Headlamp → cluster context matches `kubectl`.
-2. **Strimzi** → **Kafka Clusters** — row **`strimzi-demo-zk`**, status Ready when Strimzi is Ready.
-3. **Kafka Clusters** — search / **Filters** (optional).
-4. Click cluster **name** — detail (listeners, storage, status).
-5. **Topology** — graph from list row action.
-6. **Strimzi** → **Kafka Topics** — open **`headlamp-demo-basic`** (partitions, replicas, config).
-7. **Strimzi** → **Kafka Users** — open **`headlamp-demo-scram`** — **View secret** (password material).
-
----
-
-## 3. Verify
-
-```bash
-kubectl get kafka,kafkatopic,kafkauser -n strimzi-headlamp-test
-```
-
-UI names and **Status** should match Strimzi (`kubectl describe kafka strimzi-demo-zk -n strimzi-headlamp-test`).
-
-**Plugin scope:** Kafka, KafkaTopic, KafkaUser, topology — not Kafka Connect.
-
----
-
-## 4. Cleanup
+## 3. Clean up
 
 ```bash
 kubectl delete namespace strimzi-headlamp-test
 ```
-
----
-
-## References
-
-- [Plugin README](../README.md)
-- [test-files README](../test-files/README.md)
-- [Headlamp](https://headlamp.dev/)
-- [Strimzi docs](https://strimzi.io/documentation/)

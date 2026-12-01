@@ -7,13 +7,10 @@ dist/
 .idea/
 ~
 
-# Keep source code in git but exclude from npm
-# (source code will be in git repo but not in published package)
+# Release archive, from npm run package
 *.tar.gz
 
-# Extracted plugin directories (from npm run package + tar extraction)
-# strimzi-headlamp/ - created when extracting tarball directly in project root
-# plugins/ - created when extracting tarball for Kubernetes deployment (see README Method 4)
+# The archive unpacked for local testing (see docs/LOCAL-TESTING.md)
 strimzi-headlamp/
 plugins/
 

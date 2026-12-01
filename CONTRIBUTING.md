@@ -14,6 +14,32 @@ npm install
 git switch -c my-change
 ```
 
+## Commands
+
+```bash
+npm run build      # writes dist/
+npm run test       # unit and component tests
+npm run lint       # eslint
+npm run tsc        # type check
+npm run format     # prettier
+npm run package    # build a .tar.gz
+npm run storybook  # components with mock data
+npm run licenses   # regenerate THIRD-PARTY-LICENSES.md
+```
+
+## Code layout
+
+```
+src/
+├── components/   UI, with detail pages under one folder per resource
+├── resources/    KubeObject classes for the Strimzi CRDs
+├── hooks/        shared React hooks
+├── utils/        pure helpers, covered by the unit tests
+├── testing/      test doubles for the Headlamp SDK
+├── mapView.tsx   resource map sources
+└── index.tsx     routes, sidebar and registration
+```
+
 ## Before you open a pull request
 
 ```bash
@@ -28,6 +54,7 @@ Pull request checks run the same steps on Node 24, and the type check, tests
 and build on Node 22 too.
 
 To try your change in Headlamp, see [Local testing](docs/LOCAL-TESTING.md).
+To look at components without a cluster, see [Storybook](docs/STORYBOOK.md).
 
 ## Code style
 

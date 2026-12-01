@@ -2,6 +2,24 @@
 
 All notable changes to this project will be documented in this file.
 
+## [Unreleased]
+
+### Fixed
+- `deploy/headlamp-minimal.yaml` did not grant access to node pools, Connect
+  clusters, connectors, pod sets, pods and events, so half of the plugin
+  showed permission errors with it
+- The local testing guide pointed the Headlamp server at `dist`, which it
+  cannot load. It now uses the unpacked release archive
+- The KRaft sample cluster no longer pins a Kafka version, so it works on
+  current Strimzi releases
+
+### Changed
+- Shorter README, with a new section on what the plugin changes in your
+  resources. Commands and code layout moved to `CONTRIBUTING.md`
+- The demo walkthrough and its script use the KRaft sample cluster
+- The Storybook guide is rewritten for this plugin and moved to
+  `docs/STORYBOOK.md`
+
 ## [0.6.0] - 2026-12-01
 
 ### Added

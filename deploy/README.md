@@ -1,134 +1,84 @@
-# Deployment Guide
+# Headlamp in a cluster
 
-This directory contains Kubernetes manifests for deploying Headlamp with the Strimzi plugin.
+Manifests that run Headlamp with the plugin inside a local cluster. They mount
+the plugin from a folder on the node (`hostPath`), so they fit Docker Desktop,
+kind or Minikube, not a shared cluster.
 
-## Prerequisites
+| File                    | Access of the `headlamp` service account                   |
+| ----------------------- | ---------------------------------------------------------- |
+| `headlamp.yaml`         | `cluster-admin`. The simplest for a first try              |
+| `headlamp-minimal.yaml` | Only what the plugin needs. Use it to test with least RBAC |
 
-1. **Kubernetes cluster** running (Docker Desktop, Minikube, kind, etc.)
-2. **kubectl** configured to access your cluster
-3. **Strimzi operator** installed in your cluster
-4. **Built plugin** - Run `npm run build` in the project root to generate the plugin files
+## Deploy
 
-## Deployment Options
+1. Build and unpack the plugin, from the repository root:
 
-### Option 1: Full Permissions (Development/Testing)
+   ```bash
+   npm install
+   npm run build && npm run package
+   mkdir -p plugins && rm -rf plugins/strimzi-headlamp
+   tar -xzf acesaro-strimzi-headlamp-*.tar.gz -C plugins/
+   ```
 
-File: `headlamp.yaml`
-- Uses `cluster-admin` role
-- Grants full access to all cluster resources
-- **Recommended for**: Development and testing environments
+2. In the manifest, set the `hostPath` `path` to the absolute path of that
+   `plugins` folder. The path is read on the node: with kind or Minikube,
+   mount the folder into the node first.
 
-### Option 2: Minimal Permissions (Production)
+3. Apply it and create a sign-in token:
 
-File: `headlamp-minimal.yaml`
-- Uses minimal RBAC permissions
-- Only grants access to Strimzi resources and Secrets
-- **Recommended for**: Production environments
+   ```bash
+   kubectl apply -f deploy/headlamp.yaml
+   kubectl -n headlamp create token headlamp --duration=24h
+   ```
 
-## Installation Steps
+4. Open http://localhost:30080 and sign in with the token. If the node port
+   is not reachable on your cluster, forward a port and open
+   http://localhost:8080:
 
-### 1. Update the Plugin Path
+   ```bash
+   kubectl port-forward -n headlamp svc/headlamp 8080:80
+   ```
 
-Before applying the manifests, you **must** update the `hostPath` volume path to point to your local plugin directory.
-
-Edit either `headlamp.yaml` or `headlamp-minimal.yaml` and find this section:
-
-```yaml
-volumes:
-  - name: plugins
-    hostPath:
-      path: /path/to/strimzi-headlamp/plugins  # UPDATE THIS PATH
-      type: Directory
-```
-
-Replace with your actual path to the `plugins` directory. For example:
-- macOS: `/Users/yourname/path/to/strimzi-headlamp/plugins`
-- Linux: `/home/yourname/path/to/strimzi-headlamp/plugins`
-
-**Note**: Docker Desktop on macOS with older versions may require the `/run/desktop/mnt/host` prefix.
-
-### 2. Build the Plugin
+To load a new build, repeat step 1, then restart Headlamp and reload the
+browser with a hard refresh (`Cmd+Shift+R` or `Ctrl+Shift+R`):
 
 ```bash
-npm run build
+kubectl rollout restart deployment/headlamp -n headlamp
 ```
 
-This creates the built plugin in the `plugins/` directory.
+To remove everything: `kubectl delete -f deploy/headlamp.yaml`.
 
-### 3. Deploy to Kubernetes
+## Minimal permissions
 
-**For development/testing (full permissions):**
-```bash
-kubectl apply -f deploy/headlamp.yaml
-```
+The ClusterRole in `headlamp-minimal.yaml` grants:
 
-**For production (minimal permissions):**
-```bash
-kubectl apply -f deploy/headlamp-minimal.yaml
-```
+| Resources                                                                  | Access                  |
+| -------------------------------------------------------------------------- | ----------------------- |
+| `kafkas`, `kafkanodepools`, `kafkatopics`, `kafkausers`, `kafkaconnectors` | read and write          |
+| `kafkaconnects`, `strimzipodsets`                                          | read                    |
+| `pods`, `events`                                                           | read                    |
+| `secrets`                                                                  | read, for user password |
 
-### 4. Access Headlamp
+Reading Secrets is the sensitive part. Remove that rule if nobody should see
+user credentials in Headlamp: the plugin then hides the button. To make the
+plugin read-only, keep only `get`, `list` and `watch` in the first rule.
 
-The service is exposed via NodePort on port 30080:
+Headlamp's own pages, such as workloads or nodes, show a permission error
+with this role. That is expected.
 
-```bash
-# Get the access URL
-kubectl get svc -n headlamp
+## Shared clusters
 
-# Access Headlamp
-# Docker Desktop / Minikube: http://localhost:30080
-# Other environments: http://<node-ip>:30080
-```
-
-For Minikube, you may need to use:
-```bash
-minikube service headlamp -n headlamp
-```
-
-## Verify Installation
-
-Check that Headlamp is running:
-
-```bash
-kubectl get pods -n headlamp
-kubectl logs -n headlamp -l app=headlamp
-```
-
-## Uninstall
-
-```bash
-# Remove the deployment
-kubectl delete -f deploy/headlamp.yaml
-# or
-kubectl delete -f deploy/headlamp-minimal.yaml
-
-# Optionally, delete the namespace
-kubectl delete namespace headlamp
-```
+Do not use these manifests as they are. Install Headlamp with its
+[Helm chart](https://headlamp.dev/docs/latest/installation/in-cluster/), let
+it fetch the plugin from Artifact Hub, and give your users the rules of the
+ClusterRole above.
 
 ## Troubleshooting
 
-### Plugin Not Loading
-
-1. Verify the hostPath points to the correct directory
-2. Check that the `plugins/` directory contains the built plugin files
-3. Check Headlamp logs: `kubectl logs -n headlamp -l app=headlamp`
-
-### Permission Issues
-
-If using `headlamp-minimal.yaml` and encountering permission errors:
-- Verify Strimzi CRDs are installed
-- Check RBAC permissions: `kubectl describe clusterrole headlamp-strimzi-plugin`
-- Consider using `headlamp.yaml` for development
-
-### Pod Not Starting
-
-Check pod events:
-```bash
-kubectl describe pod -n headlamp -l app=headlamp
-```
-
-Common issues:
-- Invalid hostPath
-- Image pull errors
-- Resource constraints
+- **The plugin is missing.** Check that the `hostPath` folder holds
+  `strimzi-headlamp/main.js` and `strimzi-headlamp/package.json`, then read
+  the logs: `kubectl logs -n headlamp -l app=headlamp`.
+- **The pod does not start.** `kubectl describe pod -n headlamp -l app=headlamp`
+  usually shows a wrong `hostPath`.
+- **"Strimzi not detected".** The token cannot see the Strimzi API groups,
+  or the operator is not installed.

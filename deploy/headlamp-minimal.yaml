@@ -12,19 +12,21 @@ metadata:
   name: headlamp
   namespace: headlamp
 ---
-# ClusterRole with minimal permissions required for the Strimzi Headlamp plugin
+# ClusterRole with the permissions the Strimzi plugin needs, and no more
 apiVersion: rbac.authorization.k8s.io/v1
 kind: ClusterRole
 metadata:
   name: headlamp-strimzi-plugin
 rules:
-  # Permissions for Strimzi Kafka resources
+  # Resources the plugin creates, edits or deletes.
   - apiGroups:
       - kafka.strimzi.io
     resources:
       - kafkas
+      - kafkanodepools
       - kafkatopics
       - kafkausers
+      - kafkaconnectors
     verbs:
       - get
       - list
@@ -34,7 +36,36 @@ rules:
       - patch
       - delete
 
-  # Permissions to read Secrets (needed to display Kafka user credentials)
+  # Resources the plugin only reads.
+  - apiGroups:
+      - kafka.strimzi.io
+    resources:
+      - kafkaconnects
+    verbs:
+      - get
+      - list
+      - watch
+  - apiGroups:
+      - core.strimzi.io
+    resources:
+      - strimzipodsets
+    verbs:
+      - get
+      - list
+      - watch
+
+  # Pods for the topology and the node pool page, events for the detail pages.
+  - apiGroups:
+      - ""
+    resources:
+      - pods
+      - events
+    verbs:
+      - get
+      - list
+      - watch
+
+  # Secrets, to show the credentials of a Kafka user.
   - apiGroups:
       - ""
     resources:
@@ -59,7 +90,7 @@ subjects:
     namespace: headlamp
 ---
 # Deployment for Headlamp with Strimzi plugin
-# IMPORTANT: Update the hostPath below to match your local plugins directory
+# Set the hostPath below to your plugins folder (see deploy/README.md)
 apiVersion: apps/v1
 kind: Deployment
 metadata:
