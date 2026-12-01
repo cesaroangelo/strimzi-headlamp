@@ -6,6 +6,9 @@ name: CI Tests
 on:
   push:
     branches: [ main ]
+  # Started by merge-pr.yml: a merge made by a workflow does not start this
+  # one through the push.
+  workflow_dispatch:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}

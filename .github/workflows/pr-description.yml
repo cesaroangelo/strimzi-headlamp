@@ -39,3 +39,36 @@ jobs:
           else
             echo "✅ no signature in the description"
           fi
+
+      # GitHub keeps every earlier version of a description. Remove the
+      # versions that still hold the signature, so it is not left in the
+      # history either. Best effort: the description itself is already clean.
+      - name: Remove signed versions from the description history
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          OWNER="${GITHUB_REPOSITORY%/*}"
+          NAME="${GITHUB_REPOSITORY#*/}"
+          gh api graphql -F owner="$OWNER" -F name="$NAME" -F number="$NUMBER" -f query='
+            query($owner: String!, $name: String!, $number: Int!) {
+              repository(owner: $owner, name: $name) {
+                pullRequest(number: $number) {
+                  userContentEdits(first: 100) { nodes { id deletedAt diff } }
+                }
+              }
+            }' > "$RUNNER_TEMP/edits.json"
+          python3 - "$RUNNER_TEMP/edits.json" > "$RUNNER_TEMP/signed-edits.txt" <<'PY'
+          import json, re, sys
+          nodes = json.load(open(sys.argv[1]))['data']['repository']['pullRequest']['userContentEdits']['nodes']
+          for node in nodes:
+              if node['deletedAt'] is None and re.search(r'Generated (?:by|with) \[', node['diff'] or ''):
+                  print(node['id'])
+          PY
+          while read -r ID; do
+            gh api graphql -F id="$ID" -f query='
+              mutation($id: ID!) { deleteUserContentEdit(input: {id: $id}) { clientMutationId } }' > /dev/null
+            echo "removed one signed version"
+          done < "$RUNNER_TEMP/signed-edits.txt"
+          echo "✅ history checked"

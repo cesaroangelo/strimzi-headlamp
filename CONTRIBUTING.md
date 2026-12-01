@@ -57,6 +57,11 @@ To try your change in Headlamp, see [Local testing](docs/LOCAL-TESTING.md).
 - Do not sign the description with the name of a tool. A workflow removes
   such a line when it finds one.
 
+Maintainers merge with the "Merge pull request" workflow
+(`gh workflow run merge-pr.yml -f number=N`). It merges only when every check
+has passed, and gives each commit on `main` the same shape: the pull request
+title, no body, signed by GitHub.
+
 ## Questions
 
 Open an issue.
