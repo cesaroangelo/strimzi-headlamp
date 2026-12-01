@@ -54,6 +54,8 @@ To try your change in Headlamp, see [Local testing](docs/LOCAL-TESTING.md).
 - Update `CHANGELOG.md` under an `Unreleased` heading.
 - Update the docs if behaviour changes.
 - Link the related issue.
+- Do not sign the description with the name of a tool. A workflow removes
+  such a line when it finds one.
 
 ## Questions
 
