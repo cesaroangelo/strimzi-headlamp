@@ -1,0 +1,117 @@
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2025-2026 Angelo Cesaro
+
+# Squash-merges a pull request into main, after checking that it is ready.
+# Start it from the Actions tab or with `gh workflow run merge-pr.yml -f number=N`.
+#
+# The squashed commit takes the pull request title, has no body, and is
+# written and signed by GitHub. Merging through this workflow, not by hand
+# or from another tool, keeps every commit on main in that one shape.
+name: Merge pull request
+
+on:
+  workflow_dispatch:
+    inputs:
+      number:
+        description: Pull request number
+        required: true
+        type: number
+
+permissions:
+  contents: write
+  pull-requests: write
+  actions: write
+  checks: read
+
+concurrency:
+  group: merge-pr
+  cancel-in-progress: false
+
+jobs:
+  merge:
+    name: Check and merge
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check the pull request is ready
+        id: pr
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NUMBER: ${{ inputs.number }}
+        run: |
+          gh api "repos/${GITHUB_REPOSITORY}/pulls/${NUMBER}" > pr.json
+          python3 - <<'PY' >> "$GITHUB_OUTPUT"
+          import json, os, sys
+          pr = json.load(open('pr.json'))
+          problems = []
+          if pr['state'] != 'open':
+              problems.append(f"it is {pr['state']}")
+          if pr['draft']:
+              problems.append('it is a draft')
+          if pr['base']['ref'] != 'main':
+              problems.append(f"its base is {pr['base']['ref']}, not main")
+          if pr['head']['repo']['full_name'] != os.environ['GITHUB_REPOSITORY']:
+              problems.append('it comes from a fork')
+          if problems:
+              sys.exit('::error::cannot merge: ' + '; '.join(problems))
+          print(f"sha={pr['head']['sha']}")
+          print(f"branch={pr['head']['ref']}")
+          PY
+          # The title goes into the commit, so pass it as a file, never
+          # through the shell.
+          python3 -c "import json; print(json.load(open('pr.json'))['title'])" > title.txt
+
+      # Same rule a person follows: merge only when every check on the last
+      # commit has finished and passed.
+      - name: Check the checks passed
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SHA: ${{ steps.pr.outputs.sha }}
+        run: |
+          gh api "repos/${GITHUB_REPOSITORY}/commits/${SHA}/check-runs?per_page=100" > checks.json
+          python3 - <<'PY'
+          import json, sys
+          runs = json.load(open('checks.json'))['check_runs']
+          if not runs:
+              sys.exit('::error::no check has run on the last commit')
+          bad = [
+              f"{r['name']}: {r['conclusion'] or r['status']}"
+              for r in runs
+              if r['status'] != 'completed' or r['conclusion'] not in ('success', 'skipped', 'neutral')
+          ]
+          if bad:
+              sys.exit('::error::checks not passed: ' + '; '.join(bad))
+          print(f'{len(runs)} check(s) passed')
+          PY
+
+      - name: Squash and merge
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NUMBER: ${{ inputs.number }}
+          SHA: ${{ steps.pr.outputs.sha }}
+        run: |
+          gh api -X PUT "repos/${GITHUB_REPOSITORY}/pulls/${NUMBER}/merge" \
+            -f merge_method=squash \
+            -f sha="$SHA" \
+            -f commit_title="$(cat title.txt) (#${NUMBER})" \
+            -f commit_message="" --jq '"merged as " + .sha'
+
+      # The repository deletes merged branches by itself, but not when a
+      # workflow did the merge.
+      - name: Delete the merged branch
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BRANCH: ${{ steps.pr.outputs.branch }}
+        run: gh api -X DELETE "repos/${GITHUB_REPOSITORY}/git/refs/heads/${BRANCH}"
+
+      # A merge made with this job's token starts no workflow. Start the ones
+      # that follow a push to main.
+      - name: Start the workflows that follow a merge
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for WORKFLOW in test.yml badges.yml; do
+            gh api -X POST "repos/${GITHUB_REPOSITORY}/actions/workflows/${WORKFLOW}/dispatches" -f ref=main
+            echo "started ${WORKFLOW}"
+          done
