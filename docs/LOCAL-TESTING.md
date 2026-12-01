@@ -1,103 +1,59 @@
 # Local testing
 
-How to run the plugin against a real cluster. Use Node 22 or 24; the build
-does not run on Node 26 or later. Build it first:
+How to run your build in Headlamp against a real cluster. Use Node 22 or 24;
+the build does not run on Node 26 or later.
+
+## Build
 
 ```bash
 npm install
-npm run build
+npm run build && npm run package
+mkdir -p plugins && rm -rf plugins/strimzi-headlamp
+tar -xzf acesaro-strimzi-headlamp-*.tar.gz -C plugins/
 ```
 
-The build writes `dist/main.js` and `dist/THIRD-PARTY-LICENSES.md`.
+This leaves `plugins/strimzi-headlamp/` with `main.js` and `package.json`.
+Headlamp needs both: it reads the SDK version from `package.json` and does
+not load a plugin without it. Both `plugins/` and the archive are ignored by
+git.
 
 ## Headlamp desktop app
 
-Copy the build and the project's `package.json` into Headlamp's plugin
-directory. Headlamp needs both: it reads the Headlamp SDK version from
-`package.json` and does not load a plugin without it.
-
-**macOS**
+Uninstall the catalog version first, so only one copy of the plugin is
+loaded. Then copy the build into Headlamp's folder:
 
 ```bash
-PLUGIN_DIR=~/Library/Application\ Support/Headlamp/plugins/strimzi
+# macOS. On Linux the folder is ~/.config/Headlamp
+DIR=~/Library/Application\ Support/Headlamp/user-plugins
+mkdir -p "$DIR"
+rm -rf "$DIR/strimzi-dev"
+cp -r plugins/strimzi-headlamp "$DIR/strimzi-dev"
 ```
 
-**Linux**
+Quit Headlamp and open it again. Closing the window is not enough on some
+systems.
 
-```bash
-PLUGIN_DIR=~/.config/Headlamp/plugins/strimzi
-```
+Headlamp also has a `plugins` folder next to `user-plugins`, meant for
+development. The packaged app reads it only when **Settings → Plugins →
+Advanced → Load development plugins** is on.
 
-Then:
-
-```bash
-mkdir -p "$PLUGIN_DIR"
-cp -r dist/* package.json "$PLUGIN_DIR"/
-```
-
-Uninstall the catalog version first, or set it aside, so only one copy of
-the plugin is loaded.
-
-Recent desktop versions load plugins from this directory only when
-**Settings → Plugins → Advanced → Load development plugins** is on. Turn it
-on, then quit Headlamp and open it again. A restart is not enough on some
-systems, so close the app fully.
+To go back, delete `strimzi-dev` and install the plugin from the catalog.
 
 ## Headlamp server
 
-```bash
-headlamp-server -plugins-dir=/path/to/strimzi-headlamp/dist
-```
-
-## Headlamp from source
+Point the server at the `plugins` folder, not at `dist`: it looks for one
+subfolder per plugin.
 
 ```bash
-cd /path/to/headlamp
-export HEADLAMP_PLUGINS_DIR=/path/to/strimzi-headlamp/dist
-make run-frontend
+headlamp-server -plugins-dir="$PWD/plugins"
 ```
 
 ## Headlamp on Kubernetes
 
-Useful to test in-cluster RBAC. Build and unpack the plugin first:
-
-```bash
-npm run build && npm run package
-mkdir -p plugins
-tar -xzf *strimzi-headlamp-*.tar.gz -C plugins/
-```
-
-Set the `hostPath` in `deploy/headlamp.yaml` to that `plugins` directory,
-then deploy:
-
-```bash
-kubectl apply -f deploy/headlamp.yaml
-kubectl -n headlamp create token headlamp --duration=24h
-```
-
-Open http://localhost:30080 and sign in with the token. To use a port
-instead of the node port:
-
-```bash
-kubectl port-forward -n headlamp svc/headlamp 8080:80
-```
-
-To install a new build:
-
-```bash
-npm run build && npm run package
-rm -rf plugins/strimzi-headlamp
-tar -xzf *strimzi-headlamp-*.tar.gz -C plugins/
-kubectl rollout restart deployment/headlamp -n headlamp
-```
-
-Reload the browser with a hard refresh (`Cmd+Shift+R` or `Ctrl+Shift+R`),
-or you may still see the old bundle.
-
-To remove it: `kubectl delete -f deploy/headlamp.yaml`.
+Useful to test in-cluster RBAC. See [`deploy/`](../deploy/README.md).
 
 ## Sample resources
 
 `test-files/` holds Kafka, KafkaTopic and KafkaUser manifests to try the
-plugin against a cluster. See [`test-files/README.md`](../test-files/README.md)
-for the apply order and cleanup steps.
+plugin with. See [`test-files/README.md`](../test-files/README.md), or the
+[demo walkthrough](DEMO.md) for a guided tour.

@@ -1,5 +1,9 @@
-# KRaft Kafka with KafkaNodePool (Strimzi operators that enable node pools).
-# Cluster name: strimzi-demo-kraft — use topics/users labeled for this name.
+# KRaft Kafka cluster with one node pool: a single node that is both broker
+# and controller. Cluster name: strimzi-demo-kraft.
+#
+# No Kafka version is set, so the operator uses its default and the file
+# works with any Strimzi version. The two annotations are only needed by
+# Strimzi 0.45 and earlier; later versions ignore them.
 ---
 apiVersion: kafka.strimzi.io/v1beta2
 kind: Kafka
@@ -11,8 +15,6 @@ metadata:
     strimzi.io/kraft: enabled
 spec:
   kafka:
-    version: 3.8.0
-    metadataVersion: 3.8-IV0
     listeners:
       - name: plain
         port: 9092

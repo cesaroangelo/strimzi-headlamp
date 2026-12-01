@@ -17,29 +17,22 @@ from the [Headlamp](https://headlamp.dev/) UI.
 
 ## Features
 
-- **Kafka clusters** — status, version, node count, node pools, listener
-  addresses, and KRaft or ZooKeeper mode, plus a live topology view of node
-  pools and pods
-- **Node pools** — their own list and page, with roles, storage, node IDs and
-  pods, and a scale action
-- **Topics** — create, edit and delete, with partitions, replicas, retention,
-  compression and min in-sync replicas. An edit changes only the fields you
-  touch
-- **Users** — create, edit and delete, with SCRAM-SHA-512 or TLS
-  authentication, allow and deny ACL rules, and quotas; view the generated
-  password or certificate
-- **Connect clusters** — replicas, version, bootstrap servers, the REST
-  endpoint, and the connector plugins the operator found
-- **Connectors** — desired state against runtime state, per-task detail with
-  the error of a failed task, and pause, resume, start or restart in one step,
-  for the connector or a single task; values that look like credentials stay
-  masked until you ask for them
-- **Resource map** — Strimzi resources appear on Headlamp's map, linked to the
-  cluster they belong to
-- Works across namespaces, with search and sorting on every list
-- Works with several clusters in view: every action goes to the cluster of
-  the row you act on
-- Shows edit, delete and other actions only when you have the permission
+- **Kafka clusters** — status, version, node count, listener addresses, KRaft
+  or ZooKeeper mode, and a live topology of node pools and pods
+- **Node pools** — roles, storage, node IDs and pods, with a scale action
+- **Topics** — create, edit and delete: partitions, replicas, retention,
+  compression and min in-sync replicas
+- **Users** — create, edit and delete: SCRAM-SHA-512 or TLS authentication,
+  allow and deny ACL rules, and quotas; view the generated password or
+  certificate
+- **Connect clusters** — replicas, version, bootstrap servers, REST endpoint
+  and connector plugins
+- **Connectors** — desired and runtime state, tasks, and the error of a failed
+  one; pause, resume or restart the connector or a single task
+- **Resource map** — Strimzi resources on Headlamp's map, linked to their
+  cluster
+- **Several clusters** — every action goes to the cluster of the row you act on
+- **Permissions** — an action shows only when you may run it
 
 ## Requirements
 
@@ -50,115 +43,71 @@ from the [Headlamp](https://headlamp.dev/) UI.
 
 ## Install
 
-From a release archive:
+**From the plugin catalog**, the simplest way. In Headlamp open **Plugin
+Catalog**, search for "Strimzi", pick the entry from the `strimzi-headlamp`
+repository and install it. Updates arrive the same way.
+
+**By hand.** Download the `.tar.gz` from the
+[latest release](https://github.com/cesaroangelo/strimzi-headlamp/releases/latest)
+and extract it into Headlamp's plugin folder:
 
 ```bash
-# macOS
-mkdir -p ~/Library/Application\ Support/Headlamp/plugins/strimzi
-tar -xzf *strimzi-headlamp-*.tar.gz \
-  -C ~/Library/Application\ Support/Headlamp/plugins/strimzi --strip-components=1
-
-# Linux
-mkdir -p ~/.config/Headlamp/plugins/strimzi
-tar -xzf *strimzi-headlamp-*.tar.gz \
-  -C ~/.config/Headlamp/plugins/strimzi --strip-components=1
+# macOS. On Linux the folder is ~/.config/Headlamp
+DIR=~/Library/Application\ Support/Headlamp/user-plugins/strimzi
+mkdir -p "$DIR"
+tar -xzf *strimzi-headlamp-*.tar.gz -C "$DIR" --strip-components=1
 ```
 
-Then restart Headlamp.
+Then quit Headlamp and open it again. Older Headlamp versions have no
+`user-plugins` folder; use `plugins` there.
 
-From npm:
+**In a cluster or as a server.** Point `-plugins-dir` at the folder that holds
+the extracted plugin. [`deploy/`](deploy/README.md) has ready manifests.
 
-```bash
-npm install @acesaro/strimzi-headlamp
-```
+The package is also on npm as
+[`@acesaro/strimzi-headlamp`](https://www.npmjs.com/package/@acesaro/strimzi-headlamp).
 
-With Headlamp server:
+## What it does to your resources
 
-```bash
-headlamp-server -plugins-dir=/path/to/plugin
-```
-
-To run Headlamp in your cluster with the plugin, see [`deploy/`](deploy/README.md).
-
-## Supported resources
-
-All of these are served as `kafka.strimzi.io/v1` or `v1beta2`, depending on the
-operator version. `StrimziPodSet` comes from `core.strimzi.io`.
-
-| Resource | What you can do |
-|---|---|
-| `Kafka` | View status, node pools, listener addresses, and KRaft or ZooKeeper mode; open the topology view; edit as JSON from the topology |
-| `KafkaNodePool` | List and page with roles, storage, node IDs and pods; scale; shown on the Kafka cluster page and in the topology view; edit as JSON from the topology |
-| `StrimziPodSet` | Shown in the topology view. Read-only: the operator owns it |
-| `KafkaTopic` | Create, edit and delete. Set partitions, replicas, retention, min in-sync replicas, and compression (`gzip`, `snappy`, `lz4`, `zstd`, `uncompressed`, `producer`) |
-| `KafkaUser` | Create, edit and delete, with SCRAM-SHA-512 or TLS authentication, `simple` allow and deny ACL rules on topics, groups, transactional IDs and the cluster, and quotas. Reveal the generated password or certificate |
-| `KafkaConnect` | View spec, status, the REST endpoint, and the connector plugins the operator found |
-| `KafkaConnector` | View the full config, the per-task state and the error of a failed task; pause, resume, start, and restart the connector or one task. Credential-like config values stay masked until revealed |
-
-Connect clusters are read-only on purpose. Their spec covers images, config,
-TLS and authentication, which are easier to keep in YAML.
-
-Topic and user edits, scaling and connector actions send a JSON merge-patch
-with only the changed fields, so the rest of the resource is untouched. This
-is safe for resources managed by GitOps.
-
-A restart adds the `strimzi.io/restart` or `strimzi.io/restart-task`
-annotation; the operator restarts at its next reconciliation and removes it.
-
-The password or certificate of a user is read from its Secret only after you
-confirm the warning.
+- An edit, a scale or a connector action sends a JSON merge-patch with only
+  the changed fields. The rest of the resource is untouched, so resources
+  managed by GitOps are safe.
+- A restart sets the `strimzi.io/restart` or `strimzi.io/restart-task`
+  annotation. The operator restarts at its next reconciliation and removes it.
+- A user's password or certificate is read from its Secret only after you
+  confirm a warning. Connector config values that look like credentials stay
+  masked until you ask for them.
+- Connect clusters and pod sets are read-only: a Connect spec is easier to
+  keep in YAML, and the operator owns the pod sets.
+- The topology view can edit the Kafka cluster and its node pools as JSON.
 
 ## Development
 
+Use Node 22 or 24.
+
 ```bash
 npm install
-npm run build      # writes dist/
-npm run test       # unit tests
-npm run lint       # eslint
-npm run tsc        # type check
-npm run package    # build a .tar.gz
-npm run storybook  # component workbench
-npm run licenses   # regenerate THIRD-PARTY-LICENSES.md
+npm run build
+npm run test
 ```
 
-Layout:
-
-```
-src/
-├── components/   UI, with detail views under one folder per resource
-├── resources/    KubeObject classes for the Strimzi CRDs
-├── hooks/        shared React hooks
-├── utils/        pure helpers, covered by the unit tests
-├── testing/      test doubles for the Headlamp SDK
-├── mapView.tsx   resource map sources
-└── index.tsx     routes, sidebar and registration
-```
-
-Guides:
-
-- [Local testing](docs/LOCAL-TESTING.md) — run the plugin against a cluster
+- [Contributing](CONTRIBUTING.md) — commands, code layout and pull requests
+- [Local testing](docs/LOCAL-TESTING.md) — run your build in Headlamp
 - [Demo walkthrough](docs/DEMO.md) — set up a cluster and tour the UI
-- [Storybook](STORYBOOK_AND_LOCAL_TESTING.md) — component workbench
+- [Storybook](docs/STORYBOOK.md) — components with mock data, no cluster
 - [Releasing](docs/RELEASING.md) — version, tag and publish
 
 ## Downloads
 
-Release archive downloads, recorded once a day. Installs and updates from the
-Headlamp catalog download the archive, so this is the closest count of real
-use.
+Downloads of the release archives, recorded once a day. The Headlamp catalog
+downloads the archive at each install or update, so this is the closest count
+of real use.
 
 [![Release downloads](https://raw.githubusercontent.com/cesaroangelo/strimzi-headlamp/badges/downloads.svg)](https://github.com/cesaroangelo/strimzi-headlamp/releases)
 
 ## License
 
-Apache 2.0 — see [LICENSE](LICENSE).
-
-The build bundles its runtime dependencies into `dist/main.js`. Their licences
-are listed in [THIRD-PARTY-LICENSES.md](THIRD-PARTY-LICENSES.md), which ships
-with every release archive.
-
-## Links
-
-- [Strimzi documentation](https://strimzi.io/documentation/)
-- [Headlamp plugin development](https://headlamp.dev/docs/latest/development/plugins/)
-- [Apache Kafka](https://kafka.apache.org/)
+Apache 2.0 — see [LICENSE](LICENSE). The build bundles its runtime
+dependencies into `dist/main.js`; their licences are in
+[THIRD-PARTY-LICENSES.md](THIRD-PARTY-LICENSES.md), which ships with every
+release archive.
