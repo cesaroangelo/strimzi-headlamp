@@ -75,6 +75,40 @@ export function fakeListView(getItems: () => FakeResource[]) {
   };
 }
 
+interface SimpleTableProps<T> {
+  columns: Array<{ label: string; getter: (row: T) => React.ReactNode }>;
+  data: T[] | null;
+  emptyMessage?: string;
+}
+
+/** Stand-in for SimpleTable: one row per item, one cell per column. */
+export function FakeSimpleTable<T>({ columns, data, emptyMessage }: SimpleTableProps<T>) {
+  if (!data || data.length === 0) return <div>{emptyMessage}</div>;
+  return (
+    <table>
+      <tbody>
+        {data.map((row, index) => (
+          <tr key={index}>
+            {columns.map(column => (
+              <td key={column.label}>{column.getter(row)}</td>
+            ))}
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+}
+
+/** Stand-in for SectionBox: a titled block. */
+export function FakeSectionBox({ title, children }: { title: string; children?: React.ReactNode }) {
+  return (
+    <section aria-label={title}>
+      <h2>{title}</h2>
+      {children}
+    </section>
+  );
+}
+
 /** Stand-in for AuthVisible that always shows its children. */
 export function AlwaysVisible({ children }: { children?: React.ReactNode }) {
   return <>{children}</>;

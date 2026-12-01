@@ -152,6 +152,95 @@ describe('KafkaUserList', () => {
     expect(cluster).toBe('east');
   });
 
+  describe('editing', () => {
+    function storedUser(cluster: string) {
+      const fake = user('alice', cluster, 'scram-sha-512');
+      fake.jsonData = {
+        kind: 'KafkaUser',
+        metadata: { name: 'alice', namespace: 'prod', labels: { 'strimzi.io/cluster': 'main' } },
+        spec: {
+          authentication: { type: 'scram-sha-512' },
+          authorization: {
+            type: 'simple',
+            acls: [{ resource: { type: 'topic', name: 'orders' }, operations: ['Read'] }],
+          },
+          quotas: { producerByteRate: 1048576 },
+        },
+      };
+      return fake;
+    }
+
+    it('patches only the changed quota, on the cluster of the row', async () => {
+      const east = storedUser('east');
+      const west = storedUser('west');
+      state.users = [east, west];
+      render(<KafkaUserList />);
+
+      fireEvent.click(within(row('alice', 'west')).getByRole('button', { name: 'Edit' }));
+      expect(screen.getByRole('dialog', { name: 'Edit user' })).toBeTruthy();
+      fireEvent.change(screen.getByLabelText('Producer byte rate'), {
+        target: { value: '2097152' },
+      });
+      fireEvent.click(screen.getByRole('button', { name: 'Update' }));
+
+      await waitFor(() =>
+        expect(west.patch).toHaveBeenCalledWith({ spec: { quotas: { producerByteRate: 2097152 } } })
+      );
+      expect(east.patch).not.toHaveBeenCalled();
+    });
+
+    it('removes the authorization when it is set to none', async () => {
+      const alice = storedUser('west');
+      state.users = [alice];
+      render(<KafkaUserList />);
+
+      fireEvent.click(screen.getByRole('button', { name: 'Edit' }));
+      fireEvent.change(screen.getByLabelText('Authorization'), { target: { value: 'none' } });
+      fireEvent.click(screen.getByRole('button', { name: 'Update' }));
+
+      await waitFor(() =>
+        expect(alice.patch).toHaveBeenCalledWith({ spec: { authorization: null } })
+      );
+    });
+
+    it('sends nothing when the form is saved unchanged', async () => {
+      const alice = storedUser('west');
+      state.users = [alice];
+      render(<KafkaUserList />);
+
+      fireEvent.click(screen.getByRole('button', { name: 'Edit' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Update' }));
+
+      expect(await screen.findByText('User "alice" has no changes')).toBeTruthy();
+      expect(alice.patch).not.toHaveBeenCalled();
+    });
+
+    it('locks the name and the authentication', () => {
+      state.users = [storedUser('west')];
+      render(<KafkaUserList />);
+
+      fireEvent.click(screen.getByRole('button', { name: 'Edit' }));
+
+      expect((screen.getByRole('textbox', { name: 'Name' }) as HTMLInputElement).disabled).toBe(
+        true
+      );
+      expect((screen.getByLabelText('Authentication') as HTMLInputElement).disabled).toBe(true);
+    });
+
+    it('does not save an invalid quota', () => {
+      const alice = storedUser('west');
+      state.users = [alice];
+      render(<KafkaUserList />);
+
+      fireEvent.click(screen.getByRole('button', { name: 'Edit' }));
+      fireEvent.change(screen.getByLabelText('Producer byte rate'), { target: { value: '-5' } });
+      fireEvent.click(screen.getByRole('button', { name: 'Update' }));
+
+      expect(alice.patch).not.toHaveBeenCalled();
+      expect(screen.getByText('Must be at least 0')).toBeTruthy();
+    });
+  });
+
   it('does not create a user with an invalid ACL rule', () => {
     state.users = [];
     render(<KafkaUserList />);

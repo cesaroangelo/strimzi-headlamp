@@ -4,6 +4,12 @@ import {
   readyConditionStatus,
   type KafkaConnectorState,
 } from '../utils/resourceHelpers';
+import {
+  countFailedTasks,
+  isRestartRequested,
+  taskRestartRequested,
+  type ConnectorTask,
+} from '../utils/connectorActions';
 import { CLUSTER_LABEL, StrimziStatus } from './common';
 
 export type { KafkaConnectorState };
@@ -46,8 +52,8 @@ export interface KafkaConnectorStatus extends StrimziStatus {
   connectorStatus?: {
     name?: string;
     type?: string;
-    connector?: { state?: string; worker_id?: string };
-    tasks?: Array<{ id?: number; state?: string; worker_id?: string; trace?: string }>;
+    connector?: { state?: string; worker_id?: string; trace?: string };
+    tasks?: ConnectorTask[];
   };
   /** Auto-restart counters reported by the operator. */
   autoRestart?: {
@@ -119,6 +125,26 @@ export class KafkaConnector extends KubeObject<KafkaConnectorInterface> {
   /** Runtime state from `status.connectorStatus.connector.state`, lowercased. */
   get runtimeState(): string | undefined {
     return this.status?.connectorStatus?.connector?.state?.toLowerCase();
+  }
+
+  /** Tasks as Kafka Connect reports them. */
+  get tasks(): ConnectorTask[] {
+    return this.status?.connectorStatus?.tasks ?? [];
+  }
+
+  /** Number of tasks in the FAILED state. */
+  get failedTaskCount(): number {
+    return countFailedTasks(this.tasks);
+  }
+
+  /** True while the operator has not yet acted on a restart request. */
+  get restartRequested(): boolean {
+    return isRestartRequested(this.jsonData);
+  }
+
+  /** Id of the task whose restart is still pending, or undefined. */
+  get taskRestartRequested(): number | undefined {
+    return taskRestartRequested(this.jsonData);
   }
 
   /** Effective max tasks (status if reported by operator, else spec). */

@@ -33,6 +33,22 @@ export function validateInteger(value: string, rule: IntegerRule = {}): string |
   return undefined;
 }
 
+/** Number typed in a text field, decimals allowed. An empty value is valid. */
+export function validateNumber(
+  value: string,
+  rule: { min?: number; exclusiveMin?: number } = {}
+): string | undefined {
+  const text = value.trim();
+  if (text === '') return undefined;
+  if (!/^-?\d+(\.\d+)?$/.test(text)) return 'Must be a number';
+  const n = Number(text);
+  if (rule.min !== undefined && n < rule.min) return `Must be at least ${rule.min}`;
+  if (rule.exclusiveMin !== undefined && n <= rule.exclusiveMin) {
+    return `Must be more than ${rule.exclusiveMin}`;
+  }
+  return undefined;
+}
+
 /** Drops the entries with no error, so an empty result means a valid form. */
 export function onlyErrors<K extends string>(
   errors: Partial<Record<K, string | undefined>>

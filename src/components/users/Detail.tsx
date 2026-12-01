@@ -47,7 +47,7 @@ function QuotasSection({ user }: { user: KafkaUser }) {
   );
 }
 
-export function KafkaUserDetail(props: { namespace?: string; name?: string }) {
+export function KafkaUserDetail(props: { namespace?: string; name?: string; cluster?: string }) {
   const params = useParams<{ namespace: string; name: string }>();
   const { namespace = params.namespace, name = params.name } = props;
 
@@ -56,6 +56,7 @@ export function KafkaUserDetail(props: { namespace?: string; name?: string }) {
       resourceType={KafkaUser}
       name={name}
       namespace={namespace}
+      cluster={props.cluster}
       withEvents
       extraInfo={item =>
         item

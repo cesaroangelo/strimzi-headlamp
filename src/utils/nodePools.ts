@@ -1,3 +1,25 @@
+/** Storage of a node pool: one volume, or several under `jbod`. */
+export interface PoolStorage {
+  type: string;
+  size?: string;
+  volumes?: Array<{ id?: number; type: string; size?: string }>;
+}
+
+/** Short text for a node pool's storage, such as `persistent-claim 100Gi`. */
+export function formatStorage(storage: PoolStorage | undefined): string {
+  if (!storage) return '-';
+  if (storage.type === 'jbod') {
+    const volumes = (storage.volumes ?? []).map(volume => formatStorage(volume));
+    return volumes.length > 0 ? volumes.join(', ') : 'jbod';
+  }
+  return [storage.type, storage.size].filter(Boolean).join(' ');
+}
+
+/** Merge patch that sets the number of nodes in a pool. */
+export function scalePatch(replicas: number) {
+  return { spec: { replicas } };
+}
+
 /** A node pool as the index needs it. KafkaNodePool objects match this shape. */
 export interface IndexablePool<T> {
   /** Kubernetes cluster the pool lives on. */

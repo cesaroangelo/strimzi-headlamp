@@ -11,7 +11,8 @@ vi.mock('@kinvolk/headlamp-plugin/lib/components/common', async () => {
   return {
     ResourceListView: fakes.fakeListView(() => state.connectors as FakeResource[]),
     AuthVisible: fakes.AlwaysVisible,
-    SectionBox: ({ title }: { title: string }) => <div>{title}</div>,
+    SectionBox: fakes.FakeSectionBox,
+    SimpleTable: fakes.FakeSimpleTable,
   };
 });
 
@@ -28,6 +29,9 @@ function connector(name: string, cluster: string, desiredState: string) {
     {
       desiredState,
       readyStatus: 'True',
+      failedTaskCount: 0,
+      restartRequested: false,
+      tasks: [],
     }
   );
 }
@@ -78,6 +82,31 @@ describe('KafkaConnectorList', () => {
     fireEvent.click(within(row('stopped-one', 'east')).getByRole('button', { name: 'Start' }));
     confirm();
     await waitFor(() => expect(stopped.patch).toHaveBeenCalledWith({ spec: { state: 'running' } }));
+  });
+
+  it('restarts the connector on the cluster of the row', async () => {
+    render(<KafkaConnectorList />);
+
+    fireEvent.click(within(row('sink', 'west')).getByRole('button', { name: 'Restart' }));
+    fireEvent.click(
+      within(screen.getByRole('dialog', { name: 'Restart connector' })).getByRole('button', {
+        name: 'Restart',
+      })
+    );
+
+    await waitFor(() =>
+      expect(west.patch).toHaveBeenCalledWith({
+        metadata: { annotations: { 'strimzi.io/restart': 'true' } },
+      })
+    );
+    expect(east.patch).not.toHaveBeenCalled();
+  });
+
+  it('offers no restart for a connector that is not meant to run', () => {
+    state.connectors = [connector('paused-one', 'east', 'paused')];
+    render(<KafkaConnectorList />);
+
+    expect(screen.queryByRole('button', { name: 'Restart' })).toBeNull();
   });
 
   it('changes nothing when the user cancels', () => {

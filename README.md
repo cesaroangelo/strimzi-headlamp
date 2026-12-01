@@ -20,16 +20,19 @@ from the [Headlamp](https://headlamp.dev/) UI.
 - **Kafka clusters** — status, version, node count, node pools, listener
   addresses, and KRaft or ZooKeeper mode, plus a live topology view of node
   pools and pods
+- **Node pools** — their own list and page, with roles, storage, node IDs and
+  pods, and a scale action
 - **Topics** — create, edit and delete, with partitions, replicas, retention,
   compression and min in-sync replicas. An edit changes only the fields you
   touch
-- **Users** — create and delete, with SCRAM-SHA-512 or TLS authentication and
-  ACL rules; view the generated password or certificate, and the ACL rules
-  and quotas of each user
+- **Users** — create, edit and delete, with SCRAM-SHA-512 or TLS
+  authentication, allow and deny ACL rules, and quotas; view the generated
+  password or certificate
 - **Connect clusters** — replicas, version, bootstrap servers, the REST
   endpoint, and the connector plugins the operator found
-- **Connectors** — desired state against runtime state, per-task detail, and
-  pause, resume or start in one step; values that look like credentials stay
+- **Connectors** — desired state against runtime state, per-task detail with
+  the error of a failed task, and pause, resume, start or restart in one step,
+  for the connector or a single task; values that look like credentials stay
   masked until you ask for them
 - **Resource map** — Strimzi resources appear on Headlamp's map, linked to the
   cluster they belong to
@@ -85,19 +88,22 @@ operator version. `StrimziPodSet` comes from `core.strimzi.io`.
 | Resource | What you can do |
 |---|---|
 | `Kafka` | View status, node pools, listener addresses, and KRaft or ZooKeeper mode; open the topology view; edit as JSON from the topology |
-| `KafkaNodePool` | Listed on the Kafka cluster page and shown in the topology view; edit as JSON from the topology |
+| `KafkaNodePool` | List and page with roles, storage, node IDs and pods; scale; shown on the Kafka cluster page and in the topology view; edit as JSON from the topology |
 | `StrimziPodSet` | Shown in the topology view. Read-only: the operator owns it |
 | `KafkaTopic` | Create, edit and delete. Set partitions, replicas, retention, min in-sync replicas, and compression (`gzip`, `snappy`, `lz4`, `zstd`, `uncompressed`, `producer`) |
-| `KafkaUser` | Create and delete, with SCRAM-SHA-512 or TLS authentication and `simple` ACL rules on topics, groups, transactional IDs and the cluster. Reveal the generated password or certificate |
+| `KafkaUser` | Create, edit and delete, with SCRAM-SHA-512 or TLS authentication, `simple` allow and deny ACL rules on topics, groups, transactional IDs and the cluster, and quotas. Reveal the generated password or certificate |
 | `KafkaConnect` | View spec, status, the REST endpoint, and the connector plugins the operator found |
-| `KafkaConnector` | View the full config and the per-task state; pause, resume or start. Credential-like config values stay masked until revealed |
+| `KafkaConnector` | View the full config, the per-task state and the error of a failed task; pause, resume, start, and restart the connector or one task. Credential-like config values stay masked until revealed |
 
 Connect clusters are read-only on purpose. Their spec covers images, config,
 TLS and authentication, which are easier to keep in YAML.
 
-Topic edits and connector actions send a JSON merge-patch with only the
-changed fields, so the rest of the resource is untouched. This is safe for
-resources managed by GitOps.
+Topic and user edits, scaling and connector actions send a JSON merge-patch
+with only the changed fields, so the rest of the resource is untouched. This
+is safe for resources managed by GitOps.
+
+A restart adds the `strimzi.io/restart` or `strimzi.io/restart-task`
+annotation; the operator restarts at its next reconciliation and removes it.
 
 The password or certificate of a user is read from its Secret only after you
 confirm the warning.

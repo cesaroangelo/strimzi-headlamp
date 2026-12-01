@@ -2,6 +2,7 @@ import { Icon } from '@iconify/react';
 import React, { useMemo } from 'react';
 import { GraphNode } from '@kinvolk/headlamp-plugin/lib/components/resourceMap/graph/graphModel';
 import { KafkaDetail } from './components/kafkas/Detail';
+import { KafkaNodePoolDetail } from './components/nodepools/Detail';
 import { KafkaConnectDetail } from './components/connects/Detail';
 import { KafkaConnectorDetail } from './components/connectors/Detail';
 import { KafkaTopicDetail } from './components/topics/Detail';
@@ -9,6 +10,7 @@ import { KafkaUserDetail } from './components/users/Detail';
 import { Kafka } from './resources/kafka';
 import { KafkaConnect } from './resources/kafkaConnect';
 import { KafkaConnector } from './resources/kafkaConnector';
+import { KafkaNodePool } from './resources/kafkaNodePool';
 import { KafkaTopic } from './resources/kafkaTopic';
 import { KafkaUser } from './resources/kafkaUser';
 
@@ -33,12 +35,15 @@ type DetailComponent = React.ComponentType<{ node: GraphNode }>;
  * forwarding to the underlying detail component.
  */
 function makeDetailsComponent(
-  Detail: React.ComponentType<{ namespace?: string; name?: string }>
+  Detail: React.ComponentType<{ namespace?: string; name?: string; cluster?: string }>
 ): DetailComponent {
   return function NodeDetails({ node }: { node: GraphNode }) {
     const meta = node.kubeObject?.jsonData?.metadata;
     if (!meta) return null;
-    return <Detail namespace={meta.namespace} name={meta.name} />;
+    // The map can show several clusters, so say which one the node is on.
+    return (
+      <Detail namespace={meta.namespace} name={meta.name} cluster={node.kubeObject?.cluster} />
+    );
   };
 }
 
@@ -62,6 +67,7 @@ function findClusterByLabel<T extends KubeLike>(
 const kafkaIcon = (
   <Icon icon="mdi:server-network" width="100%" height="100%" color={STRIMZI_BLUE} />
 );
+const nodePoolIcon = <Icon icon="mdi:server" width="100%" height="100%" color={STRIMZI_BLUE} />;
 const topicIcon = <Icon icon="mdi:file-tree" width="100%" height="100%" color={STRIMZI_BLUE} />;
 const userIcon = <Icon icon="mdi:account-key" width="100%" height="100%" color={STRIMZI_BLUE} />;
 const connectIcon = (
@@ -93,6 +99,33 @@ const kafkaSource = {
       }));
       return { nodes };
     }, [kafkas]);
+  },
+};
+
+const kafkaNodePoolSource = {
+  id: 'strimzi-kafka-node-pools',
+  label: 'Kafka node pools',
+  icon: nodePoolIcon,
+  useData() {
+    const [pools] = KafkaNodePool.useList();
+    const [kafkas] = Kafka.useList();
+    return useMemo(() => {
+      if (!pools) return null;
+      const PoolNodeDetails = makeDetailsComponent(KafkaNodePoolDetail);
+      const nodes = pools.map(p => ({
+        id: p.metadata.uid,
+        kubeObject: p,
+        weight: 2000,
+        detailsComponent: PoolNodeDetails,
+      }));
+      const edges = pools
+        .map(p => {
+          const cluster = findClusterByLabel(p, kafkas);
+          return cluster ? makeEdge(p, cluster) : null;
+        })
+        .filter((e): e is NonNullable<typeof e> => e !== null);
+      return { nodes, edges };
+    }, [pools, kafkas]);
   },
 };
 
@@ -209,6 +242,7 @@ export const strimziSource = {
   icon: kafkaIcon,
   sources: [
     kafkaSource,
+    kafkaNodePoolSource,
     kafkaTopicSource,
     kafkaUserSource,
     kafkaConnectSource,

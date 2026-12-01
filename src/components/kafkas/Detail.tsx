@@ -2,6 +2,7 @@ import React from 'react';
 import {
   ConditionsSection,
   DetailsGrid,
+  Link,
   SectionBox,
   SimpleTable,
 } from '@kinvolk/headlamp-plugin/lib/components/common';
@@ -30,17 +31,16 @@ function NodePoolsSection({ kafka }: { kafka: Kafka }) {
     <SectionBox title="Node pools">
       <SimpleTable
         columns={[
-          { label: 'Name', getter: (pool: KafkaNodePool) => pool.metadata.name },
-          { label: 'Roles', getter: (pool: KafkaNodePool) => pool.spec?.roles?.join(', ') || '-' },
-          { label: 'Replicas', getter: (pool: KafkaNodePool) => pool.spec?.replicas ?? '-' },
           {
-            label: 'Storage',
-            getter: (pool: KafkaNodePool) =>
-              [pool.spec?.storage?.type, pool.spec?.storage?.size].filter(Boolean).join(' ') || '-',
+            label: 'Name',
+            getter: (pool: KafkaNodePool) => <Link kubeObject={pool}>{pool.metadata.name}</Link>,
           },
+          { label: 'Roles', getter: (pool: KafkaNodePool) => pool.roles.join(', ') || '-' },
+          { label: 'Replicas', getter: (pool: KafkaNodePool) => pool.replicas },
+          { label: 'Storage', getter: (pool: KafkaNodePool) => pool.storageDisplay },
           {
             label: 'Node IDs',
-            getter: (pool: KafkaNodePool) => pool.status?.nodeIds?.join(', ') || '-',
+            getter: (pool: KafkaNodePool) => pool.nodeIds.join(', ') || '-',
           },
         ]}
         data={pools}
@@ -66,7 +66,7 @@ function ListenersSection({ kafka }: { kafka: Kafka }) {
   );
 }
 
-export function KafkaDetail(props: { namespace?: string; name?: string }) {
+export function KafkaDetail(props: { namespace?: string; name?: string; cluster?: string }) {
   const params = useParams<{ namespace: string; name: string }>();
   const { namespace = params.namespace, name = params.name } = props;
 
@@ -75,6 +75,7 @@ export function KafkaDetail(props: { namespace?: string; name?: string }) {
       resourceType={Kafka}
       name={name}
       namespace={namespace}
+      cluster={props.cluster}
       withEvents
       extraInfo={item =>
         item

@@ -16,6 +16,8 @@ import { ConfirmDialog } from './ConfirmDialog';
 import { readyChipProps } from '../utils/readyChip';
 import { ReadyChip } from './ReadyChip';
 import { Toast, ToastMessage } from './Toast';
+import { RestartButton } from './connectors/RestartButton';
+import { RuntimeStateChip } from './connectors/TasksSection';
 
 const STATE_CHIP_COLORS: Record<KafkaConnectorState, 'success' | 'warning' | 'default'> = {
   running: 'success',
@@ -104,7 +106,22 @@ export function KafkaConnectorList() {
     {
       id: 'runtime',
       label: 'Runtime state',
-      getValue: (item: KafkaConnector) => item.runtimeState ?? '-',
+      getValue: (item: KafkaConnector) =>
+        `${item.runtimeState ?? '-'}${item.failedTaskCount > 0 ? ` ${item.failedTaskCount} failed` : ''}`,
+      render: (item: KafkaConnector) => (
+        <>
+          <RuntimeStateChip state={item.runtimeState} />
+          {item.failedTaskCount > 0 && (
+            <Chip
+              label={`${item.failedTaskCount} failed`}
+              size="small"
+              color="error"
+              variant="outlined"
+              sx={{ borderRadius: '4px', ml: 0.5 }}
+            />
+          )}
+        </>
+      ),
     },
     {
       id: 'status',
@@ -115,24 +132,30 @@ export function KafkaConnectorList() {
     {
       id: 'actions',
       label: 'Actions',
-      // The rendered button depends on the desired state, so the cell value has
-      // to change with it for the table to pick the new state up.
-      getValue: (item: KafkaConnector) => item.desiredState,
+      // The rendered buttons depend on the desired state and on a pending
+      // restart, so the cell value has to change with them for the table to
+      // pick the new state up.
+      getValue: (item: KafkaConnector) =>
+        `${item.desiredState}${item.restartRequested ? ' restart requested' : ''}`,
       render: (item: KafkaConnector) => {
         const desired = item.desiredState;
         const targetState: KafkaConnectorState = desired === 'running' ? 'paused' : 'running';
         const label = desired === 'running' ? 'Pause' : desired === 'paused' ? 'Resume' : 'Start';
         return (
-          <AuthVisible item={item} authVerb="patch">
-            <Button
-              size="small"
-              variant="contained"
-              color={targetState === 'paused' ? 'warning' : 'primary'}
-              onClick={() => setPendingState({ connector: item, targetState })}
-            >
-              {label}
-            </Button>
-          </AuthVisible>
+          <>
+            <AuthVisible item={item} authVerb="patch">
+              <Button
+                size="small"
+                variant="contained"
+                color={targetState === 'paused' ? 'warning' : 'primary'}
+                sx={{ marginRight: 1 }}
+                onClick={() => setPendingState({ connector: item, targetState })}
+              >
+                {label}
+              </Button>
+            </AuthVisible>
+            <RestartButton connector={item} onDone={setToast} />
+          </>
         );
       },
     },

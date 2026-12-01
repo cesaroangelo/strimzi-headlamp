@@ -29,7 +29,7 @@ function ConfigSection({ topic }: { topic: KafkaTopic }) {
   );
 }
 
-export function KafkaTopicDetail(props: { namespace?: string; name?: string }) {
+export function KafkaTopicDetail(props: { namespace?: string; name?: string; cluster?: string }) {
   const params = useParams<{ namespace: string; name: string }>();
   const { namespace = params.namespace, name = params.name } = props;
 
@@ -38,6 +38,7 @@ export function KafkaTopicDetail(props: { namespace?: string; name?: string }) {
       resourceType={KafkaTopic}
       name={name}
       namespace={namespace}
+      cluster={props.cluster}
       withEvents
       extraInfo={item =>
         item
