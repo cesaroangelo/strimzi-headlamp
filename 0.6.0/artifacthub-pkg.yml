@@ -1,0 +1,95 @@
+version: 0.6.0
+name: headlamp_strimzi
+displayName: Strimzi
+createdAt: 2026-12-01T16:19:09Z
+description: A Headlamp plugin for managing Strimzi (Apache Kafka on Kubernetes) resources
+logoURL: https://raw.githubusercontent.com/strimzi/strimzi-kafka-operator/main/documentation/logo/strimzi_logo.png
+license: Apache-2.0
+homeURL: https://github.com/cesaroangelo/strimzi-headlamp
+keywords:
+  - headlamp
+  - headlamp-plugin
+  - kubernetes
+  - strimzi
+  - kafka
+screenshots:
+  - title: Plugin Demo
+    url: https://img.youtube.com/vi/MNt28s6b5d8/sddefault.jpg
+readme: |
+  # Strimzi Headlamp Plugin
+
+  Manage [Strimzi](https://strimzi.io/) resources — Apache Kafka on Kubernetes —
+  from the [Headlamp](https://headlamp.dev/) UI.
+
+  [![Demo](https://img.youtube.com/vi/MNt28s6b5d8/sddefault.jpg)](https://www.youtube.com/watch?v=MNt28s6b5d8)
+
+  ## Features
+
+  - **Kafka clusters** — status, version, node count, node pools, listener
+    addresses, and KRaft or ZooKeeper mode, plus a live topology view of node
+    pools and pods
+  - **Node pools** — their own list and page, with roles, storage, node IDs and
+    pods, and a scale action
+  - **Topics** — create, edit and delete, with partitions, replicas, retention,
+    compression and min in-sync replicas. An edit changes only the fields you
+    touch
+  - **Users** — create, edit and delete, with SCRAM-SHA-512 or TLS
+    authentication, allow and deny ACL rules, and quotas; view the generated
+    password or certificate
+  - **Connect clusters** — replicas, version, bootstrap servers, the REST
+    endpoint, and the connector plugins the operator found
+  - **Connectors** — desired state against runtime state, per-task detail with
+    the error of a failed task, and pause, resume, start or restart in one step,
+    for the connector or a single task; values that look like credentials stay
+    masked until you ask for them
+  - **Resource map** — Strimzi resources appear on Headlamp's map, linked to the
+    cluster they belong to
+  - Works across namespaces, with search and sorting on every list
+  - Works with several clusters in view: every action goes to the cluster of
+    the row you act on
+  - Shows edit, delete and other actions only when you have the permission
+
+  ## Requirements
+
+  - Headlamp 0.30 or later
+  - A cluster running the Strimzi operator. Both API versions work: `v1beta2` on
+    Strimzi 0.x, and `v1` on Strimzi 1.0 and later. The plugin uses the one the
+    cluster serves.
+
+  ## Documentation
+
+  Install steps, supported resources and guides are in the
+  [project README](https://github.com/cesaroangelo/strimzi-headlamp#readme).
+maintainers:
+  - name: Angelo Cesaro
+    email: cesaro.angelo@gmail.com
+provider:
+  name: Angelo Cesaro
+changes:
+  - kind: added
+    description: "Restart a connector or one of its tasks, from the list and from the connector page"
+  - kind: added
+    description: "The error of a failed connector or task, shown on request, and the number of failed tasks and automatic restarts"
+  - kind: added
+    description: "Node pools as a resource of their own: a list, a page with roles, storage, node IDs, resources and pods, and a place on the resource map"
+  - kind: added
+    description: "Scale a node pool, with a warning before scaling down"
+  - kind: added
+    description: "Edit a user: authorization, ACL rules and quotas"
+  - kind: added
+    description: "Deny ACL rules and quotas when creating a user"
+  - kind: added
+    description: "Node pool names on the Kafka cluster page link to the node pool"
+  - kind: fixed
+    description: "A page opened from the resource map with several clusters in view could load the resource of another cluster"
+  - kind: changed
+    description: "Storage of a node pool shows every volume of a jbod storage"
+  - kind: changed
+    description: "The description on Artifact Hub is taken from the README at each release, so it no longer stays at an older version's text"
+  - kind: security
+    description: "Development dependencies refreshed: cross-spawn and the typescript-eslint packages"
+annotations:
+  headlamp/plugin/archive-url: https://github.com/cesaroangelo/strimzi-headlamp/releases/download/v0.6.0/acesaro-strimzi-headlamp-0.6.0.tar.gz
+  headlamp/plugin/archive-checksum: "sha256:1a8fac260d2fbb84075b45e854ffbd330b1824dcc7fa30dc2b891f751d7300a0"
+  headlamp/plugin/version-compat: ">=0.30"
+  headlamp/plugin/distro-compat: in-cluster,web,docker-desktop,desktop
