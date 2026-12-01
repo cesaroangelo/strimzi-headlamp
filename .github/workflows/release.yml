@@ -147,6 +147,7 @@ jobs:
           sed -i "s|headlamp/plugin/archive-url: .*|headlamp/plugin/archive-url: ${ARCHIVE_URL}|" "$TARGET"
           sed -i "s|headlamp/plugin/archive-checksum: .*|headlamp/plugin/archive-checksum: \"${CHECKSUM}\"|" "$TARGET"
           python3 scripts/changelog-to-artifacthub.py "$VERSION" "$TARGET"
+          python3 scripts/readme-to-artifacthub.py "$TARGET"
 
           python3 - "$TARGET" "$VERSION" <<'CHECK'
           import re, sys, yaml

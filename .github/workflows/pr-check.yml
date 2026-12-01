@@ -110,6 +110,14 @@ jobs:
       - name: Check badge data can be generated
         run: python3 scripts/generate-badges.py "$RUNNER_TEMP/badges"
 
+      # The release writes the Artifact Hub readme from README.md. Check it
+      # still can, so a change to the README's layout is caught here.
+      - name: Check the Artifact Hub readme can be generated
+        run: |
+          LATEST=$(ls -d */artifacthub-pkg.yml | sort -V | tail -1)
+          cp "$LATEST" "$RUNNER_TEMP/artifacthub-pkg.yml"
+          python3 scripts/readme-to-artifacthub.py "$RUNNER_TEMP/artifacthub-pkg.yml"
+
       - name: Check for critical TODOs
         id: todo-check
         run: |

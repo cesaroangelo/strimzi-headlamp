@@ -2,7 +2,7 @@
 
 All notable changes to this project will be documented in this file.
 
-## [Unreleased]
+## [0.6.0] - 2026-12-01
 
 ### Added
 - Restart a connector or one of its tasks, from the list and from the
@@ -23,6 +23,8 @@ All notable changes to this project will be documented in this file.
 
 ### Changed
 - Storage of a node pool shows every volume of a `jbod` storage
+- The description on Artifact Hub is taken from the README at each release,
+  so it no longer stays at an older version's text
 
 ### Security
 - Development dependencies refreshed: `cross-spawn` and the

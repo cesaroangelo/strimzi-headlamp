@@ -70,6 +70,9 @@ code that needs it.
 
 ## Before you tag
 
+- Keep the Features and Requirements sections of `README.md` current. The
+  release copies them, with the introduction, into the description on
+  Artifact Hub.
 - Add a `CHANGELOG.md` section for the new version. The release stops if it is
   missing. The section becomes the notes of the GitHub release, and its
   bullets become the change list on Artifact Hub, one per bullet, using the
