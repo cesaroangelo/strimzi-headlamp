@@ -13,12 +13,14 @@ import {
   DetailsGrid,
   NameValueTable,
   SectionBox,
-  SimpleTable,
 } from '@kinvolk/headlamp-plugin/lib/components/common';
 import { useParams } from 'react-router-dom';
 import { KafkaConnector } from '../../resources/kafkaConnector';
 import { isSecretLikeKey } from '../../utils/secretKeys';
 import { ReadyChip } from '../ReadyChip';
+import { Toast, ToastMessage } from '../Toast';
+import { RestartButton } from './RestartButton';
+import { RuntimeStateChip, TasksSection, TraceDialog, type TraceTarget } from './TasksSection';
 
 const MASK = '••••••••';
 
@@ -92,6 +94,8 @@ export function KafkaConnectorDetail(props: { namespace?: string; name?: string 
   const [acknowledged, setAcknowledged] = React.useState(false);
   const [revealed, setRevealed] = React.useState<Set<string>>(new Set());
   const [pendingKey, setPendingKey] = React.useState<string | null>(null);
+  const [toast, setToast] = React.useState<ToastMessage | null>(null);
+  const [trace, setTrace] = React.useState<TraceTarget | null>(null);
 
   const requestReveal = (key: string) => {
     if (acknowledged) {
@@ -132,18 +136,47 @@ export function KafkaConnectorDetail(props: { namespace?: string; name?: string 
         name={name}
         namespace={namespace}
         withEvents
-        extraInfo={item =>
-          item
-            ? [
-                { name: 'Class', value: item.connectorClass || '-' },
-                { name: 'Connect cluster', value: item.connectClusterName || '-' },
-                { name: 'Tasks max', value: item.tasksMax ?? '-' },
-                { name: 'Desired state', value: item.desiredState },
-                { name: 'Runtime state', value: item.runtimeState ?? '-' },
-                { name: 'Status', value: <ReadyChip status={item.readyStatus} /> },
-              ]
-            : []
+        actions={item =>
+          item ? [<RestartButton key="restart" connector={item} onDone={setToast} />] : []
         }
+        extraInfo={item => {
+          if (!item) return [];
+          const connectorTrace = item.status?.connectorStatus?.connector?.trace;
+          const autoRestarts = item.status?.autoRestart?.count;
+          return [
+            { name: 'Class', value: item.connectorClass || '-' },
+            { name: 'Connect cluster', value: item.connectClusterName || '-' },
+            { name: 'Tasks max', value: item.tasksMax ?? '-' },
+            { name: 'Desired state', value: item.desiredState },
+            { name: 'Runtime state', value: <RuntimeStateChip state={item.runtimeState} /> },
+            {
+              name: 'Failed tasks',
+              value: `${item.failedTaskCount} of ${item.tasks.length}`,
+              hide: item.tasks.length === 0,
+            },
+            {
+              name: 'Connector error',
+              value: (
+                <Button
+                  size="small"
+                  color="error"
+                  onClick={() =>
+                    setTrace({ title: 'Error of the connector', trace: connectorTrace ?? '' })
+                  }
+                >
+                  Show error
+                </Button>
+              ),
+              hide: !connectorTrace,
+            },
+            {
+              name: 'Automatic restarts',
+              value: autoRestarts ?? 0,
+              hide: autoRestarts === undefined,
+            },
+            { name: 'Status', value: <ReadyChip status={item.readyStatus} /> },
+          ];
+        }}
         extraSections={item =>
           item
             ? [
@@ -175,19 +208,7 @@ export function KafkaConnectorDetail(props: { namespace?: string; name?: string 
                 },
                 {
                   id: 'tasks',
-                  section: (
-                    <SectionBox title="Tasks">
-                      <SimpleTable
-                        columns={[
-                          { label: 'ID', getter: row => row.id ?? '-' },
-                          { label: 'State', getter: row => row.state ?? '-' },
-                          { label: 'Worker', getter: row => row.worker_id ?? '-' },
-                        ]}
-                        data={item.status?.connectorStatus?.tasks ?? []}
-                        emptyMessage="No tasks reported by Kafka Connect yet."
-                      />
-                    </SectionBox>
-                  ),
+                  section: <TasksSection connector={item} onDone={setToast} />,
                 },
                 {
                   id: 'topics',
@@ -238,6 +259,8 @@ export function KafkaConnectorDetail(props: { namespace?: string; name?: string 
           </Button>
         </DialogActions>
       </Dialog>
+      <TraceDialog target={trace} onClose={() => setTrace(null)} />
+      <Toast toast={toast} onClose={() => setToast(null)} />
     </>
   );
 }
