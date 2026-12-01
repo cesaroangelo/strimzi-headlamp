@@ -2,6 +2,14 @@
 
 All notable changes to this project will be documented in this file.
 
+## [Unreleased]
+
+### Security
+- Development dependencies refreshed: `cross-spawn` and the
+  `typescript-eslint` packages. Advisories in the build tools drop from 36 to
+  30. None of them is in the shipped plugin; the rest need a newer Headlamp
+  SDK
+
 ## [0.5.3] - 2026-11-29
 
 ### Fixed
