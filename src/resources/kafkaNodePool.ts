@@ -1,6 +1,7 @@
 import { KubeObject, KubeObjectInterface } from '@kinvolk/headlamp-plugin/lib/k8s/cluster';
+import { formatStorage, type PoolStorage } from '../utils/nodePools';
 import { readyConditionStatus } from '../utils/resourceHelpers';
-import { StrimziStatus } from './common';
+import { CLUSTER_LABEL, StrimziStatus } from './common';
 
 /**
  * Only the fields the plugin shows are typed. Roles are `broker`,
@@ -10,7 +11,7 @@ import { StrimziStatus } from './common';
 export interface KafkaNodePoolSpec {
   replicas: number;
   roles: string[];
-  storage?: { type: string; size?: string };
+  storage?: PoolStorage;
   resources?: { requests?: Record<string, string>; limits?: Record<string, string> };
 }
 
@@ -33,6 +34,10 @@ export class KafkaNodePool extends KubeObject<KafkaNodePoolInterface> {
   static apiName = 'kafkanodepools';
   static isNamespaced = true;
 
+  static get detailsRoute() {
+    return '/strimzi/nodepools/:namespace/:name';
+  }
+
   get spec() {
     return this.jsonData.spec;
   }
@@ -43,5 +48,29 @@ export class KafkaNodePool extends KubeObject<KafkaNodePoolInterface> {
 
   get readyStatus(): string | undefined {
     return readyConditionStatus(this.jsonData);
+  }
+
+  /** Kafka cluster the pool belongs to. */
+  get kafkaClusterName(): string {
+    return this.jsonData.metadata.labels?.[CLUSTER_LABEL] ?? '';
+  }
+
+  get roles(): string[] {
+    return this.spec?.roles ?? [];
+  }
+
+  /** Number of nodes the pool should have. */
+  get replicas(): number {
+    return this.spec?.replicas ?? 0;
+  }
+
+  /** IDs of the nodes the operator assigned to the pool. */
+  get nodeIds(): number[] {
+    return this.status?.nodeIds ?? [];
+  }
+
+  /** Short text for the pool's storage. */
+  get storageDisplay(): string {
+    return formatStorage(this.spec?.storage);
   }
 }
