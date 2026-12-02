@@ -12,6 +12,9 @@ All notable changes to this project will be documented in this file.
 - A warning when a scale or a restart waits for a paused cluster
 
 ### Fixed
+- The topology now shows the ZooKeeper pods of a cluster that also has node
+  pools
+- The status chip of a pod in the topology is no longer cut off at the bottom
 - `deploy/headlamp-minimal.yaml` did not grant access to node pools, Connect
   clusters, connectors, pod sets, pods and events, so half of the plugin
   showed permission errors with it. It now also lets Headlamp patch pods, to
@@ -22,6 +25,10 @@ All notable changes to this project will be documented in this file.
   current Strimzi releases
 
 ### Changed
+- The topology code is split into a layout, its drawing and the data it
+  reads, with tests for each. A node pool whose pod set is missing takes less
+  space, and ZooKeeper pods show the role ZooKeeper
+- The topology has a real Storybook story
 - Shorter README, with a new section on what the plugin changes in your
   resources. Commands and code layout moved to `CONTRIBUTING.md`
 - The demo walkthrough and its script use the KRaft sample cluster

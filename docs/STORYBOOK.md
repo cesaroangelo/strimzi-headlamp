@@ -19,10 +19,12 @@ resources are in `src/storybookMocks/`.
 
 - **Dialogs and small components** are the real ones: the topic and user
   forms, the credentials view, the toast.
+- **The topology** is the real graph, drawn from mock resources for a cluster
+  with node pools, a single node and a ZooKeeper cluster.
 - **Lists and detail pages** are simplified copies. The real pages read live
   resources through Headlamp, which Storybook does not have.
-- **The topology and the JSON editor** have a note in place of a preview. Try
-  them in Headlamp: see [Local testing](LOCAL-TESTING.md).
+- **The JSON editor** has a note in place of a preview. Try it in Headlamp:
+  see [Local testing](LOCAL-TESTING.md).
 
 ## Adding a story
 
