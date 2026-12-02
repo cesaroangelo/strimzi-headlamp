@@ -163,7 +163,7 @@ const kafkaRebalanceSource = {
 
       const edges = rebalances
         .map(r => {
-          const cluster = findClusterByLabel(r, kafkas);
+          const cluster = findOwner(r, kafkas);
           return cluster ? makeEdge(r, cluster) : null;
         })
         .filter((e): e is NonNullable<typeof e> => e !== null);

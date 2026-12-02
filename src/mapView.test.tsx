@@ -28,6 +28,7 @@ const state = vi.hoisted(() => {
     KafkaUser: both('KafkaUser', 'alice', owned),
     KafkaConnect: both('KafkaConnect', 'main'),
     KafkaConnector: both('KafkaConnector', 'sink', owned),
+    KafkaRebalance: both('KafkaRebalance', 'rb', owned),
   };
 });
 
@@ -46,6 +47,11 @@ vi.mock('./resources/kafkaConnector', () => ({
   KafkaConnector: { useList: () => [state.KafkaConnector, null] },
 }));
 
+vi.mock('./resources/kafkaRebalance', () => ({
+  KafkaRebalance: { useList: () => [state.KafkaRebalance, null] },
+}));
+
+vi.mock('./components/rebalances/Detail', () => ({ KafkaRebalanceDetail: () => null }));
 vi.mock('./components/kafkas/Detail', () => ({ KafkaDetail: () => null }));
 vi.mock('./components/nodepools/Detail', () => ({ KafkaNodePoolDetail: () => null }));
 vi.mock('./components/topics/Detail', () => ({ KafkaTopicDetail: () => null }));
@@ -71,6 +77,7 @@ describe('strimziSource edges', () => {
     ['strimzi-kafka-topics', 'KafkaTopic-orders', 'Kafka-main'],
     ['strimzi-kafka-users', 'KafkaUser-alice', 'Kafka-main'],
     ['strimzi-kafka-connectors', 'KafkaConnector-sink', 'KafkaConnect-main'],
+    ['strimzi-kafka-rebalances', 'KafkaRebalance-rb', 'Kafka-main'],
   ])('%s links each resource to its owner on the same cluster', (id, child, owner) => {
     expect(edgesOf(id).map(edge => [edge.source, edge.target])).toEqual([
       [`${child}-east`, `${owner}-east`],
