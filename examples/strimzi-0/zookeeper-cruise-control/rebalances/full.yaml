@@ -1,0 +1,9 @@
+# Balances the partitions across all brokers, with the default goals of
+# Cruise Control. Approve the proposal in the plugin once it is ready.
+apiVersion: kafka.strimzi.io/v1beta2
+kind: KafkaRebalance
+metadata:
+  name: headlamp-demo-full
+  labels:
+    strimzi.io/cluster: strimzi-demo-zk-cc
+spec: {}

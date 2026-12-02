@@ -118,6 +118,17 @@ jobs:
           cp "$LATEST" "$RUNNER_TEMP/artifacthub-pkg.yml"
           python3 scripts/readme-to-artifacthub.py "$RUNNER_TEMP/artifacthub-pkg.yml"
 
+      - name: Check the examples match their generator
+        run: |
+          python3 scripts/generate-examples.py
+          git diff --exit-code -- examples || {
+            echo "::error::examples/ differs from scripts/generate-examples.py. Edit the script and run it."
+            exit 1
+          }
+
+      - name: Validate the examples against the Strimzi CRDs
+        run: python3 scripts/validate-examples.py
+
       - name: Check for critical TODOs
         id: todo-check
         run: |

@@ -1,10 +1,9 @@
-# Moves partitions off broker 13, before the brokers pool is scaled back to 3.
-# Scaling down removes the broker with the highest ID, so empty it first.
+# Moves partitions off broker 13, before it is removed again: the
+# operator refuses to remove a broker that still holds partitions.
 apiVersion: kafka.strimzi.io/v1beta2
 kind: KafkaRebalance
 metadata:
   name: headlamp-demo-remove-brokers
-  namespace: strimzi-headlamp-test
   labels:
     strimzi.io/cluster: strimzi-demo-cc
 spec:

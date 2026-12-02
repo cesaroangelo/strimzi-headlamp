@@ -1,0 +1,11 @@
+# A topic with replicas on every broker, so a rebalance has partitions to move.
+---
+apiVersion: kafka.strimzi.io/v1
+kind: KafkaTopic
+metadata:
+  name: headlamp-demo-rebalance
+  labels:
+    strimzi.io/cluster: strimzi-demo-cc
+spec:
+  partitions: 12
+  replicas: 3

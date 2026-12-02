@@ -1,0 +1,10 @@
+# Moves partitions to broker 13, once a brokers pool of 4 has added it.
+apiVersion: kafka.strimzi.io/v1beta2
+kind: KafkaRebalance
+metadata:
+  name: headlamp-demo-add-brokers
+  labels:
+    strimzi.io/cluster: strimzi-demo-cc
+spec:
+  mode: add-brokers
+  brokers: [13]

@@ -1,9 +1,9 @@
-# Topic on the Cruise Control cluster, so a rebalance has partitions to move.
+# A topic with replicas on every broker, so a rebalance has partitions to move.
+---
 apiVersion: kafka.strimzi.io/v1beta2
 kind: KafkaTopic
 metadata:
   name: headlamp-demo-rebalance
-  namespace: strimzi-headlamp-test
   labels:
     strimzi.io/cluster: strimzi-demo-cc
 spec:

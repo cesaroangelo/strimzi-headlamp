@@ -1,8 +1,29 @@
-apiVersion: kafka.strimzi.io/v1beta2
+# Users of strimzi-demo-kraft: SCRAM, TLS, and SCRAM with ACL rules.
+---
+apiVersion: kafka.strimzi.io/v1
+kind: KafkaUser
+metadata:
+  name: headlamp-demo-scram
+  labels:
+    strimzi.io/cluster: strimzi-demo-kraft
+spec:
+  authentication:
+    type: scram-sha-512
+---
+apiVersion: kafka.strimzi.io/v1
+kind: KafkaUser
+metadata:
+  name: headlamp-demo-tls
+  labels:
+    strimzi.io/cluster: strimzi-demo-kraft
+spec:
+  authentication:
+    type: tls
+---
+apiVersion: kafka.strimzi.io/v1
 kind: KafkaUser
 metadata:
   name: headlamp-demo-acls
-  namespace: strimzi-headlamp-test
   labels:
     strimzi.io/cluster: strimzi-demo-kraft
 spec:
