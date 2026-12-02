@@ -13,7 +13,7 @@ import type { KafkaNodePoolInterface } from '../resources/kafkaNodePool';
 import type { StrimziPodSetInterface } from '../resources/strimziPodSet';
 import { readyConditionStatus } from './resourceHelpers';
 
-export const TOPOLOGY_LAYOUT = {
+const TOPOLOGY_LAYOUT = {
   /** Space for the label at the top of a box, before its content. */
   CLUSTER_LABEL_HEIGHT: 85,
   POOL_PADDING: { top: 110, right: 30, bottom: 30, left: 30 },
@@ -174,7 +174,7 @@ function sectionsOf(kafka: KafkaInterface, nodePools: KafkaNodePoolInterface[]):
   return sections;
 }
 
-export function isPodReady(pod: PodLike | undefined): boolean {
+function isPodReady(pod: PodLike | undefined): boolean {
   return pod?.status?.conditions?.find(c => c.type === 'Ready')?.status === 'True';
 }
 
