@@ -31,7 +31,8 @@ npm run licenses   # regenerate THIRD-PARTY-LICENSES.md
 
 ```
 src/
-├── components/   UI, with detail pages under one folder per resource
+├── components/   UI, with detail pages under one folder per resource and
+│                 the topology graph under topology/
 ├── resources/    KubeObject classes for the Strimzi CRDs
 ├── hooks/        shared React hooks
 ├── utils/        pure helpers, covered by the unit tests
