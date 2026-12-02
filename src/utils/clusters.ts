@@ -75,3 +75,30 @@ export function pickKafkaTarget(
   const cluster = pick(clusterNamesInNamespace(clusters, namespace, k8sCluster), prefer.cluster);
   return { k8sCluster, namespace, cluster };
 }
+
+/** A resource as the map sees it: its labels, and the cluster it was read from. */
+export interface LabelledResource {
+  cluster?: string;
+  metadata: { name: string; namespace?: string; labels?: Record<string, string> };
+}
+
+/**
+ * The resource a Strimzi resource belongs to, named by its
+ * `strimzi.io/cluster` label: the Kafka cluster of a topic, user or node
+ * pool, the Connect cluster of a connector. The owner is on the same
+ * Kubernetes cluster and in the same namespace; with several Kubernetes
+ * clusters in view, the same name can exist on each.
+ */
+export function findOwner<T extends LabelledResource>(
+  child: LabelledResource,
+  owners: T[] | null
+): T | undefined {
+  const name = child.metadata.labels?.['strimzi.io/cluster'];
+  if (!name || !owners) return undefined;
+  return owners.find(
+    owner =>
+      owner.metadata.name === name &&
+      owner.metadata.namespace === child.metadata.namespace &&
+      (owner.cluster ?? '') === (child.cluster ?? '')
+  );
+}
