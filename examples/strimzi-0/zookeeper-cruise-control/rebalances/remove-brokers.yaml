@@ -1,0 +1,11 @@
+# Moves partitions off broker 3, before it is removed again: the
+# operator refuses to remove a broker that still holds partitions.
+apiVersion: kafka.strimzi.io/v1beta2
+kind: KafkaRebalance
+metadata:
+  name: headlamp-demo-remove-brokers
+  labels:
+    strimzi.io/cluster: strimzi-demo-zk-cc
+spec:
+  mode: remove-brokers
+  brokers: [3]

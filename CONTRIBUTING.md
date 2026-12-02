@@ -41,6 +41,10 @@ src/
 └── index.tsx     routes, sidebar and registration
 ```
 
+Outside `src/`: `examples/` holds Strimzi and Kafka clusters to test with,
+`deploy/` runs Headlamp in a cluster, and `scripts/` holds the helpers the
+release and the pull request checks use.
+
 ## Before you open a pull request
 
 ```bash

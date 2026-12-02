@@ -104,6 +104,7 @@ npm run test
 
 - [Contributing](CONTRIBUTING.md) — commands, code layout and pull requests
 - [Local testing](docs/LOCAL-TESTING.md) — run your build in Headlamp
+- [Examples](examples/README.md) — Strimzi and Kafka clusters for each use case
 - [Demo walkthrough](docs/DEMO.md) — set up a cluster and tour the UI
 - [Storybook](docs/STORYBOOK.md) — components with mock data, no cluster
 - [Releasing](docs/RELEASING.md) — version, tag and publish

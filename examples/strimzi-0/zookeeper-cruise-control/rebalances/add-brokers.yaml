@@ -1,0 +1,10 @@
+# Moves partitions to broker 3, once `spec.kafka.replicas: 4` has added it.
+apiVersion: kafka.strimzi.io/v1beta2
+kind: KafkaRebalance
+metadata:
+  name: headlamp-demo-add-brokers
+  labels:
+    strimzi.io/cluster: strimzi-demo-zk-cc
+spec:
+  mode: add-brokers
+  brokers: [3]

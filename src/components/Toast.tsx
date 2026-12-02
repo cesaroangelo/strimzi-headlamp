@@ -1,13 +1,13 @@
 import React from 'react';
-import { useTheme } from '@mui/material/styles';
-import { useThemeColors } from '../utils/theme';
+import { Alert, Snackbar } from '@mui/material';
 
 export type ToastType = 'success' | 'error' | 'info';
 
 export interface ToastMessage {
   message: string;
   type: ToastType;
-  duration?: number; // milliseconds, default 4000
+  /** Milliseconds before it closes on its own. 4000 by default. */
+  duration?: number;
 }
 
 interface ToastProps {
@@ -16,189 +16,25 @@ interface ToastProps {
 }
 
 /**
- * Toast notification component with fade-in/fade-out animations.
- * Displays temporary messages for user feedback (success, error, info).
- * Auto-dismisses after specified duration or can be manually closed.
+ * Short message at the bottom right after an action, such as "Topic
+ * created". It closes on its own, or with its close button.
  */
 export function Toast({ toast, onClose }: ToastProps) {
-  const colors = useThemeColors();
-  const muiTheme = useTheme();
-  const isDark = muiTheme.palette.mode === 'dark';
-  const [isVisible, setIsVisible] = React.useState(false);
-  const [isExiting, setIsExiting] = React.useState(false);
-
-  // Every caller passes an inline arrow for onClose, so its identity changes
-  // on each parent render. Read it through a ref to keep handleClose stable:
-  // otherwise the auto-dismiss effect below re-runs on every parent render and
-  // restarts the timer, and the toast never dismisses on its own.
-  const onCloseRef = React.useRef(onClose);
-  React.useEffect(() => {
-    onCloseRef.current = onClose;
-  });
-
-  // Holds the fade-out timer so it can be cleared if the toast unmounts
-  // mid-animation, which would otherwise set state on a gone component.
-  const exitTimer = React.useRef<ReturnType<typeof setTimeout>>();
-
-  const handleClose = React.useCallback(() => {
-    // Trigger fade-out animation
-    setIsExiting(true);
-
-    // Wait for animation to complete before removing
-    exitTimer.current = setTimeout(() => {
-      setIsVisible(false);
-      setIsExiting(false);
-      onCloseRef.current();
-    }, 300); // Match animation duration
-  }, []);
-
-  React.useEffect(() => () => clearTimeout(exitTimer.current), []);
-
-  React.useEffect(() => {
-    if (toast) {
-      // Trigger fade-in animation
-      setIsVisible(true);
-      setIsExiting(false);
-
-      // Auto-dismiss after duration
-      const duration = toast.duration || 4000;
-      const timer = setTimeout(() => {
-        handleClose();
-      }, duration);
-
-      return () => clearTimeout(timer);
-    } else {
-      setIsVisible(false);
-    }
-  }, [toast, handleClose]);
-
-  if (!toast || !isVisible) return null;
-
-  const getBackgroundColor = () => {
-    switch (toast.type) {
-      case 'success':
-        return isDark ? muiTheme.palette.success.dark : muiTheme.palette.success.main;
-      case 'error':
-        return isDark ? muiTheme.palette.error.dark : muiTheme.palette.error.main;
-      case 'info':
-        return isDark ? muiTheme.palette.info.dark : muiTheme.palette.info.main;
-      default:
-        return colors.background;
-    }
-  };
-
-  const getIcon = () => {
-    switch (toast.type) {
-      case 'success':
-        return '✓';
-      case 'error':
-        return '✕';
-      case 'info':
-        return 'ℹ';
-      default:
-        return '';
-    }
-  };
-
   return (
-    <div
-      style={{
-        position: 'fixed',
-        bottom: '24px',
-        right: '24px',
-        zIndex: 9999,
-        maxWidth: '400px',
-        minWidth: '300px',
-        opacity: isExiting ? 0 : 1,
-        transform: isExiting ? 'translateY(20px)' : 'translateY(0)',
-        transition: 'opacity 300ms ease-out, transform 300ms ease-out',
-        animation: isExiting ? 'none' : 'slideInUp 300ms ease-out',
-      }}
+    <Snackbar
+      // A new message restarts the timer, even while the previous one shows.
+      key={toast ? `${toast.type}:${toast.message}` : undefined}
+      open={toast !== null}
+      autoHideDuration={toast?.duration ?? 4000}
+      // A click elsewhere on the page should not close an error before it is read.
+      onClose={(_event, reason) => reason !== 'clickaway' && onClose()}
+      anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
     >
-      <div
-        style={{
-          backgroundColor: getBackgroundColor(),
-          color: '#ffffff',
-          padding: '14px 20px',
-          borderRadius: '8px',
-          boxShadow: '0 4px 12px rgba(0, 0, 0, 0.3)',
-          display: 'flex',
-          alignItems: 'center',
-          gap: '12px',
-        }}
-      >
-        {/* Icon */}
-        <div
-          style={{
-            fontSize: '20px',
-            fontWeight: 'bold',
-            flexShrink: 0,
-            width: '24px',
-            height: '24px',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            backgroundColor: 'rgba(255, 255, 255, 0.2)',
-            borderRadius: '50%',
-          }}
-        >
-          {getIcon()}
-        </div>
-
-        {/* Message */}
-        <div
-          style={{
-            flex: 1,
-            fontSize: '14px',
-            lineHeight: '1.4',
-            wordBreak: 'break-word',
-          }}
-        >
+      {toast ? (
+        <Alert severity={toast.type} variant="filled" onClose={onClose} sx={{ maxWidth: 400 }}>
           {toast.message}
-        </div>
-
-        {/* Close button */}
-        <button
-          onClick={handleClose}
-          style={{
-            background: 'none',
-            border: 'none',
-            color: '#ffffff',
-            cursor: 'pointer',
-            fontSize: '18px',
-            padding: '4px',
-            marginLeft: '8px',
-            opacity: 0.8,
-            transition: 'opacity 0.2s',
-            flexShrink: 0,
-          }}
-          onMouseEnter={e => {
-            e.currentTarget.style.opacity = '1';
-          }}
-          onMouseLeave={e => {
-            e.currentTarget.style.opacity = '0.8';
-          }}
-          aria-label="Close notification"
-        >
-          ✕
-        </button>
-      </div>
-
-      {/* CSS animations - injected as inline style element */}
-      <style>
-        {`
-          @keyframes slideInUp {
-            from {
-              opacity: 0;
-              transform: translateY(20px);
-            }
-            to {
-              opacity: 1;
-              transform: translateY(0);
-            }
-          }
-        `}
-      </style>
-    </div>
+        </Alert>
+      ) : undefined}
+    </Snackbar>
   );
 }

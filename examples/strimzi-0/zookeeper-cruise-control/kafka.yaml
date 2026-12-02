@@ -1,0 +1,47 @@
+# Strimzi 0.45 and earlier (API kafka.strimzi.io/v1beta2): later versions
+# have no ZooKeeper.
+# ZooKeeper cluster strimzi-demo-zk-cc with Cruise Control: three brokers
+# (IDs 0 to 2) and one ZooKeeper node. Setting `spec.kafka.replicas` to 4 adds
+# broker 3, the one the add-brokers and remove-brokers rebalances name.
+#
+# Like the KRaft samples, it uses authentication and simple authorization.
+---
+apiVersion: kafka.strimzi.io/v1beta2
+kind: Kafka
+metadata:
+  name: strimzi-demo-zk-cc
+spec:
+  kafka:
+    replicas: 3
+    listeners:
+      - name: plain
+        port: 9092
+        type: internal
+        tls: false
+        authentication:
+          type: scram-sha-512
+      - name: tls
+        port: 9093
+        type: internal
+        tls: true
+        authentication:
+          type: tls
+    authorization:
+      type: simple
+    config:
+      offsets.topic.replication.factor: 3
+      transaction.state.log.replication.factor: 3
+      transaction.state.log.min.isr: 2
+      default.replication.factor: 3
+      min.insync.replicas: 2
+    storage:
+      type: ephemeral
+  zookeeper:
+    replicas: 1
+    storage:
+      type: ephemeral
+  entityOperator:
+    topicOperator: {}
+    userOperator: {}
+  # Runs Cruise Control with its default goals.
+  cruiseControl: {}

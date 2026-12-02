@@ -8,8 +8,11 @@ All notable changes to this project will be documented in this file.
 - Kafka rebalances with Cruise Control: a list and a page with the state,
   the proposal and the progress of a running rebalance. Create one in `full`,
   `add-brokers` or `remove-brokers` mode; approve, refresh or stop it
-- A sample Kafka cluster with Cruise Control, a topic and rebalances to try
-  them, and a `cruise-control` option for the demo script
+- `examples/` replaces `test-files/`: Kafka clusters for Strimzi 1.0 and
+  later and for 0.x, with and without Cruise Control, and with ZooKeeper for
+  0.45 and earlier. `examples/strimzi.sh` installs the operator at a chosen
+  version and deploys a use case. Pull request checks validate every file
+  against the CRDs of Strimzi 1.3.0, 0.51.0 and 0.45.1
 - Restart the pods of a node pool, or a single pod. The plugin sets the
   annotation the operator reads, and the operator restarts them one at a time
 - Pause and resume reconciliation of a Kafka cluster. A paused cluster shows
@@ -17,8 +20,11 @@ All notable changes to this project will be documented in this file.
 - A warning when a scale or a restart waits for a paused cluster
 
 ### Fixed
+- The sample user with ACL rules never became ready: the sample clusters had
+  no authorization. They now use SCRAM and TLS authentication and simple
+  authorization
 - The demo script failed on Strimzi 1.0 and later, which serve only
-  `kafka.strimzi.io/v1`. It now converts the samples
+  `kafka.strimzi.io/v1`
 - The topology now shows the ZooKeeper pods of a cluster that also has node
   pools
 - The status chip of a pod in the topology is no longer cut off at the bottom
@@ -28,8 +34,8 @@ All notable changes to this project will be documented in this file.
   restart them, manage rebalances, and read ConfigMaps for their progress
 - The local testing guide pointed the Headlamp server at `dist`, which it
   cannot load. It now uses the unpacked release archive
-- The KRaft sample cluster no longer pins a Kafka version, so it works on
-  current Strimzi releases
+- The KRaft sample cluster pinned a Kafka version that current Strimzi
+  releases no longer support
 - With several clusters in view, the map could link a topic, user, node
   pool or connector to a Kafka or Connect cluster of the same name on
   another cluster
@@ -41,7 +47,9 @@ All notable changes to this project will be documented in this file.
 - The topology has a real Storybook story
 - Shorter README, with a new section on what the plugin changes in your
   resources. Commands and code layout moved to `CONTRIBUTING.md`
-- The demo walkthrough and its script use the KRaft sample cluster
+- The demo walkthrough uses `examples/strimzi.sh`
+- Notifications use MUI's Snackbar and Alert, like the rest of Headlamp, in
+  place of a custom component
 - The Storybook guide is rewritten for this plugin and moved to
   `docs/STORYBOOK.md`
 

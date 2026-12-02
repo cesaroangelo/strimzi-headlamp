@@ -1,9 +1,7 @@
-# Security Policy
+# Security policy
 
-## Reporting a Vulnerability
+Report a vulnerability privately, through
+[GitHub's private vulnerability reporting](https://github.com/cesaroangelo/strimzi-headlamp/security/advisories/new).
+Do not open a public issue.
 
-Please report security vulnerabilities privately using [GitHub Security Advisories / Private Vulnerability Reporting](https://github.com/cesaroangelo/strimzi-headlamp/security/advisories) for this repository.
-
-**Do not open public issues for security vulnerabilities.**
-
-We ask that you responsibly disclose any vulnerabilities and give us appropriate time to investigate and develop a fix.
+Please keep the details private until a fix is released.
