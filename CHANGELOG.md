@@ -23,6 +23,9 @@ All notable changes to this project will be documented in this file.
   cannot load. It now uses the unpacked release archive
 - The KRaft sample cluster no longer pins a Kafka version, so it works on
   current Strimzi releases
+- With several clusters in view, the map could link a topic, user, node
+  pool or connector to a Kafka or Connect cluster of the same name on
+  another cluster
 
 ### Changed
 - The topology code is split into a layout, its drawing and the data it

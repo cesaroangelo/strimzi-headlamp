@@ -1,6 +1,7 @@
 import {
   clusterNamesInNamespace,
   clusterNamespaces,
+  findOwner,
   kubernetesClusters,
   pickKafkaTarget,
   type KafkaClusterRef,
@@ -99,5 +100,48 @@ describe('pickKafkaTarget', () => {
   it('returns empty values when there is no Kafka cluster', () => {
     expect(pickKafkaTarget([])).toEqual({ k8sCluster: '', namespace: '', cluster: '' });
     expect(pickKafkaTarget(null)).toEqual({ k8sCluster: '', namespace: '', cluster: '' });
+  });
+});
+
+describe('findOwner', () => {
+  const kafka = (cluster: string, namespace: string, name: string) => ({
+    cluster,
+    metadata: { name, namespace },
+  });
+  const topic = (cluster: string, namespace: string, owner?: string) => ({
+    cluster,
+    metadata: {
+      name: 'orders',
+      namespace,
+      labels: owner ? { 'strimzi.io/cluster': owner } : undefined,
+    },
+  });
+  const kafkas = [
+    kafka('east', 'prod', 'main'),
+    kafka('west', 'prod', 'main'),
+    kafka('west', 'dev', 'main'),
+  ];
+
+  it('finds the Kafka cluster on the same Kubernetes cluster, not one of the same name elsewhere', () => {
+    expect(findOwner(topic('west', 'prod', 'main'), kafkas)).toBe(kafkas[1]);
+    expect(findOwner(topic('east', 'prod', 'main'), kafkas)).toBe(kafkas[0]);
+  });
+
+  it('looks only in the namespace of the resource', () => {
+    expect(findOwner(topic('west', 'dev', 'main'), kafkas)).toBe(kafkas[2]);
+    expect(findOwner(topic('east', 'dev', 'main'), kafkas)).toBeUndefined();
+  });
+
+  it('finds nothing without the label, or while the owners load', () => {
+    expect(findOwner(topic('west', 'prod'), kafkas)).toBeUndefined();
+    expect(findOwner(topic('west', 'prod', 'main'), null)).toBeUndefined();
+  });
+
+  it('matches resources that carry no cluster, as with a single cluster', () => {
+    const single = [{ metadata: { name: 'main', namespace: 'prod' } }];
+    const child = {
+      metadata: { name: 'orders', namespace: 'prod', labels: { 'strimzi.io/cluster': 'main' } },
+    };
+    expect(findOwner(child, single)).toBe(single[0]);
   });
 });
