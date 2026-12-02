@@ -13,13 +13,11 @@ import { KafkaConnector } from './resources/kafkaConnector';
 import { KafkaNodePool } from './resources/kafkaNodePool';
 import { KafkaTopic } from './resources/kafkaTopic';
 import { KafkaUser } from './resources/kafkaUser';
+import { findOwner } from './utils/clusters';
 
 const STRIMZI_BLUE = 'rgb(0, 132, 255)';
-const CLUSTER_LABEL = 'strimzi.io/cluster';
 
-type KubeLike = {
-  metadata: { uid: string; name: string; namespace?: string; labels?: Record<string, string> };
-};
+type KubeLike = { metadata: { uid: string } };
 
 const makeEdge = (from: KubeLike, to: KubeLike) => ({
   id: `${from.metadata.uid}-${to.metadata.uid}`,
@@ -45,23 +43,6 @@ function makeDetailsComponent(
       <Detail namespace={meta.namespace} name={meta.name} cluster={node.kubeObject?.cluster} />
     );
   };
-}
-
-/**
- * Find the Kafka cluster that a Strimzi child resource belongs to. Strimzi
- * stamps the `strimzi.io/cluster` label on KafkaTopic / KafkaUser / KafkaConnector
- * to mark which cluster they target. We match on (label, namespace) because
- * cluster names are only unique within a namespace.
- */
-function findClusterByLabel<T extends KubeLike>(
-  child: KubeLike,
-  clusters: T[] | null
-): T | undefined {
-  const clusterName = child.metadata.labels?.[CLUSTER_LABEL];
-  if (!clusterName || !clusters) return undefined;
-  return clusters.find(
-    c => c.metadata.name === clusterName && c.metadata.namespace === child.metadata.namespace
-  );
 }
 
 const kafkaIcon = (
@@ -120,7 +101,7 @@ const kafkaNodePoolSource = {
       }));
       const edges = pools
         .map(p => {
-          const cluster = findClusterByLabel(p, kafkas);
+          const cluster = findOwner(p, kafkas);
           return cluster ? makeEdge(p, cluster) : null;
         })
         .filter((e): e is NonNullable<typeof e> => e !== null);
@@ -148,7 +129,7 @@ const kafkaTopicSource = {
 
       const edges = topics
         .map(t => {
-          const cluster = findClusterByLabel(t, kafkas);
+          const cluster = findOwner(t, kafkas);
           return cluster ? makeEdge(t, cluster) : null;
         })
         .filter((e): e is NonNullable<typeof e> => e !== null);
@@ -177,7 +158,7 @@ const kafkaUserSource = {
 
       const edges = users
         .map(u => {
-          const cluster = findClusterByLabel(u, kafkas);
+          const cluster = findOwner(u, kafkas);
           return cluster ? makeEdge(u, cluster) : null;
         })
         .filter((e): e is NonNullable<typeof e> => e !== null);
@@ -226,7 +207,7 @@ const kafkaConnectorSource = {
 
       const edges = connectors
         .map(c => {
-          const connect = findClusterByLabel(c, connects);
+          const connect = findOwner(c, connects);
           return connect ? makeEdge(c, connect) : null;
         })
         .filter((e): e is NonNullable<typeof e> => e !== null);
