@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { FakeResource } from '../testing/fakes';
 import { KafkaNodePoolList } from './KafkaNodePoolList';
 
-const state = vi.hoisted(() => ({ pools: [] as unknown[] }));
+const state = vi.hoisted(() => ({ pools: [] as unknown[], kafkaPaused: false }));
 
 vi.mock('@kinvolk/headlamp-plugin/lib/components/common', async () => {
   const fakes = await vi.importActual<typeof import('../testing/fakes')>('../testing/fakes');
@@ -16,6 +16,10 @@ vi.mock('@kinvolk/headlamp-plugin/lib/components/common', async () => {
 });
 
 vi.mock('../resources/kafkaNodePool', () => ({ KafkaNodePool: {} }));
+
+vi.mock('../resources/kafka', () => ({
+  Kafka: { useGet: () => [{ reconciliationPaused: state.kafkaPaused }, null] },
+}));
 
 vi.mock('../hooks/useStrimziInstalled', () => ({
   useStrimziInstalled: () => ({ ready: true, installed: true }),
@@ -42,6 +46,7 @@ beforeEach(() => {
   east = pool('east');
   west = pool('west');
   state.pools = [east, west];
+  state.kafkaPaused = false;
 });
 
 const openScale = (cluster: string) =>
@@ -95,6 +100,16 @@ describe('KafkaNodePoolList', () => {
     fireEvent.change(replicasField(), { target: { value: '2' } });
 
     expect(screen.getByText(/Scaling down removes/)).toBeTruthy();
+  });
+
+  it.each([
+    [false, 0],
+    [true, 1],
+  ])('with reconciliation paused: %s, shows %i warning that the scale waits', (paused, count) => {
+    state.kafkaPaused = paused;
+    render(<KafkaNodePoolList />);
+    openScale('west');
+    expect(screen.queryAllByText(/is paused/)).toHaveLength(count);
   });
 
   it('keeps the dialog open and shows the reason when the operator refuses', async () => {

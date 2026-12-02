@@ -18,6 +18,11 @@ describe('readyChipProps', () => {
     expect(readyChipProps('False')).toEqual({ label: 'Not Ready', color: 'warning' });
   });
 
+  it('renders Paused/warning while reconciliation is paused, whatever the condition says', () => {
+    expect(readyChipProps(undefined, true)).toEqual({ label: 'Paused', color: 'warning' });
+    expect(readyChipProps('True', true)).toEqual({ label: 'Paused', color: 'warning' });
+  });
+
   it('falls back to Not Ready for any unexpected non-True non-Unknown status', () => {
     expect(readyChipProps('Reconciling')).toEqual({ label: 'Not Ready', color: 'warning' });
   });

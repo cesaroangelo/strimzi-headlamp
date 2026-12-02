@@ -43,11 +43,13 @@ kubectl describe kafka strimzi-demo-kraft -n strimzi-headlamp-test
 Open Headlamp and pick **Strimzi** in the sidebar.
 
 1. **Kafka Clusters.** `strimzi-demo-kraft` shows mode KRaft, one replica and
-   status Ready. Open it for its node pools and listener addresses.
+   status Ready. Open it for its node pools and listener addresses. **Pause
+   reconciliation** turns the status to Paused; resume it before going on.
 2. **Topology.** Back on the list, click **View**. The graph shows the node
    pool and its pod, and follows the cluster live.
 3. **Kafka Node Pools.** Open `brokers` for its roles, storage and pod. **Scale**
-   changes the number of nodes.
+   changes the number of nodes. **Restart pods** restarts them one at a time;
+   with one node, Kafka is down until the pod is back.
 4. **Kafka Topics.** Open `headlamp-demo-basic` for its configuration. On the
    list, **Edit** it and raise the partitions; only that field is sent.
    **+ Create Topic** adds a new one.

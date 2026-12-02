@@ -54,11 +54,22 @@ rules:
       - list
       - watch
 
-  # Pods for the topology and the node pool page, events for the detail pages.
+  # Pods for the topology and the node pool page. Patch is for restarts: the
+  # plugin adds the annotation the operator reads.
   - apiGroups:
       - ""
     resources:
       - pods
+    verbs:
+      - get
+      - list
+      - watch
+      - patch
+
+  # Events for the detail pages.
+  - apiGroups:
+      - ""
+    resources:
       - events
     verbs:
       - get

@@ -4,10 +4,18 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Added
+- Restart the pods of a node pool, or a single pod. The plugin sets the
+  annotation the operator reads, and the operator restarts them one at a time
+- Pause and resume reconciliation of a Kafka cluster. A paused cluster shows
+  the status Paused
+- A warning when a scale or a restart waits for a paused cluster
+
 ### Fixed
 - `deploy/headlamp-minimal.yaml` did not grant access to node pools, Connect
   clusters, connectors, pod sets, pods and events, so half of the plugin
-  showed permission errors with it
+  showed permission errors with it. It now also lets Headlamp patch pods, to
+  restart them
 - The local testing guide pointed the Headlamp server at `dist`, which it
   cannot load. It now uses the unpacked release archive
 - The KRaft sample cluster no longer pins a Kafka version, so it works on

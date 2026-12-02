@@ -10,6 +10,8 @@ import { useParams } from 'react-router-dom';
 import { CLUSTER_LABEL, Kafka, KafkaNodePool } from '../../resources';
 import { getErrorMessage } from '../../utils/errors';
 import { ReadyChip } from '../ReadyChip';
+import { Toast, ToastMessage } from '../Toast';
+import { PauseButton } from './Reconciliation';
 
 /** Node pools of one Kafka cluster, read from its own cluster and namespace. */
 function useKafkaNodePools(kafka: Kafka) {
@@ -69,36 +71,44 @@ function ListenersSection({ kafka }: { kafka: Kafka }) {
 export function KafkaDetail(props: { namespace?: string; name?: string; cluster?: string }) {
   const params = useParams<{ namespace: string; name: string }>();
   const { namespace = params.namespace, name = params.name } = props;
+  const [toast, setToast] = React.useState<ToastMessage | null>(null);
 
   return (
-    <DetailsGrid
-      resourceType={Kafka}
-      name={name}
-      namespace={namespace}
-      cluster={props.cluster}
-      withEvents
-      extraInfo={item =>
-        item
-          ? [
-              { name: 'Mode', value: item.clusterMode },
-              { name: 'Kafka Version', value: item.kafkaVersion },
-              { name: 'Replicas', value: <KafkaReplicas kafka={item} /> },
-              { name: 'Status', value: <ReadyChip status={item.readyStatus} /> },
-            ]
-          : []
-      }
-      extraSections={item =>
-        item
-          ? [
-              { id: 'node-pools', section: <NodePoolsSection kafka={item} /> },
-              { id: 'listeners', section: <ListenersSection kafka={item} /> },
-              {
-                id: 'conditions',
-                section: <ConditionsSection resource={item?.jsonData} />,
-              },
-            ]
-          : []
-      }
-    />
+    <>
+      <DetailsGrid
+        resourceType={Kafka}
+        name={name}
+        namespace={namespace}
+        cluster={props.cluster}
+        withEvents
+        actions={item => (item ? [<PauseButton key="pause" kafka={item} onDone={setToast} />] : [])}
+        extraInfo={item =>
+          item
+            ? [
+                { name: 'Mode', value: item.clusterMode },
+                { name: 'Kafka Version', value: item.kafkaVersion },
+                { name: 'Replicas', value: <KafkaReplicas kafka={item} /> },
+                {
+                  name: 'Status',
+                  value: <ReadyChip status={item.readyStatus} paused={item.reconciliationPaused} />,
+                },
+              ]
+            : []
+        }
+        extraSections={item =>
+          item
+            ? [
+                { id: 'node-pools', section: <NodePoolsSection kafka={item} /> },
+                { id: 'listeners', section: <ListenersSection kafka={item} /> },
+                {
+                  id: 'conditions',
+                  section: <ConditionsSection resource={item?.jsonData} />,
+                },
+              ]
+            : []
+        }
+      />
+      <Toast toast={toast} onClose={() => setToast(null)} />
+    </>
   );
 }
