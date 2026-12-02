@@ -22,6 +22,8 @@ from the [Headlamp](https://headlamp.dev/) UI.
   resume reconciliation
 - **Node pools** — roles, storage, node IDs and pods; scale, and restart the
   whole pool or a single pod
+- **Rebalances** — create a Cruise Control rebalance, read its proposal,
+  approve, refresh or stop it, and follow its progress
 - **Topics** — create, edit and delete: partitions, replicas, retention,
   compression and min in-sync replicas
 - **Users** — create, edit and delete: SCRAM-SHA-512 or TLS authentication,
@@ -80,6 +82,9 @@ The package is also on npm as
   restarts pods one at a time.
 - Pausing a Kafka cluster sets `strimzi.io/pause-reconciliation: "true"` on
   it; resuming removes the annotation.
+- Approving, refreshing or stopping a rebalance sets `strimzi.io/rebalance`,
+  which the operator removes once done. Deleting a rebalance does not stop
+  one in progress.
 - A user's password or certificate is read from its Secret only after you
   confirm a warning. Connector config values that look like credentials stay
   masked until you ask for them.

@@ -48,6 +48,8 @@ export interface KafkaSpec {
     topicOperator?: Record<string, unknown>;
     userOperator?: Record<string, unknown>;
   };
+  /** Present when the operator runs Cruise Control for the cluster. */
+  cruiseControl?: Record<string, unknown>;
 }
 
 /**
@@ -97,6 +99,11 @@ export class Kafka extends KubeObject<KafkaInterface> {
   /** True while the operator ignores the cluster: no changes, restarts or certificate renewals. */
   get reconciliationPaused(): boolean {
     return isReconciliationPaused(this.jsonData);
+  }
+
+  /** Cruise Control runs for the cluster, so it can be rebalanced. */
+  get hasCruiseControl(): boolean {
+    return Boolean(this.spec?.cruiseControl);
   }
 
   get clusterMode(): 'KRaft' | 'ZooKeeper' {

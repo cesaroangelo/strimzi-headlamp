@@ -52,15 +52,16 @@ To remove everything: `kubectl delete -f deploy/headlamp.yaml`.
 
 The ClusterRole in `headlamp-minimal.yaml` grants:
 
-| Resources                                                                  | Access                  |
-| -------------------------------------------------------------------------- | ----------------------- |
-| `kafkas`, `kafkanodepools`, `kafkatopics`, `kafkausers`, `kafkaconnectors` | read and write          |
-| `kafkaconnects`, `strimzipodsets`                                          | read                    |
-| `pods`                                                                     | read and patch          |
-| `events`                                                                   | read                    |
-| `secrets`                                                                  | read, for user password |
+| Resources                                                                                     | Access                  |
+| --------------------------------------------------------------------------------------------- | ----------------------- |
+| `kafkas`, `kafkanodepools`, `kafkatopics`, `kafkausers`, `kafkaconnectors`, `kafkarebalances` | read and write          |
+| `kafkaconnects`, `strimzipodsets`                                                             | read                    |
+| `pods`                                                                                        | read and patch          |
+| `events`, `configmaps`                                                                        | read                    |
+| `secrets`                                                                                     | read, for user password |
 
-Reading Secrets is the sensitive part. Remove that rule if nobody should see
+ConfigMaps are read only for the progress of a running rebalance. Reading
+Secrets is the sensitive part. Remove that rule if nobody should see
 user credentials in Headlamp: the plugin then hides the button. Patching pods
 is only for restarts. To make the plugin read-only, keep only `get`, `list`
 and `watch` everywhere.

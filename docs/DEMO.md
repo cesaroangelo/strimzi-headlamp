@@ -27,8 +27,9 @@ bash docs/demo-apply-test-stack.sh
 ```
 
 The script creates the namespace, a KRaft Kafka cluster with one node, a
-topic and two users, and waits for the cluster to be ready. To apply the
-files one by one, or to add more, see
+topic and two users, and waits for the cluster to be ready. It works with
+any Strimzi version: on 1.0 and later it converts the samples to
+`kafka.strimzi.io/v1`. To apply the files one by one, or to add more, see
 [`test-files/`](../test-files/README.md).
 
 If the cluster does not become ready:
@@ -62,7 +63,29 @@ Open Headlamp and pick **Strimzi** in the sidebar.
 The sample stack has no Kafka Connect, so the Connect and Connectors lists
 stay empty.
 
-## 3. Clean up
+## 3. Rebalance with Cruise Control
+
+Optional, and heavier: four Kafka pods and Cruise Control.
+
+```bash
+bash docs/demo-apply-test-stack.sh cruise-control
+```
+
+The script creates the cluster `strimzi-demo-cc` and a topic with 12
+partitions. Then, in **Kafka Rebalances**:
+
+1. **+ Create Rebalance** on `strimzi-demo-cc`, mode `full`. The state goes
+   from Pending proposal to Proposal ready; Cruise Control first needs a few
+   minutes of metrics, so a Not ready rebalance just needs a **Refresh**.
+2. Open it to read the proposal: replica and leader movements, data to move,
+   balancedness before and after.
+3. **Approve** it. While it is Rebalancing, the page shows its progress, and
+   **Stop** ends it.
+
+To try `add-brokers`, scale the `brokers` pool to 4 first, then create the
+rebalance with broker 13. See [`test-files/`](../test-files/README.md#cruise-control).
+
+## 4. Clean up
 
 ```bash
 kubectl delete namespace strimzi-headlamp-test

@@ -27,6 +27,7 @@ rules:
       - kafkatopics
       - kafkausers
       - kafkaconnectors
+      - kafkarebalances
     verbs:
       - get
       - list
@@ -66,11 +67,13 @@ rules:
       - watch
       - patch
 
-  # Events for the detail pages.
+  # Events for the detail pages, and the ConfigMap with the progress of a
+  # running rebalance.
   - apiGroups:
       - ""
     resources:
       - events
+      - configmaps
     verbs:
       - get
       - list
