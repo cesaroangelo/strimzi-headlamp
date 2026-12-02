@@ -1,0 +1,66 @@
+# KRaft Kafka cluster with Cruise Control, to try rebalances.
+# Cluster name: strimzi-demo-cc.
+#
+# One controller and three brokers. The brokers get node IDs from 10 up
+# (`strimzi.io/next-node-ids`), so a broker added by scaling the pool to 4
+# is 13: the ID the add-brokers and remove-brokers samples use.
+#
+# No Kafka version is set, so the operator uses its default. The two Kafka
+# annotations are only needed by Strimzi 0.45 and earlier.
+---
+apiVersion: kafka.strimzi.io/v1beta2
+kind: Kafka
+metadata:
+  name: strimzi-demo-cc
+  namespace: strimzi-headlamp-test
+  annotations:
+    strimzi.io/node-pools: enabled
+    strimzi.io/kraft: enabled
+spec:
+  kafka:
+    listeners:
+      - name: plain
+        port: 9092
+        type: internal
+        tls: false
+    config:
+      offsets.topic.replication.factor: 3
+      transaction.state.log.replication.factor: 3
+      transaction.state.log.min.isr: 2
+      default.replication.factor: 3
+      min.insync.replicas: 2
+  entityOperator:
+    topicOperator: {}
+    userOperator: {}
+  # Runs Cruise Control with its default goals.
+  cruiseControl: {}
+---
+apiVersion: kafka.strimzi.io/v1beta2
+kind: KafkaNodePool
+metadata:
+  name: controllers
+  namespace: strimzi-headlamp-test
+  labels:
+    strimzi.io/cluster: strimzi-demo-cc
+spec:
+  replicas: 1
+  roles:
+    - controller
+  storage:
+    type: ephemeral
+---
+apiVersion: kafka.strimzi.io/v1beta2
+kind: KafkaNodePool
+metadata:
+  name: brokers
+  namespace: strimzi-headlamp-test
+  labels:
+    strimzi.io/cluster: strimzi-demo-cc
+  annotations:
+    strimzi.io/next-node-ids: "[10-19]"
+spec:
+  replicas: 3
+  roles:
+    - broker
+  storage:
+    type: ephemeral

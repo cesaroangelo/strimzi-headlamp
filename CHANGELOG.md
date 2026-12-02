@@ -5,6 +5,11 @@ All notable changes to this project will be documented in this file.
 ## [Unreleased]
 
 ### Added
+- Kafka rebalances with Cruise Control: a list and a page with the state,
+  the proposal and the progress of a running rebalance. Create one in `full`,
+  `add-brokers` or `remove-brokers` mode; approve, refresh or stop it
+- A sample Kafka cluster with Cruise Control, a topic and rebalances to try
+  them, and a `cruise-control` option for the demo script
 - Restart the pods of a node pool, or a single pod. The plugin sets the
   annotation the operator reads, and the operator restarts them one at a time
 - Pause and resume reconciliation of a Kafka cluster. A paused cluster shows
@@ -12,13 +17,15 @@ All notable changes to this project will be documented in this file.
 - A warning when a scale or a restart waits for a paused cluster
 
 ### Fixed
+- The demo script failed on Strimzi 1.0 and later, which serve only
+  `kafka.strimzi.io/v1`. It now converts the samples
 - The topology now shows the ZooKeeper pods of a cluster that also has node
   pools
 - The status chip of a pod in the topology is no longer cut off at the bottom
 - `deploy/headlamp-minimal.yaml` did not grant access to node pools, Connect
   clusters, connectors, pod sets, pods and events, so half of the plugin
   showed permission errors with it. It now also lets Headlamp patch pods, to
-  restart them
+  restart them, manage rebalances, and read ConfigMaps for their progress
 - The local testing guide pointed the Headlamp server at `dist`, which it
   cannot load. It now uses the unpacked release archive
 - The KRaft sample cluster no longer pins a Kafka version, so it works on

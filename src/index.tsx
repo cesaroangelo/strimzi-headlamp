@@ -11,6 +11,8 @@ import { KafkaDetail } from './components/kafkas/Detail';
 import { KafkaList } from './components/KafkaList';
 import { KafkaNodePoolDetail } from './components/nodepools/Detail';
 import { KafkaNodePoolList } from './components/KafkaNodePoolList';
+import { KafkaRebalanceDetail } from './components/rebalances/Detail';
+import { KafkaRebalanceList } from './components/KafkaRebalanceList';
 import { KafkaTopicDetail } from './components/topics/Detail';
 import { KafkaTopicList } from './components/KafkaTopicList';
 import { KafkaUserDetail } from './components/users/Detail';
@@ -56,6 +58,14 @@ registerRoute({
   name: 'Kafka Node Pools',
   exact: true,
   component: safe(KafkaNodePoolList),
+});
+
+registerRoute({
+  path: '/strimzi/rebalances',
+  sidebar: 'rebalances',
+  name: 'Kafka Rebalances',
+  exact: true,
+  component: safe(KafkaRebalanceList),
 });
 
 registerRoute({
@@ -105,6 +115,14 @@ registerRoute({
   name: 'Kafka Node Pool',
   exact: true,
   component: safe(KafkaNodePoolDetail),
+});
+
+registerRoute({
+  path: '/strimzi/rebalances/:namespace/:name',
+  sidebar: 'rebalances',
+  name: 'Kafka Rebalance',
+  exact: true,
+  component: safe(KafkaRebalanceDetail),
 });
 
 registerRoute({
@@ -164,6 +182,13 @@ registerSidebarEntry({
 
 registerSidebarEntry({
   parent: 'strimzi',
+  name: 'rebalances',
+  label: 'Kafka Rebalances',
+  url: '/strimzi/rebalances',
+});
+
+registerSidebarEntry({
+  parent: 'strimzi',
   name: 'topics',
   label: 'Kafka Topics',
   url: '/strimzi/topics',
@@ -218,6 +243,11 @@ registerKindIcon('KafkaUser', {
 
 registerKindIcon('KafkaConnect', {
   icon: <Icon icon="mdi:transit-connection-variant" width="70%" height="70%" />,
+  color: STRIMZI_BLUE,
+});
+
+registerKindIcon('KafkaRebalance', {
+  icon: <Icon icon="mdi:scale-balance" width="70%" height="70%" />,
   color: STRIMZI_BLUE,
 });
 

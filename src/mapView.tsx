@@ -3,6 +3,7 @@ import React, { useMemo } from 'react';
 import { GraphNode } from '@kinvolk/headlamp-plugin/lib/components/resourceMap/graph/graphModel';
 import { KafkaDetail } from './components/kafkas/Detail';
 import { KafkaNodePoolDetail } from './components/nodepools/Detail';
+import { KafkaRebalanceDetail } from './components/rebalances/Detail';
 import { KafkaConnectDetail } from './components/connects/Detail';
 import { KafkaConnectorDetail } from './components/connectors/Detail';
 import { KafkaTopicDetail } from './components/topics/Detail';
@@ -11,6 +12,7 @@ import { Kafka } from './resources/kafka';
 import { KafkaConnect } from './resources/kafkaConnect';
 import { KafkaConnector } from './resources/kafkaConnector';
 import { KafkaNodePool } from './resources/kafkaNodePool';
+import { KafkaRebalance } from './resources/kafkaRebalance';
 import { KafkaTopic } from './resources/kafkaTopic';
 import { KafkaUser } from './resources/kafkaUser';
 
@@ -158,6 +160,38 @@ const kafkaTopicSource = {
   },
 };
 
+const rebalanceIcon = (
+  <Icon icon="mdi:scale-balance" width="100%" height="100%" color={STRIMZI_BLUE} />
+);
+const kafkaRebalanceSource = {
+  id: 'strimzi-kafka-rebalances',
+  label: 'Kafka rebalances',
+  icon: rebalanceIcon,
+  useData() {
+    const [rebalances] = KafkaRebalance.useList();
+    const [kafkas] = Kafka.useList();
+    return useMemo(() => {
+      if (!rebalances) return null;
+      const RebalanceNodeDetails = makeDetailsComponent(KafkaRebalanceDetail);
+      const nodes = rebalances.map(r => ({
+        id: r.metadata.uid,
+        kubeObject: r,
+        weight: 1000,
+        detailsComponent: RebalanceNodeDetails,
+      }));
+
+      const edges = rebalances
+        .map(r => {
+          const cluster = findClusterByLabel(r, kafkas);
+          return cluster ? makeEdge(r, cluster) : null;
+        })
+        .filter((e): e is NonNullable<typeof e> => e !== null);
+
+      return { nodes, edges };
+    }, [rebalances, kafkas]);
+  },
+};
+
 const kafkaUserSource = {
   id: 'strimzi-kafka-users',
   label: 'Kafka users',
@@ -247,5 +281,6 @@ export const strimziSource = {
     kafkaUserSource,
     kafkaConnectSource,
     kafkaConnectorSource,
+    kafkaRebalanceSource,
   ],
 };

@@ -23,3 +23,9 @@ export {
   type KafkaConnectorState,
   type KafkaConnectorStatus,
 } from './kafkaConnector';
+export {
+  KafkaRebalance,
+  type KafkaRebalanceInterface,
+  type KafkaRebalanceSpec,
+  type KafkaRebalanceStatus,
+} from './kafkaRebalance';

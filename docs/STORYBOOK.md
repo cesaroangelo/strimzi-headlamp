@@ -17,8 +17,8 @@ light and dark themes.
 A story lives next to its component, as `<Component>.stories.tsx`. The mock
 resources are in `src/storybookMocks/`.
 
-- **Dialogs and small components** are the real ones: the topic and user
-  forms, the credentials view, the toast.
+- **Dialogs and small components** are the real ones: the topic, user and
+  rebalance forms, the credentials view, the toast.
 - **The topology** is the real graph, drawn from mock resources for a cluster
   with node pools, a single node and a ZooKeeper cluster.
 - **Lists and detail pages** are simplified copies. The real pages read live
