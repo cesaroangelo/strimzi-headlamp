@@ -12,6 +12,7 @@ import type { KafkaNodePool } from '../../resources/kafkaNodePool';
 import { getErrorMessage } from '../../utils/errors';
 import { scalePatch } from '../../utils/nodePools';
 import { validateInteger } from '../../utils/validation';
+import { PausedWarning } from '../kafkas/Reconciliation';
 import type { ToastMessage } from '../Toast';
 
 export interface ScaleDialogProps {
@@ -93,6 +94,13 @@ export function ScaleDialog({ pool, onClose, onDone }: ScaleDialogProps) {
               Scaling down removes the nodes with the highest IDs. The operator refuses it while one
               of them is a broker that still holds partitions.
             </Alert>
+          )}
+          {pool && (
+            <PausedWarning
+              kafkaName={pool.kafkaClusterName}
+              namespace={pool.metadata.namespace}
+              cluster={pool.cluster}
+            />
           )}
         </DialogContent>
         <DialogActions>

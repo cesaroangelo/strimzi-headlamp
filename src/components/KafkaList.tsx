@@ -42,8 +42,10 @@ export function KafkaList() {
     {
       id: 'status',
       label: 'Status',
-      getValue: (item: Kafka) => readyChipProps(item.readyStatus).label,
-      render: (item: Kafka) => <ReadyChip status={item.readyStatus} />,
+      getValue: (item: Kafka) => readyChipProps(item.readyStatus, item.reconciliationPaused).label,
+      render: (item: Kafka) => (
+        <ReadyChip status={item.readyStatus} paused={item.reconciliationPaused} />
+      ),
     },
     {
       id: 'topology',

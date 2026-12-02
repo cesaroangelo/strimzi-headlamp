@@ -18,8 +18,10 @@ from the [Headlamp](https://headlamp.dev/) UI.
 ## Features
 
 - **Kafka clusters** — status, version, node count, listener addresses, KRaft
-  or ZooKeeper mode, and a live topology of node pools and pods
-- **Node pools** — roles, storage, node IDs and pods, with a scale action
+  or ZooKeeper mode, and a live topology of node pools and pods; pause and
+  resume reconciliation
+- **Node pools** — roles, storage, node IDs and pods; scale, and restart the
+  whole pool or a single pod
 - **Topics** — create, edit and delete: partitions, replicas, retention,
   compression and min in-sync replicas
 - **Users** — create, edit and delete: SCRAM-SHA-512 or TLS authentication,
@@ -72,8 +74,12 @@ The package is also on npm as
 - An edit, a scale or a connector action sends a JSON merge-patch with only
   the changed fields. The rest of the resource is untouched, so resources
   managed by GitOps are safe.
-- A restart sets the `strimzi.io/restart` or `strimzi.io/restart-task`
-  annotation. The operator restarts at its next reconciliation and removes it.
+- A restart sets an annotation, which the operator removes once done:
+  `strimzi.io/restart` or `strimzi.io/restart-task` on a connector,
+  `strimzi.io/manual-rolling-update` on each pod to restart. The operator
+  restarts pods one at a time.
+- Pausing a Kafka cluster sets `strimzi.io/pause-reconciliation: "true"` on
+  it; resuming removes the annotation.
 - A user's password or certificate is read from its Secret only after you
   confirm a warning. Connector config values that look like credentials stay
   masked until you ask for them.

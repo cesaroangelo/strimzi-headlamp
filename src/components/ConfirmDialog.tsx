@@ -12,6 +12,8 @@ export interface ConfirmDialogProps {
   open: boolean;
   title: string;
   children: React.ReactNode;
+  /** Shown under the question, for content that cannot sit in a paragraph, such as an Alert. */
+  notice?: React.ReactNode;
   confirmLabel: string;
   confirmColor?: 'primary' | 'error' | 'warning';
   onConfirm: () => void;
@@ -23,6 +25,7 @@ export function ConfirmDialog({
   open,
   title,
   children,
+  notice,
   confirmLabel,
   confirmColor = 'primary',
   onConfirm,
@@ -38,6 +41,7 @@ export function ConfirmDialog({
       <DialogTitle id="confirm-dialog-title">{title}</DialogTitle>
       <DialogContent>
         <DialogContentText id="confirm-dialog-description">{children}</DialogContentText>
+        {notice}
       </DialogContent>
       <DialogActions>
         <Button onClick={onCancel}>Cancel</Button>

@@ -6,6 +6,8 @@ import { readyChipProps } from '../utils/readyChip';
 export interface ReadyChipProps {
   /** Status of the `Ready` condition: `'True'`, `'False'`, `'Unknown'`, or absent. */
   status: string | undefined | null;
+  /** True while reconciliation of the resource is paused. */
+  paused?: boolean;
 }
 
 /**
@@ -18,9 +20,9 @@ export interface ReadyChipProps {
  * only and showed it as "Not Ready". Sharing one component keeps the mapping
  * and the styling in one place.
  */
-export function ReadyChip({ status }: ReadyChipProps) {
+export function ReadyChip({ status, paused }: ReadyChipProps) {
   const theme = useTheme();
-  const { label, color } = readyChipProps(status);
+  const { label, color } = readyChipProps(status, paused);
   return (
     <Chip
       label={label}

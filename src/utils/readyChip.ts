@@ -12,11 +12,18 @@
 export type ReadyChipColor = 'success' | 'warning' | 'default';
 
 export interface ReadyChipProps {
-  label: 'Ready' | 'Not Ready' | 'Unknown';
+  label: 'Ready' | 'Not Ready' | 'Unknown' | 'Paused';
   color: ReadyChipColor;
 }
 
-export function readyChipProps(status: string | undefined | null): ReadyChipProps {
+/**
+ * `paused` wins over the condition: while reconciliation is paused the
+ * operator drops the `Ready` condition, which would otherwise read as Unknown.
+ */
+export function readyChipProps(status: string | undefined | null, paused = false): ReadyChipProps {
+  if (paused) {
+    return { label: 'Paused', color: 'warning' };
+  }
   if (status === 'True') {
     return { label: 'Ready', color: 'success' };
   }

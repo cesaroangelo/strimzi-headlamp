@@ -1,4 +1,5 @@
 import { KubeObject, KubeObjectInterface } from '@kinvolk/headlamp-plugin/lib/k8s/cluster';
+import { isReconciliationPaused } from '../utils/clusterActions';
 import {
   formatKafkaNodes,
   getClusterMode,
@@ -91,6 +92,11 @@ export class Kafka extends KubeObject<KafkaInterface> {
 
   get readyStatus(): string | undefined {
     return readyConditionStatus(this.jsonData);
+  }
+
+  /** True while the operator ignores the cluster: no changes, restarts or certificate renewals. */
+  get reconciliationPaused(): boolean {
+    return isReconciliationPaused(this.jsonData);
   }
 
   get clusterMode(): 'KRaft' | 'ZooKeeper' {

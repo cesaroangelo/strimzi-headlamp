@@ -56,12 +56,14 @@ The ClusterRole in `headlamp-minimal.yaml` grants:
 | -------------------------------------------------------------------------- | ----------------------- |
 | `kafkas`, `kafkanodepools`, `kafkatopics`, `kafkausers`, `kafkaconnectors` | read and write          |
 | `kafkaconnects`, `strimzipodsets`                                          | read                    |
-| `pods`, `events`                                                           | read                    |
+| `pods`                                                                     | read and patch          |
+| `events`                                                                   | read                    |
 | `secrets`                                                                  | read, for user password |
 
 Reading Secrets is the sensitive part. Remove that rule if nobody should see
-user credentials in Headlamp: the plugin then hides the button. To make the
-plugin read-only, keep only `get`, `list` and `watch` in the first rule.
+user credentials in Headlamp: the plugin then hides the button. Patching pods
+is only for restarts. To make the plugin read-only, keep only `get`, `list`
+and `watch` everywhere.
 
 Headlamp's own pages, such as workloads or nodes, show a permission error
 with this role. That is expected.

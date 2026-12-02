@@ -1,6 +1,5 @@
 import React from 'react';
 import { Button } from '@mui/material';
-import { K8s } from '@kinvolk/headlamp-plugin/lib';
 import {
   AuthVisible,
   ConditionsSection,
@@ -14,12 +13,8 @@ import { useParams } from 'react-router-dom';
 import { KafkaNodePool } from '../../resources/kafkaNodePool';
 import { getErrorMessage } from '../../utils/errors';
 import { Toast, ToastMessage } from '../Toast';
+import { RestartPodButton, RestartPoolAction, usePoolPods, type Pod } from './RestartPods';
 import { ScaleDialog } from './ScaleDialog';
-
-/** Label the operator puts on the pods of a node pool. */
-const POOL_LABEL = 'strimzi.io/pool-name';
-
-type Pod = InstanceType<typeof K8s.ResourceClasses.Pod>;
 
 function ResourcesSection({ pool }: { pool: KafkaNodePool }) {
   const resources = pool.spec?.resources;
@@ -40,13 +35,14 @@ function ResourcesSection({ pool }: { pool: KafkaNodePool }) {
   );
 }
 
-/** Pods of the pool, read from the pool's own cluster and namespace. */
-function PodsSection({ pool }: { pool: KafkaNodePool }) {
-  const [pods, error] = K8s.ResourceClasses.Pod.useList({
-    cluster: pool.cluster,
-    namespace: pool.metadata.namespace,
-    labelSelector: `${POOL_LABEL}=${pool.metadata.name}`,
-  });
+function PodsSection({
+  pool,
+  onDone,
+}: {
+  pool: KafkaNodePool;
+  onDone: (toast: ToastMessage) => void;
+}) {
+  const [pods, error] = usePoolPods(pool);
   return (
     <SectionBox title="Pods">
       <SimpleTable
@@ -58,6 +54,12 @@ function PodsSection({ pool }: { pool: KafkaNodePool }) {
           { label: 'Phase', getter: (pod: Pod) => pod.status?.phase ?? '-' },
           { label: 'Node', getter: (pod: Pod) => pod.spec?.nodeName ?? '-' },
           { label: 'IP', getter: (pod: Pod) => pod.status?.podIP ?? '-' },
+          {
+            label: 'Actions',
+            getter: (pod: Pod) => (
+              <RestartPodButton pod={pod} kafkaName={pool.kafkaClusterName} onDone={onDone} />
+            ),
+          },
         ]}
         data={pods}
         errorMessage={error ? `Could not load pods: ${getErrorMessage(error)}` : null}
@@ -67,7 +69,7 @@ function PodsSection({ pool }: { pool: KafkaNodePool }) {
   );
 }
 
-/** Detail page of a KafkaNodePool, with a scale action. */
+/** Detail page of a KafkaNodePool, with scale and restart actions. */
 export function KafkaNodePoolDetail(props: {
   namespace?: string;
   name?: string;
@@ -95,6 +97,7 @@ export function KafkaNodePoolDetail(props: {
                     Scale
                   </Button>
                 </AuthVisible>,
+                <RestartPoolAction key="restart" pool={item} onDone={setToast} />,
               ]
             : []
         }
@@ -113,7 +116,7 @@ export function KafkaNodePoolDetail(props: {
           item
             ? [
                 { id: 'resources', section: <ResourcesSection pool={item} /> },
-                { id: 'pods', section: <PodsSection pool={item} /> },
+                { id: 'pods', section: <PodsSection pool={item} onDone={setToast} /> },
                 {
                   id: 'conditions',
                   section: <ConditionsSection resource={item?.jsonData} />,
