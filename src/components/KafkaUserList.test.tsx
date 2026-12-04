@@ -8,7 +8,8 @@ import { KafkaUserList } from './KafkaUserList';
 const state = vi.hoisted(() => ({
   users: [] as unknown[],
   kafkas: [] as unknown[],
-  useGet: null as unknown as Mock<(...args: unknown[]) => unknown>,
+  /** ApiProxy.clusterRequest: the only way the credentials dialog reads a Secret. */
+  request: null as unknown as Mock<(...args: unknown[]) => Promise<unknown>>,
   /** What each AuthVisible was asked to check. */
   checks: [] as Array<{ item: unknown; authVerb: string }>,
 }));
@@ -26,10 +27,10 @@ vi.mock('@kinvolk/headlamp-plugin/lib/components/common', async () => {
 });
 
 vi.mock('@kinvolk/headlamp-plugin/lib', () => ({
+  ApiProxy: { clusterRequest: (...args: unknown[]) => state.request(...args) },
   K8s: {
     ResourceClasses: {
       Secret: class {
-        static useGet = (...args: unknown[]) => state.useGet(...args);
         constructor(
           public jsonData: unknown,
           public cluster?: string
@@ -61,11 +62,13 @@ function user(name: string, cluster: string, authenticationType: string, secretN
   });
 }
 
-const password = (text: string) => ({ jsonData: { data: { password: btoa(text) } } });
+const password = (text: string) => ({ data: { password: btoa(text) } });
+const SECRET_PATH = '/api/v1/namespaces/prod/secrets/kafka-user-alice';
 
 beforeEach(() => {
   vi.clearAllMocks();
-  state.useGet = vi.fn().mockReturnValue([null, null]);
+  // Pending until a test says otherwise: the dialog shows a spinner.
+  state.request = vi.fn(() => new Promise<unknown>(() => undefined));
   state.checks = [];
   state.kafkas = [new FakeResource({ metadata: { name: 'main', namespace: 'prod' } }, 'east')];
 });
@@ -117,47 +120,70 @@ describe('KafkaUserList', () => {
     fireEvent.click(screen.getByRole('button', { name: 'View Secret' }));
 
     expect(screen.getByRole('dialog', { name: 'Credentials of alice' })).toBeTruthy();
-    expect(state.useGet).not.toHaveBeenCalled();
+    expect(state.request).not.toHaveBeenCalled();
   });
 
   it('reads the Secret the operator names, on the cluster of the row', async () => {
     state.users = [user('alice', 'west', 'scram-sha-512', 'kafka-user-alice')];
-    state.useGet.mockReturnValue([password('s3cret'), null]);
+    state.request.mockResolvedValue(password('s3cret'));
     render(<KafkaUserList />);
 
     fireEvent.click(screen.getByRole('button', { name: 'View Secret' }));
     fireEvent.click(screen.getByRole('button', { name: 'Show credentials' }));
 
-    expect(state.useGet).toHaveBeenCalledWith('kafka-user-alice', 'prod', { cluster: 'west' });
-    expect((screen.getByLabelText('Password') as HTMLTextAreaElement).value).toBe('s3cret');
+    expect(state.request).toHaveBeenCalledWith(SECRET_PATH, { cluster: 'west' });
+    expect(((await screen.findByLabelText('Password')) as HTMLTextAreaElement).value).toBe(
+      's3cret'
+    );
   });
 
-  it('shows a readable error when the Secret cannot be read', () => {
+  it('shows a readable error when the Secret cannot be read', async () => {
     state.users = [user('alice', 'west', 'scram-sha-512')];
-    state.useGet.mockReturnValue([null, { status: 403, message: 'secrets is forbidden' }]);
+    state.request.mockRejectedValue({ status: 403, message: 'secrets is forbidden' });
     render(<KafkaUserList />);
 
     fireEvent.click(screen.getByRole('button', { name: 'View Secret' }));
     fireEvent.click(screen.getByRole('button', { name: 'Show credentials' }));
 
-    expect(screen.getByText('Could not read the Secret: secrets is forbidden')).toBeTruthy();
+    expect(await screen.findByText('Could not read the Secret: secrets is forbidden')).toBeTruthy();
   });
 
   it('asks for confirmation again each time the dialog opens', async () => {
     state.users = [user('alice', 'west', 'scram-sha-512')];
-    state.useGet.mockReturnValue([password('s3cret'), null]);
+    state.request.mockResolvedValue(password('s3cret'));
     render(<KafkaUserList />);
 
     fireEvent.click(screen.getByRole('button', { name: 'View Secret' }));
     fireEvent.click(screen.getByRole('button', { name: 'Show credentials' }));
+    await screen.findByLabelText('Password');
     fireEvent.click(screen.getByRole('button', { name: 'Close' }));
     // The dialog fades out; until it is gone the page behind it is hidden.
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
-    state.useGet.mockClear();
+    state.request.mockClear();
     fireEvent.click(screen.getByRole('button', { name: 'View Secret' }));
 
     expect(screen.getByRole('button', { name: 'Show credentials' })).toBeTruthy();
-    expect(state.useGet).not.toHaveBeenCalled();
+    expect(state.request).not.toHaveBeenCalled();
+  });
+
+  it('keeps no copy of the Secret once the dialog closes', async () => {
+    state.users = [user('alice', 'west', 'scram-sha-512', 'kafka-user-alice')];
+    state.request.mockResolvedValue(password('s3cret'));
+    render(<KafkaUserList />);
+    const show = async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'View Secret' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Show credentials' }));
+      return ((await screen.findByLabelText('Password')) as HTMLTextAreaElement).value;
+    };
+
+    expect(await show()).toBe('s3cret');
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+
+    // Read again, not served from a cache: a rotated password shows at once.
+    state.request.mockResolvedValue(password('rotated'));
+    expect(await show()).toBe('rotated');
+    expect(state.request).toHaveBeenCalledTimes(2);
   });
 
   it('offers no Secret for users that have none', () => {

@@ -72,6 +72,12 @@ All notable changes to this project will be documented in this file.
 - Dialogs no longer show, for one frame, the state of their previous
   opening
 - The topology's style changes no longer apply to Headlamp's own map
+- Kafka Clusters: the Replicas column showed `-` to a user who may list node
+  pools only in some namespaces. Each row now reads the node pools of its
+  own namespace
+- View Secret: the Secret stayed in Headlamp's cache, and was watched, after
+  the dialog closed. It is now read once and kept only while the dialog is
+  open
 
 ### Changed
 - The topology code is split into a layout, its drawing and the data it

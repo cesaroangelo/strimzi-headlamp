@@ -14,12 +14,19 @@ import { ReadyChip } from './ReadyChip';
 import { readyChipProps } from '../utils/readyChip';
 
 /**
- * Replicas of one cluster, summed over its node pools. It reads the node pools
- * itself, so it updates when they arrive: the table keeps the cell values it
- * computed on its first render, before the node pools had loaded.
+ * Replicas of one cluster, summed over its node pools.
+ *
+ * The pools are read in the Kafka cluster's own namespace, like the list:
+ * a user who may read only some namespaces cannot list them everywhere. The
+ * cells of one namespace share the request. The cell reads the pools itself,
+ * so it updates when they arrive: the table keeps the cell values it computed
+ * on its first render, before the pools had loaded.
  */
 function KafkaReplicasCell({ kafka }: { kafka: Kafka }) {
-  const nodePoolsOf = useNodePoolIndex();
+  const nodePoolsOf = useNodePoolIndex({
+    cluster: kafka.cluster,
+    namespace: kafka.metadata.namespace,
+  });
   return <>{kafka.replicasDisplay(nodePoolsOf(kafka))}</>;
 }
 
@@ -27,6 +34,7 @@ export function KafkaList() {
   const { ready, installed } = useStrimziInstalled();
 
   // All hooks must be called before any early return (Rules of Hooks).
+  // For sorting and search only: the cells read the pools of their namespace.
   const nodePoolsOf = useNodePoolIndex();
   const [selectedKafka, setSelectedKafka] = React.useState<Kafka | null>(null);
 

@@ -11,7 +11,7 @@ import {
   DialogTitle,
   TextField,
 } from '@mui/material';
-import { K8s } from '@kinvolk/headlamp-plugin/lib';
+import { ApiProxy } from '@kinvolk/headlamp-plugin/lib';
 import { useResetOnChange } from '../hooks/useResetOnChange';
 import { getErrorMessage } from '../utils/errors';
 import { decodeUserCredentials, type UserCredentials } from '../utils/userCredentials';
@@ -78,22 +78,49 @@ export function CredentialsView({ credentials, error }: CredentialsViewProps) {
   );
 }
 
+type SecretRead = { data: Record<string, string> | undefined } | { error: unknown };
+
+/**
+ * Reads the Secret once, with a plain request. Headlamp's hooks would keep it
+ * in their cache, and watch it, after the dialog closes; here it lives only
+ * in this component's state.
+ */
+function useSecretData(target: CredentialsTarget): SecretRead | null {
+  const { cluster, namespace, secretName } = target;
+  const [read, setRead] = React.useState<SecretRead | null>(null);
+  React.useEffect(() => {
+    let cancelled = false;
+    const path =
+      `/api/v1/namespaces/${encodeURIComponent(namespace)}` +
+      `/secrets/${encodeURIComponent(secretName)}`;
+    ApiProxy.clusterRequest(path, { cluster })
+      .then((secret: { data?: Record<string, string> } | null) => {
+        if (!cancelled) setRead({ data: secret?.data });
+      })
+      .catch((error: unknown) => {
+        if (!cancelled) setRead({ error });
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [cluster, namespace, secretName]);
+  return read;
+}
+
 /**
  * Reads the Secret and shows it. Mounted only after the user confirms, so
  * the Secret is not requested before that.
  */
 function SecretCredentials({ target }: { target: CredentialsTarget }) {
-  const [secret, error] = K8s.ResourceClasses.Secret.useGet(target.secretName, target.namespace, {
-    cluster: target.cluster,
-  });
+  const read = useSecretData(target);
 
-  if (error) {
-    return <CredentialsView error={`Could not read the Secret: ${getErrorMessage(error)}`} />;
+  if (!read) return <CredentialsView />;
+  if ('error' in read) {
+    return <CredentialsView error={`Could not read the Secret: ${getErrorMessage(read.error)}`} />;
   }
-  if (!secret) return <CredentialsView />;
   let credentials: UserCredentials;
   try {
-    credentials = decodeUserCredentials(secret.jsonData.data, target.authenticationType);
+    credentials = decodeUserCredentials(read.data, target.authenticationType);
   } catch (err: unknown) {
     return <CredentialsView error={getErrorMessage(err)} />;
   }
