@@ -50,6 +50,10 @@ All notable changes to this project will be documented in this file.
 - Icons work without internet access: the plugin bundles them, where
   Headlamp would fetch them from the Iconify API. Their licences are in
   `THIRD-PARTY-LICENSES.md`, which `npm run icons` keeps up to date
+- Examples: the topics, users and rebalances of different use cases had the
+  same names, so deploying two use cases in one namespace moved them to the
+  last cluster. Each use case now names them after itself, such as
+  `kraft-basic` or `zk-cc-full`
 
 ### Changed
 - The topology code is split into a layout, its drawing and the data it
@@ -63,6 +67,7 @@ All notable changes to this project will be documented in this file.
   place of a custom component
 - The Storybook guide is rewritten for this plugin and moved to
   `docs/STORYBOOK.md`
+- `deploy/` runs Headlamp 0.46.0, the latest release
 
 ## [0.6.0] - 2026-12-01
 

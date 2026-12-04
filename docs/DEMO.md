@@ -41,12 +41,12 @@ Open Headlamp and pick **Strimzi** in the sidebar.
 3. **Kafka Node Pools.** Open `dual-role` for its roles, storage and pod.
    **Scale** changes the number of nodes. **Restart pods** restarts them one
    at a time; with one node, Kafka is down until the pod is back.
-4. **Kafka Topics.** Open `headlamp-demo-basic` for its configuration. On the
+4. **Kafka Topics.** Open `kraft-basic` for its configuration. On the
    list, **Edit** it and raise the partitions; only that field is sent.
    **+ Create Topic** adds a new one.
-5. **Kafka Users.** `headlamp-demo-acls` has two ACL rules: **Edit** changes
-   rules and quotas. **View Secret** on `headlamp-demo-scram` shows its
-   password, and on `headlamp-demo-tls` its certificate, after a warning.
+5. **Kafka Users.** `kraft-acls` has two ACL rules: **Edit** changes rules
+   and quotas. **View Secret** on `kraft-scram` shows its password, and on
+   `kraft-tls` its certificate, after a warning.
 6. **Map.** Headlamp's map shows the Strimzi resources linked to their
    cluster.
 

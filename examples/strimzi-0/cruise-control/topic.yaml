@@ -3,7 +3,7 @@
 apiVersion: kafka.strimzi.io/v1beta2
 kind: KafkaTopic
 metadata:
-  name: headlamp-demo-rebalance
+  name: cc-rebalance
   labels:
     strimzi.io/cluster: strimzi-demo-cc
 spec:

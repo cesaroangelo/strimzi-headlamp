@@ -3,7 +3,7 @@
 apiVersion: kafka.strimzi.io/v1beta2
 kind: KafkaTopic
 metadata:
-  name: headlamp-demo-basic
+  name: zk-basic
   labels:
     strimzi.io/cluster: strimzi-demo-zk
 spec:
@@ -16,7 +16,7 @@ spec:
 apiVersion: kafka.strimzi.io/v1beta2
 kind: KafkaTopic
 metadata:
-  name: headlamp-demo-many-partitions
+  name: zk-many-partitions
   labels:
     strimzi.io/cluster: strimzi-demo-zk
 spec:

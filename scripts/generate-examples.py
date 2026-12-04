@@ -52,6 +52,15 @@ def kraft_annotations(gen):
     strimzi.io/kraft: enabled
 """
 
+def prefix(cluster):
+    """Prefix of a use case's topics, users and rebalances: strimzi-demo-zk-cc -> zk-cc.
+
+    All use cases can share one namespace, so their resources need names of
+    their own: a topic applied twice under one name moves to the last cluster.
+    """
+    return cluster.removeprefix("strimzi-demo-")
+
+
 def api(gen):
     return "kafka.strimzi.io/v1" if gen == 1 else "kafka.strimzi.io/v1beta2"
 
@@ -99,7 +108,7 @@ def users(gen, cluster):
 apiVersion: {a}
 kind: KafkaUser
 metadata:
-  name: headlamp-demo-scram
+  name: {prefix(cluster)}-scram
   labels:
     strimzi.io/cluster: {cluster}
 spec:
@@ -109,7 +118,7 @@ spec:
 apiVersion: {a}
 kind: KafkaUser
 metadata:
-  name: headlamp-demo-tls
+  name: {prefix(cluster)}-tls
   labels:
     strimzi.io/cluster: {cluster}
 spec:
@@ -119,7 +128,7 @@ spec:
 apiVersion: {a}
 kind: KafkaUser
 metadata:
-  name: headlamp-demo-acls
+  name: {prefix(cluster)}-acls
   labels:
     strimzi.io/cluster: {cluster}
 spec:
@@ -130,7 +139,7 @@ spec:
     acls:
       - resource:
           type: topic
-          name: headlamp-demo-basic
+          name: {prefix(cluster)}-basic
           patternType: literal
         operations:
           - Read
@@ -138,7 +147,7 @@ spec:
           - Describe
       - resource:
           type: group
-          name: headlamp-demo-
+          name: {prefix(cluster)}-
           patternType: prefix
         operations:
           - Read
@@ -146,14 +155,14 @@ spec:
 
 def topics_small(gen, cluster):
     return (f"# Topics of {cluster}.\n"
-            + topic(gen, cluster, "headlamp-demo-basic", 3, 1,
+            + topic(gen, cluster, f"{prefix(cluster)}-basic", 3, 1,
                     {"retention.ms": 7200000, "compression.type": "producer"})
-            + topic(gen, cluster, "headlamp-demo-many-partitions", 12, 1,
+            + topic(gen, cluster, f"{prefix(cluster)}-many-partitions", 12, 1,
                     {"min.insync.replicas": 1}))
 
 def topic_cc(gen, cluster):
     return (f"# A topic with replicas on every broker, so a rebalance has partitions to move.\n"
-            + topic(gen, cluster, "headlamp-demo-rebalance", 12, 3))
+            + topic(gen, cluster, f"{prefix(cluster)}-rebalance", 12, 3))
 
 def rebalance(gen, cluster, name, comment, mode=None, brokers=None):
     spec = "spec: {}\n" if not mode else f"spec:\n  mode: {mode}\n  brokers: [{brokers}]\n"
@@ -168,13 +177,13 @@ metadata:
 
 def rebalances(gen, cluster, new_broker, scale_how):
     return {
-        "full.yaml": rebalance(gen, cluster, "headlamp-demo-full",
+        "full.yaml": rebalance(gen, cluster, f"{prefix(cluster)}-full",
             "# Balances the partitions across all brokers, with the default goals of\n"
             "# Cruise Control. Approve the proposal in the plugin once it is ready."),
-        "add-brokers.yaml": rebalance(gen, cluster, "headlamp-demo-add-brokers",
+        "add-brokers.yaml": rebalance(gen, cluster, f"{prefix(cluster)}-add-brokers",
             f"# Moves partitions to broker {new_broker}, once {scale_how} has added it.",
             "add-brokers", new_broker),
-        "remove-brokers.yaml": rebalance(gen, cluster, "headlamp-demo-remove-brokers",
+        "remove-brokers.yaml": rebalance(gen, cluster, f"{prefix(cluster)}-remove-brokers",
             f"# Moves partitions off broker {new_broker}, before it is removed again: the\n"
             "# operator refuses to remove a broker that still holds partitions.",
             "remove-brokers", new_broker),

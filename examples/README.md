@@ -29,7 +29,8 @@ examples/strimzi.sh deploy kraft     # or cruise-control, zookeeper, zookeeper-c
 `deploy` reads the version of the running operator, picks the folder that
 matches it, and waits for the cluster to be ready. Everything runs in one
 namespace: the operator's when one is installed, else `strimzi-demo` (set
-`NAMESPACE` to choose another).
+`NAMESPACE` to choose another). Use cases can run side by side there: each
+names its topics, users and rebalances after itself, such as `kraft-basic`.
 
 To try another Strimzi version, remove this one first, because its CRDs
 belong to the whole cluster:
