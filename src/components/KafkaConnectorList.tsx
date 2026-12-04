@@ -18,6 +18,7 @@ import { ReadyChip } from './ReadyChip';
 import { Toast, ToastMessage } from './Toast';
 import { RestartButton } from './connectors/RestartButton';
 import { RuntimeStateChip } from './connectors/TasksSection';
+import { actionsCellValue, RowActions } from './RowActions';
 
 const STATE_CHIP_COLORS: Record<KafkaConnectorState, 'success' | 'warning' | 'default'> = {
   running: 'success',
@@ -132,17 +133,15 @@ export function KafkaConnectorList() {
     {
       id: 'actions',
       label: 'Actions',
-      // The rendered buttons depend on the desired state and on a pending
-      // restart, so the cell value has to change with them for the table to
-      // pick the new state up.
-      getValue: (item: KafkaConnector) =>
-        `${item.desiredState}${item.restartRequested ? ' restart requested' : ''}`,
+      gridTemplate: 'min-content',
+      getValue: actionsCellValue,
+      disableFiltering: true,
       render: (item: KafkaConnector) => {
         const desired = item.desiredState;
         const targetState: KafkaConnectorState = desired === 'running' ? 'paused' : 'running';
         const label = desired === 'running' ? 'Pause' : desired === 'paused' ? 'Resume' : 'Start';
         return (
-          <>
+          <RowActions>
             <AuthVisible item={item} authVerb="patch">
               <Button
                 size="small"
@@ -155,7 +154,7 @@ export function KafkaConnectorList() {
               </Button>
             </AuthVisible>
             <RestartButton connector={item} onDone={setToast} />
-          </>
+          </RowActions>
         );
       },
     },

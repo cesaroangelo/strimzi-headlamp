@@ -23,6 +23,10 @@ import { KafkaConnectorDetail } from './components/connectors/Detail';
 import { KafkaConnectorList } from './components/KafkaConnectorList';
 import { StrimziErrorBoundary } from './components/StrimziErrorBoundary';
 import { strimziSource } from './mapView';
+import { registerIcons } from './icons';
+
+// Bundled icons: Headlamp would otherwise fetch them from the Iconify API.
+registerIcons();
 
 /**
  * Wraps a component in StrimziErrorBoundary so that any uncaught render

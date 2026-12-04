@@ -8,12 +8,16 @@ import { KafkaRebalanceList } from './KafkaRebalanceList';
 const state = vi.hoisted(() => ({
   rebalances: [] as unknown[],
   kafkas: [] as unknown[],
+  columns: [] as unknown[],
 }));
 
 vi.mock('@kinvolk/headlamp-plugin/lib/components/common', async () => {
   const fakes = await vi.importActual<typeof import('../testing/fakes')>('../testing/fakes');
   return {
-    ResourceListView: fakes.fakeListView(() => state.rebalances as FakeResource[]),
+    ResourceListView: (props: Parameters<ReturnType<typeof fakes.fakeListView>>[0]) => {
+      state.columns = props.columns;
+      return fakes.fakeListView(() => state.rebalances as FakeResource[])(props);
+    },
     AuthVisible: fakes.AlwaysVisible,
   };
 });
@@ -215,5 +219,19 @@ describe('KafkaRebalanceList create', () => {
     expect(within(dialog('Create rebalance')).getByText(/runs Cruise Control/)).toBeTruthy();
     const create = within(dialog('Create rebalance')).getByRole('button', { name: 'Create' });
     expect((create as HTMLButtonElement).disabled).toBe(true);
+  });
+
+  it('gives the actions cell a value that changes with the rebalance, so its buttons are redrawn', () => {
+    render(<KafkaRebalanceList />);
+    const actions = state.columns.find(
+      column => typeof column !== 'string' && (column as { id: string }).id === 'actions'
+    ) as { getValue: (item: unknown) => string };
+    const version = (resourceVersion: string) =>
+      new FakeResource(
+        { kind: 'KafkaRebalance', metadata: { name: 'r', namespace: 'prod', resourceVersion } },
+        'east'
+      );
+
+    expect(actions.getValue(version('41'))).not.toBe(actions.getValue(version('42')));
   });
 });

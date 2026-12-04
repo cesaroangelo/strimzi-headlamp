@@ -12,6 +12,7 @@ export interface FakeJson {
     namespace?: string;
     labels?: Record<string, string>;
     annotations?: Record<string, string>;
+    resourceVersion?: string;
   };
   spec?: Record<string, unknown>;
   status?: Record<string, unknown>;

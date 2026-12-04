@@ -18,6 +18,7 @@ import { Toast, ToastMessage } from './Toast';
 import { RebalanceActions } from './rebalances/RebalanceActions';
 import { RebalanceFormModal } from './rebalances/RebalanceFormModal';
 import { StateChip } from './rebalances/StateChip';
+import { actionsCellValue, RowActions } from './RowActions';
 
 /**
  * List of KafkaRebalance resources: create one, approve or refresh its
@@ -93,9 +94,11 @@ export function KafkaRebalanceList() {
     {
       id: 'actions',
       label: 'Actions',
-      getValue: () => '',
+      gridTemplate: 'min-content',
+      getValue: actionsCellValue,
+      disableFiltering: true,
       render: (item: KafkaRebalance) => (
-        <>
+        <RowActions>
           <RebalanceActions rebalance={item} onDone={setToast} />
           <AuthVisible item={item} authVerb="delete">
             <Button
@@ -107,7 +110,7 @@ export function KafkaRebalanceList() {
               Delete
             </Button>
           </AuthVisible>
-        </>
+        </RowActions>
       ),
     },
     'age',

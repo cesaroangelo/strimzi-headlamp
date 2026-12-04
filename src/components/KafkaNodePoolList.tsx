@@ -11,6 +11,7 @@ import { useStrimziInstalled } from '../hooks/useStrimziInstalled';
 import { StrimziNotInstalledMessage } from './StrimziNotInstalledMessage';
 import { Toast, ToastMessage } from './Toast';
 import { ScaleDialog } from './nodepools/ScaleDialog';
+import { actionsCellValue, RowActions } from './RowActions';
 
 /**
  * List of KafkaNodePool resources: the groups of Kafka nodes that share
@@ -55,13 +56,22 @@ export function KafkaNodePoolList() {
     {
       id: 'actions',
       label: 'Actions',
-      getValue: () => '',
+      gridTemplate: 'min-content',
+      getValue: actionsCellValue,
+      disableFiltering: true,
       render: (item: KafkaNodePool) => (
-        <AuthVisible item={item} authVerb="patch">
-          <Button size="small" variant="contained" color="primary" onClick={() => setScaling(item)}>
-            Scale
-          </Button>
-        </AuthVisible>
+        <RowActions>
+          <AuthVisible item={item} authVerb="patch">
+            <Button
+              size="small"
+              variant="contained"
+              color="primary"
+              onClick={() => setScaling(item)}
+            >
+              Scale
+            </Button>
+          </AuthVisible>
+        </RowActions>
       ),
     },
     'age',

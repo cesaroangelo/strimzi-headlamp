@@ -26,6 +26,7 @@ import { readyChipProps } from '../utils/readyChip';
 import { Toast, ToastMessage } from './Toast';
 import { KafkaUserFormModal } from './KafkaUserFormModal';
 import { UserCredentialsDialog, type CredentialsTarget } from './UserCredentialsDialog';
+import { actionsCellValue, RowActions } from './RowActions';
 
 /**
  * List of KafkaUser resources, with create, edit, delete and a view of the
@@ -144,9 +145,11 @@ export function KafkaUserList() {
     {
       id: 'actions',
       label: 'Actions',
-      getValue: () => '',
+      gridTemplate: 'min-content',
+      getValue: actionsCellValue,
+      disableFiltering: true,
       render: (item: KafkaUser) => (
-        <>
+        <RowActions>
           {item.hasCredentialsSecret && (
             <AuthVisible
               item={K8s.ResourceClasses.Secret}
@@ -193,7 +196,7 @@ export function KafkaUserList() {
               Delete
             </Button>
           </AuthVisible>
-        </>
+        </RowActions>
       ),
     },
     'age',

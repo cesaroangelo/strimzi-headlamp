@@ -25,6 +25,7 @@ npm run format     # prettier
 npm run package    # build a .tar.gz
 npm run storybook  # components with mock data
 npm run licenses   # regenerate THIRD-PARTY-LICENSES.md
+npm run icons      # bundle the icons src uses, after adding one
 ```
 
 ## Code layout

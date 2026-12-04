@@ -13,6 +13,16 @@ import { StrimziNotInstalledMessage } from './StrimziNotInstalledMessage';
 import { ReadyChip } from './ReadyChip';
 import { readyChipProps } from '../utils/readyChip';
 
+/**
+ * Replicas of one cluster, summed over its node pools. It reads the node pools
+ * itself, so it updates when they arrive: the table keeps the cell values it
+ * computed on its first render, before the node pools had loaded.
+ */
+function KafkaReplicasCell({ kafka }: { kafka: Kafka }) {
+  const nodePoolsOf = useNodePoolIndex();
+  return <>{kafka.replicasDisplay(nodePoolsOf(kafka))}</>;
+}
+
 export function KafkaList() {
   const { ready, installed } = useStrimziInstalled();
 
@@ -38,6 +48,7 @@ export function KafkaList() {
       id: 'replicas',
       label: 'Replicas',
       getValue: (item: Kafka) => item.replicasDisplay(nodePoolsOf(item)),
+      render: (item: Kafka) => <KafkaReplicasCell kafka={item} />,
     },
     {
       id: 'status',

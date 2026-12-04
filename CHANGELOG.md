@@ -39,6 +39,17 @@ All notable changes to this project will be documented in this file.
 - With several clusters in view, the map could link a topic, user, node
   pool or connector to a Kafka or Connect cluster of the same name on
   another cluster
+- Kafka Clusters: the Replicas column showed `-` until you left the page
+  and came back, because the table kept the value it computed before the
+  node pools had loaded
+- Lists: the buttons of a row followed the object as it was first shown. A
+  rebalance already running still offered Approve, and Edit opened a form
+  with old values
+- Lists: the Actions column is as wide as its buttons. In Kafka Users,
+  View Secret no longer wraps and Delete is no longer cut off
+- Icons work without internet access: the plugin bundles them, where
+  Headlamp would fetch them from the Iconify API. Their licences are in
+  `THIRD-PARTY-LICENSES.md`, which `npm run icons` keeps up to date
 
 ### Changed
 - The topology code is split into a layout, its drawing and the data it
