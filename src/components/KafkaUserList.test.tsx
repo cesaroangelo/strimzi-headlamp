@@ -1,6 +1,6 @@
 import React from 'react';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi, type Mock } from 'vitest';
 import { FakeResource } from '../testing/fakes';
 import { createResource } from '../utils/strimziApi';
 import { KafkaUserList } from './KafkaUserList';
@@ -8,14 +8,19 @@ import { KafkaUserList } from './KafkaUserList';
 const state = vi.hoisted(() => ({
   users: [] as unknown[],
   kafkas: [] as unknown[],
-  useGet: null as unknown as ReturnType<typeof import('vitest').vi.fn>,
+  useGet: null as unknown as Mock<(...args: unknown[]) => unknown>,
+  /** What each AuthVisible was asked to check. */
+  checks: [] as Array<{ item: unknown; authVerb: string }>,
 }));
 
 vi.mock('@kinvolk/headlamp-plugin/lib/components/common', async () => {
   const fakes = await vi.importActual<typeof import('../testing/fakes')>('../testing/fakes');
   return {
     ResourceListView: fakes.fakeListView(() => state.users as FakeResource[]),
-    AuthVisible: fakes.AlwaysVisible,
+    AuthVisible: (props: { item: unknown; authVerb: string; children?: React.ReactNode }) => {
+      state.checks.push({ item: props.item, authVerb: props.authVerb });
+      return fakes.AlwaysVisible(props);
+    },
     SectionBox: ({ title }: { title: string }) => <div>{title}</div>,
   };
 });
@@ -23,7 +28,13 @@ vi.mock('@kinvolk/headlamp-plugin/lib/components/common', async () => {
 vi.mock('@kinvolk/headlamp-plugin/lib', () => ({
   K8s: {
     ResourceClasses: {
-      Secret: { useGet: (...args: unknown[]) => state.useGet(...args) },
+      Secret: class {
+        static useGet = (...args: unknown[]) => state.useGet(...args);
+        constructor(
+          public jsonData: unknown,
+          public cluster?: string
+        ) {}
+      },
     },
   },
 }));
@@ -55,6 +66,7 @@ const password = (text: string) => ({ jsonData: { data: { password: btoa(text) }
 beforeEach(() => {
   vi.clearAllMocks();
   state.useGet = vi.fn().mockReturnValue([null, null]);
+  state.checks = [];
   state.kafkas = [new FakeResource({ metadata: { name: 'main', namespace: 'prod' } }, 'east')];
 });
 
@@ -77,6 +89,25 @@ describe('KafkaUserList', () => {
 
     await waitFor(() => expect(west.delete).toHaveBeenCalledTimes(1));
     expect(east.delete).not.toHaveBeenCalled();
+  });
+
+  it('checks the permission to read the Secret on the cluster of the row', () => {
+    state.users = [user('alice', 'west', 'scram-sha-512', 'kafka-user-alice')];
+    render(<KafkaUserList />);
+
+    const secretChecks = state.checks.filter(
+      check => (check.item as { jsonData?: { kind?: string } }).jsonData?.kind === 'Secret'
+    );
+    expect(secretChecks.length).toBeGreaterThan(0);
+    for (const check of secretChecks) {
+      expect(check).toMatchObject({
+        authVerb: 'get',
+        item: {
+          cluster: 'west',
+          jsonData: { metadata: { name: 'kafka-user-alice', namespace: 'prod' } },
+        },
+      });
+    }
   });
 
   it('does not read the Secret until the user confirms', () => {
@@ -150,6 +181,26 @@ describe('KafkaUserList', () => {
     expect(resourceClass.apiName).toBe('kafkausers');
     expect(resource.metadata.name).toBe('bob');
     expect(cluster).toBe('east');
+  });
+
+  it('warns that ACL rules need authorization on the Kafka cluster', () => {
+    state.users = [];
+    state.kafkas = [
+      new FakeResource(
+        {
+          metadata: { name: 'main', namespace: 'prod' },
+          spec: { kafka: {}, entityOperator: { topicOperator: {}, userOperator: {} } },
+        },
+        'east'
+      ),
+    ];
+    render(<KafkaUserList />);
+
+    fireEvent.click(screen.getByRole('button', { name: '+ Create User' }));
+    expect(screen.getByRole('alert').textContent).toMatch(/"main" has no authorization/);
+
+    fireEvent.change(screen.getByLabelText('Authorization'), { target: { value: 'none' } });
+    expect(screen.queryByRole('alert')).toBeNull();
   });
 
   describe('editing', () => {

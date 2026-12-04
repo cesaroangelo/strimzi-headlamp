@@ -16,7 +16,7 @@ import {
 } from '@kinvolk/headlamp-plugin/lib/components/common';
 import { useParams } from 'react-router-dom';
 import { KafkaConnector } from '../../resources/kafkaConnector';
-import { isSecretLikeKey } from '../../utils/secretKeys';
+import { isSecretLike } from '../../utils/secretKeys';
 import { ReadyChip } from '../ReadyChip';
 import { Toast, ToastMessage } from '../Toast';
 import { RestartButton } from './RestartButton';
@@ -25,7 +25,7 @@ import { RuntimeStateChip, TasksSection, TraceDialog, type TraceTarget } from '.
 const MASK = '••••••••';
 
 /**
- * Render one row of the connector configuration table. Keys that look
+ * Render one row of the connector configuration table. Entries that look
  * like they could carry a credential are masked by default and gated
  * behind a per-page confirmation; everything else is shown plainly.
  */
@@ -44,7 +44,7 @@ function ConfigValue({
   onRequestReveal: (key: string) => void;
   onHide: (key: string) => void;
 }) {
-  const isSecret = isSecretLikeKey(configKey);
+  const isSecret = isSecretLike(configKey, value);
 
   if (!isSecret) {
     return <span>{value}</span>;

@@ -6,8 +6,10 @@ import {
   isKRaftMode,
   readyConditionStatus,
   summariseKafkaNodes,
+  topicTargetWarning,
   userHasCredentialsSecret,
   userSecretName,
+  userTargetWarning,
 } from './resourceHelpers';
 
 describe('readyConditionStatus', () => {
@@ -146,5 +148,36 @@ describe('user credentials Secret', () => {
 
   it('falls back to the user name before the operator reports it', () => {
     expect(userSecretName(user('tls'))).toBe('alice');
+  });
+});
+
+describe('warnings about the target Kafka cluster', () => {
+  const kafka = (spec: object) => ({ metadata: { name: 'main' }, spec });
+  const operators = { topicOperator: {}, userOperator: {} };
+
+  it('say when no Topic Operator manages the topics', () => {
+    expect(topicTargetWarning(kafka({ entityOperator: operators }))).toBeUndefined();
+    expect(topicTargetWarning(kafka({ entityOperator: { userOperator: {} } }))).toMatch(
+      /runs no Topic Operator/
+    );
+    expect(topicTargetWarning(kafka({}))).toMatch(/runs no Topic Operator/);
+  });
+
+  it('say when no User Operator manages the users', () => {
+    expect(userTargetWarning(kafka({ entityOperator: { topicOperator: {} } }), false)).toMatch(
+      /runs no User Operator/
+    );
+  });
+
+  it('say that ACL rules need authorization on the Kafka cluster', () => {
+    const open = kafka({ entityOperator: operators, kafka: {} });
+    const secured = kafka({
+      entityOperator: operators,
+      kafka: { authorization: { type: 'simple' } },
+    });
+
+    expect(userTargetWarning(open, true)).toMatch(/has no authorization/);
+    expect(userTargetWarning(open, false)).toBeUndefined();
+    expect(userTargetWarning(secured, true)).toBeUndefined();
   });
 });

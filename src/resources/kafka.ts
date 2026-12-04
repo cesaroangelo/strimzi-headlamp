@@ -35,6 +35,8 @@ export interface KafkaSpec {
       deleteClaim?: boolean;
     };
     metadataVersion?: string;
+    /** Without it, Kafka has no ACLs and the User Operator rejects users with ACL rules. */
+    authorization?: { type: string; [key: string]: unknown };
   };
   zookeeper?: {
     replicas: number;

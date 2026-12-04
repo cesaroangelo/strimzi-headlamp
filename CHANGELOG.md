@@ -18,6 +18,9 @@ All notable changes to this project will be documented in this file.
 - Pause and resume reconciliation of a Kafka cluster. A paused cluster shows
   the status Paused
 - A warning when a scale or a restart waits for a paused cluster
+- The topic and user forms warn when the Kafka cluster runs no Topic or
+  User Operator, or has no authorization for ACL rules: such a resource
+  never becomes ready
 
 ### Fixed
 - The sample user with ACL rules never became ready: the sample clusters had
@@ -54,6 +57,21 @@ All notable changes to this project will be documented in this file.
   same names, so deploying two use cases in one namespace moved them to the
   last cluster. Each use case now names them after itself, such as
   `kraft-basic` or `zk-cc-full`
+- Map: the side panel of a node was rebuilt at each update of the list, so
+  a dialog open in it closed. A render error in the panel now stays in the
+  panel
+- Connectors: `sasl.jaas.config`, `ssl.keystore.key` and passwords inside
+  values, such as `mongodb://user:password@host`, are masked. A value that
+  only references a Secret, such as `${secrets:ns/db:password}`, is shown
+- Kafka Users: with several clusters in view, View Secret checked the
+  permission on the first cluster, not on the user's
+- User page: ACL rules in the `v1beta2` form, with one `operation`, showed
+  no operation. The controller mutation rate quota is shown
+- Deleting a topic the operator does not manage says that it stays in Kafka
+- Names such as `a..b` passed the form check and failed on the API server
+- Dialogs no longer show, for one frame, the state of their previous
+  opening
+- The topology's style changes no longer apply to Headlamp's own map
 
 ### Changed
 - The topology code is split into a layout, its drawing and the data it
@@ -68,6 +86,9 @@ All notable changes to this project will be documented in this file.
 - The Storybook guide is rewritten for this plugin and moved to
   `docs/STORYBOOK.md`
 - `deploy/` runs Headlamp 0.46.0, the latest release
+- Development tools: Vitest 5, Prettier 3.10.2 and the React Hooks lint
+  rules 7. CI actions run on Node.js 24. `@xyflow/react` stays on 12, the
+  version Headlamp itself uses
 
 ## [0.6.0] - 2026-12-01
 

@@ -1,6 +1,7 @@
 import {
   clusterNamesInNamespace,
   clusterNamespaces,
+  findKafkaCluster,
   findOwner,
   kubernetesClusters,
   pickKafkaTarget,
@@ -143,5 +144,23 @@ describe('findOwner', () => {
       metadata: { name: 'orders', namespace: 'prod', labels: { 'strimzi.io/cluster': 'main' } },
     };
     expect(findOwner(child, single)).toBe(single[0]);
+  });
+});
+
+describe('findKafkaCluster', () => {
+  it('finds the Kafka cluster on the Kubernetes cluster and in the namespace of the target', () => {
+    const found = findKafkaCluster(clusters, {
+      k8sCluster: 'west',
+      namespace: 'prod',
+      cluster: 'orders',
+    });
+    expect(found).toBe(clusters[3]);
+  });
+
+  it('finds nothing for a target that is not in the list', () => {
+    expect(
+      findKafkaCluster(clusters, { k8sCluster: 'west', namespace: 'dev', cluster: 'sandbox' })
+    ).toBeUndefined();
+    expect(findKafkaCluster(null, { k8sCluster: '', namespace: '', cluster: '' })).toBeUndefined();
   });
 });

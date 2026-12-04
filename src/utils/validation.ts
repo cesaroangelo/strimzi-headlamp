@@ -3,14 +3,16 @@
  * the value is valid.
  */
 
-const DNS_SUBDOMAIN = /^[a-z0-9]([-a-z0-9.]*[a-z0-9])?$/;
+/** Kubernetes' DNS-1123 subdomain: labels of letters, digits and "-", joined by ".". */
+const DNS_LABEL = '[a-z0-9]([-a-z0-9]*[a-z0-9])?';
+const DNS_SUBDOMAIN = new RegExp(`^${DNS_LABEL}(\\.${DNS_LABEL})*$`);
 
 /** Kubernetes resource name (DNS subdomain), with an optional shorter limit. */
 export function validateResourceName(name: string, maxLength = 253): string | undefined {
   if (!name) return 'Required';
   if (name.length > maxLength) return `At most ${maxLength} characters`;
   if (!DNS_SUBDOMAIN.test(name)) {
-    return 'Use lowercase letters, digits, "-" and ".", and start and end with a letter or digit';
+    return 'Use lowercase letters, digits, "-" and ".". Start and end with a letter or digit, also around each "."';
   }
   return undefined;
 }

@@ -1,3 +1,5 @@
+import type { KafkaOperatorsLike } from './resourceHelpers';
+
 /**
  * A Kafka cluster as the create forms need it. `cluster` is the Kubernetes
  * cluster (Headlamp's name for it) the Kafka cluster runs on. Kafka resource
@@ -6,6 +8,8 @@
 export type KafkaClusterRef = {
   cluster?: string;
   metadata: { namespace?: string; name: string };
+  /** The resource, for the warnings about what the cluster runs. */
+  jsonData?: KafkaOperatorsLike;
 };
 
 // useList returns null while the query is loading, so every function here
@@ -74,6 +78,19 @@ export function pickKafkaTarget(
   const namespace = pick(clusterNamespaces(clusters, k8sCluster), prefer.namespace);
   const cluster = pick(clusterNamesInNamespace(clusters, namespace, k8sCluster), prefer.cluster);
   return { k8sCluster, namespace, cluster };
+}
+
+/** The Kafka cluster a form targets, if it is in the list. */
+export function findKafkaCluster<T extends KafkaClusterRef>(
+  clusters: T[] | null,
+  target: KafkaTarget
+): T | undefined {
+  return (clusters ?? []).find(
+    c =>
+      (c.cluster ?? '') === target.k8sCluster &&
+      c.metadata.namespace === target.namespace &&
+      c.metadata.name === target.cluster
+  );
 }
 
 /** A resource as the map sees it: its labels, and the cluster it was read from. */

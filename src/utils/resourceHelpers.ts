@@ -121,3 +121,37 @@ export function userHasCredentialsSecret(user: KafkaUserLike): boolean {
 export function userSecretName(user: KafkaUserLike): string {
   return user.status?.secret || user.metadata.name;
 }
+
+/** What the warnings below read from a Kafka cluster. */
+export interface KafkaOperatorsLike {
+  metadata: { name: string };
+  spec?: {
+    kafka?: { authorization?: unknown };
+    entityOperator?: { topicOperator?: unknown; userOperator?: unknown };
+  };
+}
+
+/** Why topics of this Kafka cluster would never be ready, or undefined. */
+export function topicTargetWarning(kafka: KafkaOperatorsLike): string | undefined {
+  if (kafka.spec?.entityOperator?.topicOperator) return undefined;
+  return `Kafka cluster "${kafka.metadata.name}" runs no Topic Operator, so its topics are not created in Kafka.`;
+}
+
+/**
+ * Why users of this Kafka cluster would never be ready, or undefined. Pass
+ * whether the user has `simple` authorization: the User Operator rejects it
+ * when the Kafka cluster has no authorization, even with no ACL rules.
+ */
+export function userTargetWarning(
+  kafka: KafkaOperatorsLike,
+  simpleAuthorization: boolean
+): string | undefined {
+  const name = kafka.metadata.name;
+  if (!kafka.spec?.entityOperator?.userOperator) {
+    return `Kafka cluster "${name}" runs no User Operator, so its users get no credentials, ACL rules or quotas.`;
+  }
+  if (simpleAuthorization && !kafka.spec.kafka?.authorization) {
+    return `Kafka cluster "${name}" has no authorization, so the User Operator rejects ACL rules. Choose None, or enable authorization on the cluster.`;
+  }
+  return undefined;
+}

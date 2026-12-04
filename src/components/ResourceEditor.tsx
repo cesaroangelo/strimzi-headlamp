@@ -2,6 +2,7 @@ import React from 'react';
 import { Alert, Button, Dialog, DialogActions, DialogContent, DialogTitle } from '@mui/material';
 import { useTheme } from '@mui/material/styles';
 import Editor from '@monaco-editor/react';
+import { useResetOnChange } from '../hooks/useResetOnChange';
 import { getErrorMessage } from '../utils/errors';
 
 /** What the editor needs from a resource. KubeObject instances match it. */
@@ -36,12 +37,12 @@ export function ResourceEditor({ resource, onClose, onSaved }: ResourceEditorPro
   // The caller passes the object the user clicked and keeps it until the
   // editor closes, so this runs once per opening and never replaces what the
   // user is typing.
-  React.useEffect(() => {
-    if (!resource) return;
-    setContent(JSON.stringify(resource.jsonData, null, 2));
+  useResetOnChange(resource, opened => {
+    if (!opened) return;
+    setContent(JSON.stringify(opened.jsonData, null, 2));
     setError(null);
     setSaving(false);
-  }, [resource]);
+  });
 
   const handleSave = async () => {
     if (!resource) return;

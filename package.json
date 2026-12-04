@@ -54,15 +54,14 @@
     "@iconify-json/mdi": "^1.2.3",
     "@iconify-json/streamline-ultimate": "^1.2.2",
     "@kinvolk/headlamp-plugin": "^0.14.0",
-    "@types/jest": "^29.5.12",
     "@types/node": "^22.20.7",
     "@types/react": "^18.3.31",
     "@typescript-eslint/eslint-plugin": "^8.70.0",
     "@typescript-eslint/parser": "^8.70.0",
     "eslint": "^8.56.0",
     "eslint-plugin-react": "^7.37.5",
-    "eslint-plugin-react-hooks": "^5.2.0",
-    "prettier": "^3.10.1",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "prettier": "^3.10.2",
     "tty-browserify": "^0.0.1",
     "typescript": "^5.6.2"
   },
@@ -75,7 +74,7 @@
     ]
   },
   "overrides": {
-    "vitest": "^3.2.6",
-    "@vitest/coverage-istanbul": "^3.2.6"
+    "vitest": "^5.1.2",
+    "@vitest/coverage-istanbul": "^5.1.2"
   }
 }

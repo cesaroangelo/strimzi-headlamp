@@ -26,12 +26,13 @@ const useViewedClusters: () => string[] =
  */
 export function useStrimziInstalled(): StrimziPresence {
   const clusters = useViewedClusters();
-  const key = clusters.join('+');
+  // A cluster name can hold any character, so no separator is safe to join on.
+  const key = JSON.stringify(clusters);
   const [, setVersion] = React.useState(0);
 
   React.useEffect(() => {
     let cancelled = false;
-    const names = key ? key.split('+') : [];
+    const names: string[] = JSON.parse(key);
     Promise.all(names.map(resolveStrimziPresence)).then(() => {
       if (!cancelled) setVersion(v => v + 1);
     });
