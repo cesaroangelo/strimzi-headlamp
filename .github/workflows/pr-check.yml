@@ -118,6 +118,14 @@ jobs:
           cp "$LATEST" "$RUNNER_TEMP/artifacthub-pkg.yml"
           python3 scripts/readme-to-artifacthub.py "$RUNNER_TEMP/artifacthub-pkg.yml"
 
+      - name: Check the bundled icons and licence notices are up to date
+        run: |
+          npm run icons
+          git diff --exit-code -- src/icons.ts THIRD-PARTY-LICENSES.md || {
+            echo "::error::Run 'npm run icons' and commit src/icons.ts and THIRD-PARTY-LICENSES.md."
+            exit 1
+          }
+
       - name: Check the examples match their generator
         run: |
           python3 scripts/generate-examples.py

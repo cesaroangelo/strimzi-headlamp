@@ -24,6 +24,7 @@ import { ReadyChip } from './ReadyChip';
 import { readyChipProps } from '../utils/readyChip';
 import { Toast, ToastMessage } from './Toast';
 import { TopicFormModal } from './TopicFormModal';
+import { actionsCellValue, RowActions } from './RowActions';
 
 /**
  * List of KafkaTopic resources, with create, edit and delete.
@@ -138,9 +139,11 @@ export function KafkaTopicList() {
     {
       id: 'actions',
       label: 'Actions',
-      getValue: () => '',
+      gridTemplate: 'min-content',
+      getValue: actionsCellValue,
+      disableFiltering: true,
       render: (item: KafkaTopic) => (
-        <>
+        <RowActions>
           <AuthVisible item={item} authVerb="patch">
             <Button
               size="small"
@@ -162,7 +165,7 @@ export function KafkaTopicList() {
               Delete
             </Button>
           </AuthVisible>
-        </>
+        </RowActions>
       ),
     },
     'age',

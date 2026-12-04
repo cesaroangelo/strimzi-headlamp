@@ -15,6 +15,10 @@ import {
 } from '@kinvolk/headlamp-plugin/lib/components/App/defaultAppThemes';
 import { createMuiTheme } from '@kinvolk/headlamp-plugin/lib/lib/themes';
 import configReducer from '@kinvolk/headlamp-plugin/lib/redux/configSlice';
+import { registerIcons } from '../src/icons';
+
+// The plugin's icons, bundled, so stories show them without internet access.
+registerIcons();
 
 const storybookStore = configureStore({
   reducer: {
