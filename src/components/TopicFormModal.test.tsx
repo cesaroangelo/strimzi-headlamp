@@ -230,3 +230,47 @@ describe('TopicFormModal, editing', () => {
     expect((screen.getByLabelText('Compression type') as HTMLSelectElement).value).toBe('none');
   });
 });
+
+describe('TopicFormModal, target cluster', () => {
+  it('warns when the Kafka cluster runs no Topic Operator', () => {
+    const withoutOperator = {
+      cluster: 'east',
+      metadata: { namespace: 'dev', name: 'sandbox' },
+      jsonData: { metadata: { name: 'sandbox' }, spec: { entityOperator: { userOperator: {} } } },
+    };
+    render(
+      <TopicFormModal
+        open
+        loading={false}
+        formData={emptyTopicForm(target)}
+        onChange={vi.fn()}
+        kafkaClusters={[withoutOperator]}
+        onCancel={vi.fn()}
+        onSubmit={vi.fn()}
+      />
+    );
+
+    expect(screen.getByRole('alert').textContent).toMatch(/"sandbox" runs no Topic Operator/);
+  });
+
+  it('does not warn when the Kafka cluster runs one', () => {
+    const withOperator = {
+      cluster: 'east',
+      metadata: { namespace: 'dev', name: 'sandbox' },
+      jsonData: { metadata: { name: 'sandbox' }, spec: { entityOperator: { topicOperator: {} } } },
+    };
+    render(
+      <TopicFormModal
+        open
+        loading={false}
+        formData={emptyTopicForm(target)}
+        onChange={vi.fn()}
+        kafkaClusters={[withOperator]}
+        onCancel={vi.fn()}
+        onSubmit={vi.fn()}
+      />
+    );
+
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+});

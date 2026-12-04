@@ -18,6 +18,7 @@ import {
   type FormMode,
   type RebalanceFormData,
 } from '../../utils/rebalance';
+import { useResetOnChange } from '../../hooks/useResetOnChange';
 import { KafkaTargetFields } from '../KafkaTargetFields';
 
 export interface RebalanceFormModalProps {
@@ -43,9 +44,9 @@ export function RebalanceFormModal({
   onSubmit,
 }: RebalanceFormModalProps) {
   const [submitted, setSubmitted] = React.useState(false);
-  React.useEffect(() => {
-    if (open) setSubmitted(false);
-  }, [open]);
+  useResetOnChange(open, isOpen => {
+    if (isOpen) setSubmitted(false);
+  });
 
   const errors = validateRebalanceForm(formData);
   const errorOf = (field: 'name' | 'brokers' | 'goals') =>

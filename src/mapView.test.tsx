@@ -1,4 +1,5 @@
-import { renderHook } from '@testing-library/react';
+import React from 'react';
+import { render, renderHook, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { strimziSource } from './mapView';
 
@@ -29,6 +30,7 @@ const state = vi.hoisted(() => {
     KafkaConnect: both('KafkaConnect', 'main'),
     KafkaConnector: both('KafkaConnector', 'sink', owned),
     KafkaRebalance: both('KafkaRebalance', 'rb', owned),
+    detailError: '',
   };
 });
 
@@ -54,7 +56,17 @@ vi.mock('./resources/kafkaRebalance', () => ({
 vi.mock('./components/rebalances/Detail', () => ({ KafkaRebalanceDetail: () => null }));
 vi.mock('./components/kafkas/Detail', () => ({ KafkaDetail: () => null }));
 vi.mock('./components/nodepools/Detail', () => ({ KafkaNodePoolDetail: () => null }));
-vi.mock('./components/topics/Detail', () => ({ KafkaTopicDetail: () => null }));
+vi.mock('./components/topics/Detail', () => ({
+  KafkaTopicDetail: () => {
+    if (state.detailError) throw new Error(state.detailError);
+    return null;
+  },
+}));
+vi.mock('@kinvolk/headlamp-plugin/lib/components/common', () => ({
+  SectionBox: ({ title, children }: { title: string; children: React.ReactNode }) => (
+    <section aria-label={title}>{children}</section>
+  ),
+}));
 vi.mock('./components/users/Detail', () => ({ KafkaUserDetail: () => null }));
 vi.mock('./components/connects/Detail', () => ({ KafkaConnectDetail: () => null }));
 vi.mock('./components/connectors/Detail', () => ({ KafkaConnectorDetail: () => null }));
@@ -83,5 +95,46 @@ describe('strimziSource edges', () => {
       [`${child}-east`, `${owner}-east`],
       [`${child}-west`, `${owner}-west`],
     ]);
+  });
+});
+
+type Details = React.ComponentType<{ node: unknown }>;
+
+function topicNodes() {
+  const source = strimziSource.sources.find(s => s.id === 'strimzi-kafka-topics');
+  if (!source) throw new Error('no topic source');
+  return renderHook(() => source.useData() as { nodes: Array<{ detailsComponent: Details }> });
+}
+
+describe('strimziSource details panel', () => {
+  it('keeps its component when the data changes, so an open dialog in it stays open', () => {
+    const { result, rerender } = topicNodes();
+    const before = result.current.nodes[0].detailsComponent;
+
+    // A watch update: a new list with the same topics.
+    state.KafkaTopic = [...state.KafkaTopic];
+    rerender();
+
+    expect(result.current.nodes[0].detailsComponent).toBe(before);
+  });
+
+  it('shows an error of the detail page in the panel, not in the whole map', () => {
+    const Details = topicNodes().result.current.nodes[0].detailsComponent;
+    state.detailError = 'boom';
+    // React reports the error it caught; keep the test output clean.
+    const silence = (event: ErrorEvent) => event.preventDefault();
+    window.addEventListener('error', silence);
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+
+    try {
+      render(<Details node={{ kubeObject: { jsonData: state.KafkaTopic[0], cluster: 'east' } }} />);
+      expect(screen.getByRole('region', { name: 'Strimzi plugin error' }).textContent).toContain(
+        'boom'
+      );
+    } finally {
+      state.detailError = '';
+      window.removeEventListener('error', silence);
+      vi.mocked(console.error).mockRestore();
+    }
   });
 });

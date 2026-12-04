@@ -211,8 +211,10 @@ export function KafkaTopicList() {
         onConfirm={handleDeleteConfirm}
         onCancel={() => setDeletingTopic(null)}
       >
-        Delete topic <strong>{deletingTopic?.metadata.name}</strong>? This also deletes the topic
-        and its messages in Kafka, and cannot be undone.
+        Delete topic <strong>{deletingTopic?.metadata.name}</strong>?{' '}
+        {deletingTopic?.managed === false
+          ? 'The operator does not manage it, so the topic stays in Kafka.'
+          : 'This also deletes the topic and its messages in Kafka, and cannot be undone.'}
       </ConfirmDialog>
       <Toast toast={toast} onClose={() => setToast(null)} />
     </>

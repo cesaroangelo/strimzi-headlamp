@@ -1,5 +1,6 @@
 import React from 'react';
 import { Meta, StoryObj } from '@storybook/react';
+import { useResetOnChange } from '../hooks/useResetOnChange';
 import { Toast, ToastMessage } from './Toast';
 
 const meta: Meta<typeof Toast> = {
@@ -10,9 +11,7 @@ export default meta;
 
 function ToastHarness(props: { toast: ToastMessage | null }) {
   const [current, setCurrent] = React.useState<ToastMessage | null>(props.toast);
-  React.useEffect(() => {
-    setCurrent(props.toast);
-  }, [props.toast]);
+  useResetOnChange(props.toast, setCurrent);
   return (
     <div style={{ minHeight: 120, position: 'relative' }}>
       <Toast toast={current} onClose={() => setCurrent(null)} />

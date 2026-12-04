@@ -28,6 +28,7 @@ export function TopologyCanvas({ layout, onEdit, children }: TopologyCanvasProps
 
   return (
     <div
+      className="strimzi-topology"
       style={{
         width: '100%',
         height: CANVAS_HEIGHT,
@@ -40,16 +41,17 @@ export function TopologyCanvas({ layout, onEdit, children }: TopologyCanvasProps
       }}
     >
       {children}
+      {/* Scoped to this graph: Headlamp's own map uses the same class names. */}
       <style>{`
-        .react-flow__controls {
+        .strimzi-topology .react-flow__controls {
           background: transparent !important;
           border: none !important;
           box-shadow: none !important;
         }
-        .react-flow__handle {
+        .strimzi-topology .react-flow__handle {
           opacity: 0 !important;
         }
-        .react-flow__attribution {
+        .strimzi-topology .react-flow__attribution {
           background: ${theme.colors.controlsBg} !important;
           color: ${theme.colors.controlsText} !important;
           border: 1px solid ${theme.colors.controlsBorder} !important;
@@ -58,11 +60,11 @@ export function TopologyCanvas({ layout, onEdit, children }: TopologyCanvasProps
           font-size: 10px !important;
           opacity: 0.8 !important;
         }
-        .react-flow__attribution a {
+        .strimzi-topology .react-flow__attribution a {
           color: ${theme.colors.controlsText} !important;
           text-decoration: none !important;
         }
-        .react-flow__attribution:hover {
+        .strimzi-topology .react-flow__attribution:hover {
           opacity: 1 !important;
         }
       `}</style>

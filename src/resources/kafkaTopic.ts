@@ -70,6 +70,14 @@ export class KafkaTopic extends KubeObject<KafkaTopicInterface> {
     return this.jsonData.metadata.labels?.[CLUSTER_LABEL] ?? '';
   }
 
+  /**
+   * False when the operator leaves the topic alone: deleting the resource
+   * then keeps the topic in Kafka.
+   */
+  get managed(): boolean {
+    return this.jsonData.metadata.annotations?.['strimzi.io/managed'] !== 'false';
+  }
+
   /** Name of the topic in Kafka, which can differ from the resource name. */
   get topicName(): string {
     return this.status?.topicName || this.spec?.topicName || this.jsonData.metadata.name;

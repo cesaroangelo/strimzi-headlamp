@@ -25,6 +25,8 @@ export interface KafkaUserSpec {
         patternType?: string;
       };
       operations?: string[];
+      /** Single operation: the older form, only in `v1beta2`. */
+      operation?: string;
       host?: string;
     }>;
   };
@@ -32,6 +34,7 @@ export interface KafkaUserSpec {
     producerByteRate?: number;
     consumerByteRate?: number;
     requestPercentage?: number;
+    controllerMutationRate?: number;
   };
 }
 

@@ -8,6 +8,7 @@ import { KafkaConnectDetail } from './components/connects/Detail';
 import { KafkaConnectorDetail } from './components/connectors/Detail';
 import { KafkaTopicDetail } from './components/topics/Detail';
 import { KafkaUserDetail } from './components/users/Detail';
+import { StrimziErrorBoundary } from './components/StrimziErrorBoundary';
 import { Kafka } from './resources/kafka';
 import { KafkaConnect } from './resources/kafkaConnect';
 import { KafkaConnector } from './resources/kafkaConnector';
@@ -30,9 +31,9 @@ const makeEdge = (from: KubeLike, to: KubeLike) => ({
 type DetailComponent = React.ComponentType<{ node: GraphNode }>;
 
 /**
- * Build a `detailsComponent` for a map node that renders the existing list/detail
- * Detail page. `kubeObject` is optional on `GraphNode`, so we guard before
- * forwarding to the underlying detail component.
+ * The side panel of a map node: the resource's detail page. Built once per
+ * kind: a component made again on each data update would be a new type to
+ * React, which would remount the panel and close any dialog open in it.
  */
 function makeDetailsComponent(
   Detail: React.ComponentType<{ namespace?: string; name?: string; cluster?: string }>
@@ -41,11 +42,22 @@ function makeDetailsComponent(
     const meta = node.kubeObject?.jsonData?.metadata;
     if (!meta) return null;
     // The map can show several clusters, so say which one the node is on.
+    // The boundary keeps an error in the panel from breaking the whole map.
     return (
-      <Detail namespace={meta.namespace} name={meta.name} cluster={node.kubeObject?.cluster} />
+      <StrimziErrorBoundary key={meta.uid}>
+        <Detail namespace={meta.namespace} name={meta.name} cluster={node.kubeObject?.cluster} />
+      </StrimziErrorBoundary>
     );
   };
 }
+
+const KafkaNodeDetails = makeDetailsComponent(KafkaDetail);
+const PoolNodeDetails = makeDetailsComponent(KafkaNodePoolDetail);
+const TopicNodeDetails = makeDetailsComponent(KafkaTopicDetail);
+const UserNodeDetails = makeDetailsComponent(KafkaUserDetail);
+const ConnectNodeDetails = makeDetailsComponent(KafkaConnectDetail);
+const ConnectorNodeDetails = makeDetailsComponent(KafkaConnectorDetail);
+const RebalanceNodeDetails = makeDetailsComponent(KafkaRebalanceDetail);
 
 const kafkaIcon = (
   <Icon icon="mdi:server-network" width="100%" height="100%" color={STRIMZI_BLUE} />
@@ -73,7 +85,6 @@ const kafkaSource = {
     const [kafkas] = Kafka.useList();
     return useMemo(() => {
       if (!kafkas) return null;
-      const KafkaNodeDetails = makeDetailsComponent(KafkaDetail);
       const nodes = kafkas.map(k => ({
         id: k.metadata.uid,
         kubeObject: k,
@@ -94,7 +105,6 @@ const kafkaNodePoolSource = {
     const [kafkas] = Kafka.useList();
     return useMemo(() => {
       if (!pools) return null;
-      const PoolNodeDetails = makeDetailsComponent(KafkaNodePoolDetail);
       const nodes = pools.map(p => ({
         id: p.metadata.uid,
         kubeObject: p,
@@ -121,7 +131,6 @@ const kafkaTopicSource = {
     const [kafkas] = Kafka.useList();
     return useMemo(() => {
       if (!topics) return null;
-      const TopicNodeDetails = makeDetailsComponent(KafkaTopicDetail);
       const nodes = topics.map(t => ({
         id: t.metadata.uid,
         kubeObject: t,
@@ -153,7 +162,6 @@ const kafkaRebalanceSource = {
     const [kafkas] = Kafka.useList();
     return useMemo(() => {
       if (!rebalances) return null;
-      const RebalanceNodeDetails = makeDetailsComponent(KafkaRebalanceDetail);
       const nodes = rebalances.map(r => ({
         id: r.metadata.uid,
         kubeObject: r,
@@ -182,7 +190,6 @@ const kafkaUserSource = {
     const [kafkas] = Kafka.useList();
     return useMemo(() => {
       if (!users) return null;
-      const UserNodeDetails = makeDetailsComponent(KafkaUserDetail);
       const nodes = users.map(u => ({
         id: u.metadata.uid,
         kubeObject: u,
@@ -210,7 +217,6 @@ const kafkaConnectSource = {
     const [connects] = KafkaConnect.useList();
     return useMemo(() => {
       if (!connects) return null;
-      const ConnectNodeDetails = makeDetailsComponent(KafkaConnectDetail);
       const nodes = connects.map(c => ({
         id: c.metadata.uid,
         kubeObject: c,
@@ -231,7 +237,6 @@ const kafkaConnectorSource = {
     const [connects] = KafkaConnect.useList();
     return useMemo(() => {
       if (!connectors) return null;
-      const ConnectorNodeDetails = makeDetailsComponent(KafkaConnectorDetail);
       const nodes = connectors.map(c => ({
         id: c.metadata.uid,
         kubeObject: c,

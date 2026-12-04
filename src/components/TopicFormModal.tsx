@@ -7,14 +7,17 @@ import {
   DialogTitle,
   TextField,
 } from '@mui/material';
-import type { KafkaClusterRef } from '../utils/clusters';
+import { findKafkaCluster, type KafkaClusterRef } from '../utils/clusters';
+import { topicTargetWarning } from '../utils/resourceHelpers';
 import {
   COMPRESSION_TYPES,
   validateTopicForm,
   type TopicFormData,
   type TopicLike,
 } from '../utils/topicForm';
+import { useResetOnChange } from '../hooks/useResetOnChange';
 import { KafkaTargetFields } from './KafkaTargetFields';
+import { TargetWarning } from './TargetWarning';
 
 export interface TopicFormModalProps {
   open: boolean;
@@ -45,11 +48,12 @@ export function TopicFormModal({
 }: TopicFormModalProps) {
   const isEdit = Boolean(original);
   const [submitted, setSubmitted] = React.useState(false);
-  React.useEffect(() => {
-    if (open) setSubmitted(false);
-  }, [open]);
+  useResetOnChange(open, isOpen => {
+    if (isOpen) setSubmitted(false);
+  });
 
   const errors = validateTopicForm(formData, original);
+  const target = findKafkaCluster(kafkaClusters, formData)?.jsonData;
   // A field shows its error once it has a value or after a submit attempt,
   // so an empty new form is not full of "Required".
   const errorOf = (field: keyof TopicFormData) =>
@@ -111,6 +115,7 @@ export function TopicFormModal({
             readOnly={isEdit}
             errors={submitted ? errors : {}}
           />
+          <TargetWarning message={target && topicTargetWarning(target)} />
           {numberField(
             'partitions',
             'Partitions',

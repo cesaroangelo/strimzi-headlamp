@@ -11,9 +11,12 @@ describe('validateResourceName', () => {
     expect(validateResourceName('')).toBe('Required');
   });
 
-  it.each(['Orders', 'my_topic', '-orders', 'orders-', 'a b', '.orders'])('rejects %s', name => {
-    expect(validateResourceName(name)).toMatch(/lowercase/);
-  });
+  it.each(['Orders', 'my_topic', '-orders', 'orders-', 'a b', '.orders', 'a..b', 'a.-b', 'a-.b'])(
+    'rejects %s',
+    name => {
+      expect(validateResourceName(name)).toMatch(/lowercase/);
+    }
+  );
 
   it('enforces the length limit', () => {
     expect(validateResourceName('a'.repeat(253))).toBeUndefined();

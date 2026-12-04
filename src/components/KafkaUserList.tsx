@@ -28,6 +28,22 @@ import { KafkaUserFormModal } from './KafkaUserFormModal';
 import { UserCredentialsDialog, type CredentialsTarget } from './UserCredentialsDialog';
 import { actionsCellValue, RowActions } from './RowActions';
 
+type SecretJson = ConstructorParameters<typeof K8s.ResourceClasses.Secret>[0];
+
+/**
+ * The user's Secret, to check that the viewer may read it. The check runs on
+ * the user's own cluster and names the Secret: checking the Secret class would
+ * ask the first cluster in view, which may not be the user's.
+ */
+function credentialsSecret(user: KafkaUser) {
+  const json = {
+    kind: 'Secret',
+    apiVersion: 'v1',
+    metadata: { name: user.secretName, namespace: user.metadata.namespace },
+  } as SecretJson;
+  return new K8s.ResourceClasses.Secret(json, user.cluster);
+}
+
 /**
  * List of KafkaUser resources, with create, edit, delete and a view of the
  * credentials the User Operator generated.
@@ -151,11 +167,7 @@ export function KafkaUserList() {
       render: (item: KafkaUser) => (
         <RowActions>
           {item.hasCredentialsSecret && (
-            <AuthVisible
-              item={K8s.ResourceClasses.Secret}
-              authVerb="get"
-              namespace={item.metadata.namespace}
-            >
+            <AuthVisible item={credentialsSecret(item)} authVerb="get">
               <Button
                 size="small"
                 variant="contained"

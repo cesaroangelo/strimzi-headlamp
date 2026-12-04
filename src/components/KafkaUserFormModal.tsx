@@ -12,7 +12,8 @@ import {
   Typography,
 } from '@mui/material';
 import { Icon } from '@iconify/react';
-import type { KafkaClusterRef } from '../utils/clusters';
+import { findKafkaCluster, type KafkaClusterRef } from '../utils/clusters';
+import { userTargetWarning } from '../utils/resourceHelpers';
 import {
   ACL_OPERATIONS,
   ACL_PATTERN_TYPES,
@@ -25,7 +26,9 @@ import {
   type UserFormQuotas,
   type UserLike,
 } from '../utils/userForm';
+import { useResetOnChange } from '../hooks/useResetOnChange';
 import { KafkaTargetFields } from './KafkaTargetFields';
+import { TargetWarning } from './TargetWarning';
 
 export interface KafkaUserFormModalProps {
   open: boolean;
@@ -177,11 +180,12 @@ export function KafkaUserFormModal({
 }: KafkaUserFormModalProps) {
   const isEdit = Boolean(original);
   const [submitted, setSubmitted] = React.useState(false);
-  React.useEffect(() => {
-    if (open) setSubmitted(false);
-  }, [open]);
+  useResetOnChange(open, isOpen => {
+    if (isOpen) setSubmitted(false);
+  });
 
   const errors = validateUserForm(formData, original);
+  const target = findKafkaCluster(kafkaClusters, formData)?.jsonData;
   const nameError = submitted || formData.name !== '' ? errors.name : undefined;
 
   const setAcl = (index: number, acl: UserFormAcl) =>
@@ -262,6 +266,10 @@ export function KafkaUserFormModal({
             <option value="simple">Simple (ACL rules)</option>
             <option value="none">None</option>
           </TextField>
+
+          <TargetWarning
+            message={target && userTargetWarning(target, formData.authorizationType === 'simple')}
+          />
 
           {formData.authorizationType === 'simple' && (
             <Box sx={{ mt: 2 }}>

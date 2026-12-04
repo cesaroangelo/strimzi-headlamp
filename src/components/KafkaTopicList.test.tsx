@@ -78,6 +78,27 @@ describe('KafkaTopicList', () => {
     expect(await screen.findByText('Topic "orders" deleted')).toBeTruthy();
   });
 
+  it('says what deleting does to the topic in Kafka', async () => {
+    state.topics = [
+      topic('east'),
+      new FakeResource(
+        { kind: 'KafkaTopic', metadata: { name: 'orders', namespace: 'prod' } },
+        'west',
+        { managed: false }
+      ),
+    ];
+    render(<KafkaTopicList />);
+    const dialog = () => screen.getByRole('dialog', { name: 'Delete topic' });
+
+    fireEvent.click(within(row('east')).getByRole('button', { name: 'Delete' }));
+    expect(dialog().textContent).toMatch(/also deletes the topic and its messages in Kafka/);
+    fireEvent.click(within(dialog()).getByRole('button', { name: 'Cancel' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+
+    fireEvent.click(within(row('west')).getByRole('button', { name: 'Delete' }));
+    expect(dialog().textContent).toMatch(/does not manage it, so the topic stays in Kafka/);
+  });
+
   it('does not delete when the user cancels', () => {
     render(<KafkaTopicList />);
 

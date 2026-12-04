@@ -20,8 +20,15 @@ function AclSection({ user }: { user: KafkaUser }) {
           { label: 'Type', getter: (acl: Acl) => acl.type ?? 'allow' },
           { label: 'Resource', getter: (acl: Acl) => acl.resource.type },
           { label: 'Name', getter: (acl: Acl) => acl.resource.name ?? '-' },
-          { label: 'Pattern', getter: (acl: Acl) => acl.resource.patternType ?? '-' },
-          { label: 'Operations', getter: (acl: Acl) => acl.operations?.join(', ') || '-' },
+          {
+            label: 'Pattern',
+            getter: (acl: Acl) =>
+              acl.resource.type === 'cluster' ? '-' : (acl.resource.patternType ?? 'literal'),
+          },
+          {
+            label: 'Operations',
+            getter: (acl: Acl) => acl.operations?.join(', ') || acl.operation || '-',
+          },
           { label: 'Host', getter: (acl: Acl) => acl.host ?? '*' },
         ]}
         data={user.spec?.authorization?.acls ?? []}
@@ -41,6 +48,7 @@ function QuotasSection({ user }: { user: KafkaUser }) {
           { name: 'Producer byte rate', value: quotas.producerByteRate ?? '-' },
           { name: 'Consumer byte rate', value: quotas.consumerByteRate ?? '-' },
           { name: 'Request percentage', value: quotas.requestPercentage ?? '-' },
+          { name: 'Controller mutation rate', value: quotas.controllerMutationRate ?? '-' },
         ]}
       />
     </SectionBox>

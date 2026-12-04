@@ -8,6 +8,7 @@ import {
   DialogTitle,
   TextField,
 } from '@mui/material';
+import { useResetOnChange } from '../../hooks/useResetOnChange';
 import type { KafkaNodePool } from '../../resources/kafkaNodePool';
 import { getErrorMessage } from '../../utils/errors';
 import { scalePatch } from '../../utils/nodePools';
@@ -31,12 +32,12 @@ export function ScaleDialog({ pool, onClose, onDone }: ScaleDialogProps) {
 
   // The caller passes the pool the user clicked and keeps it until the
   // dialog closes, so this runs once per opening.
-  React.useEffect(() => {
-    if (!pool) return;
-    setValue(String(pool.replicas));
+  useResetOnChange(pool, opened => {
+    if (!opened) return;
+    setValue(String(opened.replicas));
     setError(null);
     setSaving(false);
-  }, [pool]);
+  });
 
   const current = pool?.replicas ?? 0;
   const invalid = validateInteger(value, { required: true, min: 0 });

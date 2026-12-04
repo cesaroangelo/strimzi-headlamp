@@ -12,6 +12,7 @@ import {
   TextField,
 } from '@mui/material';
 import { K8s } from '@kinvolk/headlamp-plugin/lib';
+import { useResetOnChange } from '../hooks/useResetOnChange';
 import { getErrorMessage } from '../utils/errors';
 import { decodeUserCredentials, type UserCredentials } from '../utils/userCredentials';
 
@@ -90,15 +91,13 @@ function SecretCredentials({ target }: { target: CredentialsTarget }) {
     return <CredentialsView error={`Could not read the Secret: ${getErrorMessage(error)}`} />;
   }
   if (!secret) return <CredentialsView />;
+  let credentials: UserCredentials;
   try {
-    return (
-      <CredentialsView
-        credentials={decodeUserCredentials(secret.jsonData.data, target.authenticationType)}
-      />
-    );
+    credentials = decodeUserCredentials(secret.jsonData.data, target.authenticationType);
   } catch (err: unknown) {
     return <CredentialsView error={getErrorMessage(err)} />;
   }
+  return <CredentialsView credentials={credentials} />;
 }
 
 export interface UserCredentialsDialogProps {
@@ -112,10 +111,9 @@ export interface UserCredentialsDialogProps {
  * first; only then is the Secret read from the cluster.
  */
 export function UserCredentialsDialog({ target, onClose }: UserCredentialsDialogProps) {
+  // A new user must be confirmed again.
   const [confirmed, setConfirmed] = React.useState(false);
-  React.useEffect(() => {
-    setConfirmed(false);
-  }, [target]);
+  useResetOnChange(target, () => setConfirmed(false));
 
   return (
     <Dialog
