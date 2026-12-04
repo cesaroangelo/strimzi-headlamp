@@ -2,7 +2,7 @@
 apiVersion: kafka.strimzi.io/v1
 kind: KafkaRebalance
 metadata:
-  name: headlamp-demo-add-brokers
+  name: cc-add-brokers
   labels:
     strimzi.io/cluster: strimzi-demo-cc
 spec:

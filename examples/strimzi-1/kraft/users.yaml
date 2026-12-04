@@ -3,7 +3,7 @@
 apiVersion: kafka.strimzi.io/v1
 kind: KafkaUser
 metadata:
-  name: headlamp-demo-scram
+  name: kraft-scram
   labels:
     strimzi.io/cluster: strimzi-demo-kraft
 spec:
@@ -13,7 +13,7 @@ spec:
 apiVersion: kafka.strimzi.io/v1
 kind: KafkaUser
 metadata:
-  name: headlamp-demo-tls
+  name: kraft-tls
   labels:
     strimzi.io/cluster: strimzi-demo-kraft
 spec:
@@ -23,7 +23,7 @@ spec:
 apiVersion: kafka.strimzi.io/v1
 kind: KafkaUser
 metadata:
-  name: headlamp-demo-acls
+  name: kraft-acls
   labels:
     strimzi.io/cluster: strimzi-demo-kraft
 spec:
@@ -34,7 +34,7 @@ spec:
     acls:
       - resource:
           type: topic
-          name: headlamp-demo-basic
+          name: kraft-basic
           patternType: literal
         operations:
           - Read
@@ -42,7 +42,7 @@ spec:
           - Describe
       - resource:
           type: group
-          name: headlamp-demo-
+          name: kraft-
           patternType: prefix
         operations:
           - Read

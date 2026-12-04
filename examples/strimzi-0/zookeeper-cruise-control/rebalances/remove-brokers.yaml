@@ -3,7 +3,7 @@
 apiVersion: kafka.strimzi.io/v1beta2
 kind: KafkaRebalance
 metadata:
-  name: headlamp-demo-remove-brokers
+  name: zk-cc-remove-brokers
   labels:
     strimzi.io/cluster: strimzi-demo-zk-cc
 spec:
