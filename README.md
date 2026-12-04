@@ -86,8 +86,9 @@ The package is also on npm as
   which the operator removes once done. Deleting a rebalance does not stop
   one in progress.
 - A user's password or certificate is read from its Secret only after you
-  confirm a warning. Connector config values that look like credentials stay
-  masked until you ask for them.
+  confirm a warning, and is kept only while the dialog is open. Connector
+  config values that look like credentials stay masked until you ask for
+  them.
 - Connect clusters and pod sets are read-only: a Connect spec is easier to
   keep in YAML, and the operator owns the pod sets.
 - The topology view can edit the Kafka cluster and its node pools as JSON.

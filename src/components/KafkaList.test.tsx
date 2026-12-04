@@ -12,6 +12,8 @@ interface Column {
 const state = vi.hoisted(() => ({
   pools: null as unknown[] | null,
   listeners: new Set<() => void>(),
+  /** The query of each node pool list. */
+  queries: [] as unknown[],
 }));
 
 function setPools(pools: unknown[]) {
@@ -41,7 +43,8 @@ vi.mock('@kinvolk/headlamp-plugin/lib/components/common', () => ({
 
 vi.mock('../resources', () => ({
   KafkaNodePool: {
-    useList: () => {
+    useList: (query: unknown) => {
+      state.queries.push(query);
       const pools = React.useSyncExternalStore(
         listener => {
           state.listeners.add(listener);
@@ -73,6 +76,7 @@ function pool(name: string, replicas: number) {
 beforeEach(() => {
   state.pools = null;
   state.listeners.clear();
+  state.queries = [];
 });
 
 describe('KafkaList', () => {
@@ -83,5 +87,12 @@ describe('KafkaList', () => {
     act(() => setPools([pool('brokers', 3), pool('controllers', 1)]));
 
     expect(screen.getByRole('cell', { name: 'replicas' }).textContent).toBe('4');
+  });
+
+  it('reads the node pools of a row in the namespace of its Kafka cluster', () => {
+    render(<KafkaList />);
+
+    // A user who may read only some namespaces cannot list them everywhere.
+    expect(state.queries).toContainEqual({ cluster: 'east', namespace: 'prod' });
   });
 });
