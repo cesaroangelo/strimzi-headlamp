@@ -95,6 +95,19 @@ Maintainers merge with the "Merge pull request" workflow
 has passed, and gives each commit on `main` the same shape: the pull request
 title, no body, signed by GitHub.
 
+## Dependency updates
+
+The "Dependency update" workflow runs on the 3rd of each month. It moves the
+direct dependencies to the newest versions `package.json` allows, and the
+indirect ones with a known advisory as far as `npm audit fix` can, opens a pull
+request, checks it on Node 22 and 24, and merges it when every check passes.
+When a check fails, the pull request stays open and an issue labelled
+`dependency-update` says so; the next successful update closes both. Start it
+by hand with `gh workflow run dependencies.yml`.
+
+Major versions are not moved: change the range in `package.json` in a pull
+request of your own.
+
 ## Questions
 
 Open an issue.
