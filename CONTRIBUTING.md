@@ -81,6 +81,16 @@ To look at components without a cluster, see [Storybook](docs/STORYBOOK.md).
 - One short line in the present tense: "Add", "Fix", "Update".
 - Explain the reason in the body when the change is not obvious.
 - Do not add trailers such as `Co-Authored-By`. Pull request checks reject them.
+- Commit as yourself: the author and committer of every commit must be the
+  account that opens the pull request. Pull request checks reject commits made
+  under any other identity, such as a tool's.
+
+## Branch names
+
+`type/topic`, in lower case: `fix/replicas-and-secret-cache`,
+`ci/monthly-dependency-update`. The type is one of `feat`, `feature`, `fix`,
+`docs`, `ci`, `chore`, `refactor`, `review`, `release`, `deps` or `port`. Pull
+request checks reject other names.
 
 ## Pull requests
 
@@ -94,6 +104,19 @@ Maintainers merge with the "Merge pull request" workflow
 (`gh workflow run merge-pr.yml -f number=N`). It merges only when every check
 has passed, and gives each commit on `main` the same shape: the pull request
 title, no body, signed by GitHub.
+
+## Dependency updates
+
+The "Dependency update" workflow runs on the 3rd of each month. It moves the
+direct dependencies to the newest versions `package.json` allows, and the
+indirect ones with a known advisory as far as `npm audit fix` can, opens a pull
+request, checks it on Node 22 and 24, and merges it when every check passes.
+When a check fails, the pull request stays open and an issue labelled
+`dependency-update` says so; the next successful update closes both. Start it
+by hand with `gh workflow run dependencies.yml`.
+
+Major versions are not moved: change the range in `package.json` in a pull
+request of your own.
 
 ## Questions
 
