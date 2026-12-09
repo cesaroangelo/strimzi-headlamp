@@ -84,6 +84,9 @@ To look at components without a cluster, see [Storybook](docs/STORYBOOK.md).
 - Commit as yourself: the author and committer of every commit must be the
   account that opens the pull request. Pull request checks reject commits made
   under any other identity, such as a tool's.
+- `main` takes only signed commits, and only through a pull request: a push
+  to it is refused. The commits on your branch need no signature: the merge
+  squashes them into one commit that GitHub signs.
 
 ## Branch names
 
