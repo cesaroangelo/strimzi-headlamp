@@ -81,6 +81,16 @@ To look at components without a cluster, see [Storybook](docs/STORYBOOK.md).
 - One short line in the present tense: "Add", "Fix", "Update".
 - Explain the reason in the body when the change is not obvious.
 - Do not add trailers such as `Co-Authored-By`. Pull request checks reject them.
+- Commit as yourself: the author and committer of every commit must be the
+  account that opens the pull request. Pull request checks reject commits made
+  under any other identity, such as a tool's.
+
+## Branch names
+
+`type/topic`, in lower case: `fix/replicas-and-secret-cache`,
+`ci/monthly-dependency-update`. The type is one of `feat`, `feature`, `fix`,
+`docs`, `ci`, `chore`, `refactor`, `review`, `release`, `deps` or `port`. Pull
+request checks reject other names.
 
 ## Pull requests
 

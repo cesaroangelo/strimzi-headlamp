@@ -10,6 +10,7 @@ on:
 
 permissions:
   contents: read
+  pull-requests: read
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number }}
@@ -70,6 +71,40 @@ jobs:
             exit 1
           fi
           echo "✅ No attribution trailers in commit messages"
+
+      # Branch names say what the change is, as in the history: a type, a
+      # slash and a topic. A name chosen by a tool, not by the change, fails.
+      - name: Check the branch name
+        env:
+          BRANCH: ${{ github.head_ref }}
+        run: |
+          TYPES='feat|feature|fix|docs|ci|chore|refactor|review|release|deps|port'
+          if [[ ! "$BRANCH" =~ ^($TYPES)/[a-z0-9][a-z0-9._-]*$ ]]; then
+            echo "::error::Branch '$BRANCH' is not named type/topic, with type one of: ${TYPES//|/, }"
+            exit 1
+          fi
+          echo "✅ Branch name follows type/topic"
+
+      # The commits of a pull request are its author's, as every commit on
+      # main is the owner's. GitHub's own bots may also commit, and web-flow
+      # commits what is edited on the website. Any other account fails, such
+      # as one a tool commits under.
+      - name: Check commit authors
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NUMBER: ${{ github.event.pull_request.number }}
+          PR_AUTHOR: ${{ github.event.pull_request.user.login }}
+        run: |
+          OTHERS=$(gh api "repos/${GITHUB_REPOSITORY}/pulls/${NUMBER}/commits?per_page=100" \
+            --jq 'def ours($login; $web): $login != null and ($login == env.PR_AUTHOR or ($login | endswith("[bot]")) or ($web and $login == "web-flow"));
+                  .[] | select((ours(.author.login; false) and ours(.committer.login; true)) | not)
+                  | "\(.sha[0:7]) author: \(.author.login // .commit.author.email), committer: \(.committer.login // .commit.committer.email)"')
+          if [ -n "$OTHERS" ]; then
+            echo "::error::Commits not made by ${PR_AUTHOR}. Set git user.name and user.email to your own and rewrite them."
+            echo "$OTHERS"
+            exit 1
+          fi
+          echo "✅ Every commit is by ${PR_AUTHOR}"
 
       # Each release directory holds its own metadata and is never rewritten.
       # A file whose version disagrees with its own archive-url is the state

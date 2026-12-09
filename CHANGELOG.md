@@ -105,6 +105,8 @@ All notable changes to this project will be documented in this file.
   `package.json` allows, and fixes advisories where `npm audit fix` can, runs the pull request checks on Node 22 and 24, and
   merges the update when they pass. When one fails, the pull request stays
   open and an issue says so. Major versions are still moved by hand
+- Pull request checks reject a branch not named `type/topic`, and a commit
+  whose author or committer is not the account that opened it
 
 ## [0.6.0] - 2026-12-01
 
