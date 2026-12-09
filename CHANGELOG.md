@@ -95,6 +95,12 @@ All notable changes to this project will be documented in this file.
 - Development tools: Vitest 5, Prettier 3.10.2 and the React Hooks lint
   rules 7. CI actions run on Node.js 24. `@xyflow/react` stays on 12, the
   version Headlamp itself uses
+- The linter fails on any warning, not only on errors, as in the plugins of
+  the Headlamp project
+- Development tools: `tar` 8 and `webpack-dev-middleware` 7.4.6, forced
+  over the versions `headlamp-plugin` and Storybook ask for, which have
+  known high-severity flaws. The published plugin is not affected: it ships
+  only `@xyflow/react`
 
 ## [0.6.0] - 2026-12-01
 
