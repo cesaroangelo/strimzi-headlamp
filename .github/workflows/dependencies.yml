@@ -1,0 +1,312 @@
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2025-2026 Angelo Cesaro
+
+# Once a month, moves every dependency to the newest version package.json
+# allows, checks the result as a pull request is checked, and merges it.
+# Major versions stay put: package.json pins them, and moving one is a choice
+# for a person.
+#
+# It keeps quiet when all goes well: the pull request it opens is the only
+# notice. When an update fails a check, the pull request stays open and an
+# issue says what broke, so the update waits for a person.
+#
+# It needs "Allow GitHub Actions to create and approve pull requests" in
+# Settings → Actions → General. main takes only signed commits from pull
+# requests, so the update cannot be pushed to it directly.
+name: Dependency update
+
+on:
+  schedule:
+    - cron: '37 4 3 * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: dependency-update
+  cancel-in-progress: false
+
+jobs:
+  update:
+    name: Update dependencies
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+      pull-requests: write
+    outputs:
+      changed: ${{ steps.commit.outputs.changed }}
+      sha: ${{ steps.commit.outputs.sha }}
+      number: ${{ steps.pr.outputs.number }}
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Setup Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24.x'
+
+      # Not npm update: on this tree npm needs more than 15 minutes to
+      # resolve every indirect dependency again. Instead, as Dependabot does,
+      # move each direct dependency to the newest version its range allows
+      # ("wanted"); indirect ones follow them, and npm audit fix moves those
+      # with an advisory. npm outdated exits 1 when it finds something, and
+      # npm audit fix while advisories it cannot fix remain: neither is a
+      # failure here.
+      - name: Update within the ranges of package.json
+        run: |
+          cp package-lock.json "$RUNNER_TEMP/old-lock.json"
+          npm ci --no-audit --no-fund
+          npm outdated --json > "$RUNNER_TEMP/outdated.json" || true
+          SPECS=$(node -e '
+            const o = JSON.parse(require("fs").readFileSync(process.argv[1], "utf8") || "{}");
+            console.log(Object.entries(o)
+              .filter(([, v]) => v.current && v.wanted && v.wanted !== v.current)
+              .map(([n, v]) => `${n}@${v.wanted}`).join(" "));
+          ' "$RUNNER_TEMP/outdated.json")
+          echo "Direct updates: ${SPECS:-none}"
+          if [ -n "$SPECS" ]; then
+            # Word splitting is wanted: one argument per package.
+            # shellcheck disable=SC2086
+            npm install --no-audit --no-fund $SPECS
+          fi
+          npm audit fix --no-fund || true
+
+      # A new icon set version or a new runtime dependency changes the
+      # bundled icons and the licence notices. pr-check.yml requires both to
+      # match, so regenerate them here.
+      - name: Regenerate icons and licence notices
+        run: npm run icons
+
+      - name: Describe the changes
+        run: |
+          node - "$RUNNER_TEMP/old-lock.json" > "$RUNNER_TEMP/body.md" <<'JS'
+          const fs = require('fs');
+          const before = JSON.parse(fs.readFileSync(process.argv[2])).packages;
+          const after = JSON.parse(fs.readFileSync('package-lock.json')).packages;
+          const pkg = JSON.parse(fs.readFileSync('package.json'));
+          const direct = new Set([
+            ...Object.keys(pkg.dependencies || {}),
+            ...Object.keys(pkg.devDependencies || {}),
+          ]);
+          const name = key => key.slice(key.lastIndexOf('node_modules/') + 13);
+          const rows = [];
+          let others = 0;
+          for (const key of new Set([...Object.keys(before), ...Object.keys(after)])) {
+            if (!key) continue;
+            const was = before[key]?.version;
+            const now = after[key]?.version;
+            if (was === now) continue;
+            if (key === `node_modules/${name(key)}` && direct.has(name(key))) {
+              const shipped = name(key) in (pkg.dependencies || {}) ? ' (ships in the plugin)' : '';
+              rows.push(`| \`${name(key)}\`${shipped} | ${was || '-'} | ${now || '-'} |`);
+            } else {
+              others++;
+            }
+          }
+          console.log('Monthly update to the newest versions package.json allows. No major version moves.');
+          console.log('Made by the "Dependency update" workflow, which merges it once its checks pass.\n');
+          if (rows.length) {
+            console.log('| Package | From | To |\n| --- | --- | --- |');
+            console.log(rows.sort().join('\n'));
+            console.log('');
+          }
+          console.log(`Indirect dependencies changed: ${others}.`);
+          JS
+          cat "$RUNNER_TEMP/body.md" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Commit to a new branch
+        id: commit
+        run: |
+          if git diff --quiet; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            echo "✅ Everything is up to date"
+            exit 0
+          fi
+          BRANCH="deps/update-$(date -u +%Y-%m)-${GITHUB_RUN_NUMBER}"
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git switch -c "$BRANCH"
+          git commit -am "Update dependencies"
+          git push origin "$BRANCH"
+          echo "changed=true" >> "$GITHUB_OUTPUT"
+          echo "branch=$BRANCH" >> "$GITHUB_OUTPUT"
+          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+
+      # A pull request opened with this job's token starts no workflow, so
+      # the checks run in the job below instead of in pr-check.yml.
+      - name: Open a pull request
+        id: pr
+        if: steps.commit.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BRANCH: ${{ steps.commit.outputs.branch }}
+        run: |
+          NUMBER=$(gh api "repos/${GITHUB_REPOSITORY}/pulls" \
+            -f title="Update dependencies" -f head="$BRANCH" -f base=main \
+            -F body=@"$RUNNER_TEMP/body.md" --jq .number)
+          echo "number=$NUMBER" >> "$GITHUB_OUTPUT"
+          echo "Opened #$NUMBER"
+
+  check:
+    name: Check (Node.js ${{ matrix.node-version }})
+    needs: update
+    if: needs.update.outputs.changed == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      matrix:
+        node-version: [22.x, 24.x]
+    steps:
+      - name: Checkout the update
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.update.outputs.sha }}
+
+      - name: Setup Node.js ${{ matrix.node-version }}
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ matrix.node-version }}
+
+      - name: Install dependencies
+        run: npm ci --no-fund
+
+      # Stricter than pr-check.yml, where this is a warning: nothing merges
+      # without a person while a shipped dependency has a known advisory.
+      - name: Audit shipped dependencies
+        run: npm audit --omit=dev --audit-level=moderate
+
+      - name: Check the bundled icons and licence notices are up to date
+        run: |
+          npm run icons
+          git diff --exit-code -- src/icons.ts THIRD-PARTY-LICENSES.md
+
+      - name: Run linter
+        run: npm run lint
+
+      - name: Check formatting
+        run: npm run format:check
+
+      - name: Type check
+        run: npm run tsc
+
+      - name: Run tests
+        run: npm run test
+
+      - name: Build plugin
+        run: npm run build
+
+      # The release builds the archive with the same tool.
+      - name: Package plugin
+        run: |
+          npm run package
+          ls *.tar.gz
+
+  merge:
+    name: Merge
+    needs: [update, check]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      pull-requests: write
+      actions: write
+      issues: write
+    steps:
+      # Same shape as merge-pr.yml: squashed, the pull request title, no
+      # body, signed by GitHub. The sha makes GitHub refuse the merge if the
+      # branch moved after the checks.
+      - name: Squash and merge
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NUMBER: ${{ needs.update.outputs.number }}
+          SHA: ${{ needs.update.outputs.sha }}
+        run: |
+          gh api -X PUT "repos/${GITHUB_REPOSITORY}/pulls/${NUMBER}/merge" \
+            -f merge_method=squash \
+            -f sha="$SHA" \
+            -f commit_title="Update dependencies (#${NUMBER})" \
+            -f commit_message="" --jq '"merged as " + .sha'
+
+      - name: Delete the merged branch
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NUMBER: ${{ needs.update.outputs.number }}
+        run: |
+          BRANCH=$(gh api "repos/${GITHUB_REPOSITORY}/pulls/${NUMBER}" --jq .head.ref)
+          gh api -X DELETE "repos/${GITHUB_REPOSITORY}/git/refs/heads/${BRANCH}"
+
+      # An earlier update that failed is replaced by this one.
+      - name: Close earlier updates and the failure issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NUMBER: ${{ needs.update.outputs.number }}
+        run: |
+          gh api "repos/${GITHUB_REPOSITORY}/pulls?state=open&per_page=100" \
+            --jq '.[] | select(.head.ref | startswith("deps/update-")) | "\(.number) \(.head.ref)"' |
+          while read -r OLD BRANCH; do
+            gh api "repos/${GITHUB_REPOSITORY}/issues/${OLD}/comments" \
+              -f body="Replaced by #${NUMBER}, which passed its checks." > /dev/null
+            gh api -X PATCH "repos/${GITHUB_REPOSITORY}/pulls/${OLD}" -f state=closed > /dev/null
+            gh api -X DELETE "repos/${GITHUB_REPOSITORY}/git/refs/heads/${BRANCH}" || true
+            echo "closed #${OLD}"
+          done
+          gh api "repos/${GITHUB_REPOSITORY}/issues?state=open&labels=dependency-update&per_page=100" \
+            --jq '.[] | select(.pull_request == null) | .number' |
+          while read -r ISSUE; do
+            gh api "repos/${GITHUB_REPOSITORY}/issues/${ISSUE}/comments" \
+              -f body="Fixed: #${NUMBER} passed its checks and is merged." > /dev/null
+            gh api -X PATCH "repos/${GITHUB_REPOSITORY}/issues/${ISSUE}" \
+              -f state=closed -f state_reason=completed > /dev/null
+            echo "closed issue #${ISSUE}"
+          done
+
+      # A merge made with this job's token starts no workflow. Start the ones
+      # that follow a push to main, as merge-pr.yml does.
+      - name: Start the workflows that follow a merge
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for WORKFLOW in test.yml badges.yml; do
+            gh api -X POST "repos/${GITHUB_REPOSITORY}/actions/workflows/${WORKFLOW}/dispatches" -f ref=main
+            echo "started ${WORKFLOW}"
+          done
+
+  # The only notice besides the pull request: an issue, which GitHub mails to
+  # those who watch the repository. A second failure comments on the open
+  # issue instead of opening another.
+  report:
+    name: Report a failure
+    needs: [update, check, merge]
+    if: failure()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      issues: write
+    steps:
+      - name: Open or update the issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NUMBER: ${{ needs.update.outputs.number }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          if [ -n "$NUMBER" ]; then
+            WHAT="The update in #${NUMBER} was not merged: a check failed, or GitHub refused the merge. It stays open until a person fixes or closes it, or a later update passes."
+          else
+            WHAT="The update could not be prepared. If the log says GitHub Actions may not create pull requests, turn on \"Allow GitHub Actions to create and approve pull requests\" in Settings → Actions → General."
+          fi
+          BODY=$(printf '%s\n\nRun: %s\n' "$WHAT" "$RUN_URL")
+          gh api "repos/${GITHUB_REPOSITORY}/labels" -f name=dependency-update \
+            -f color=d4c5f9 -f description="Monthly dependency update" > /dev/null 2>&1 || true
+          ISSUE=$(gh api "repos/${GITHUB_REPOSITORY}/issues?state=open&labels=dependency-update&per_page=100" \
+            --jq '[.[] | select(.pull_request == null)][0].number // empty')
+          if [ -n "$ISSUE" ]; then
+            gh api "repos/${GITHUB_REPOSITORY}/issues/${ISSUE}/comments" -f body="$BODY" > /dev/null
+            echo "commented on #${ISSUE}"
+          else
+            gh api "repos/${GITHUB_REPOSITORY}/issues" -f title="The monthly dependency update failed" \
+              -f body="$BODY" -f "labels[]=dependency-update" --jq '"opened #" + (.number|tostring)'
+          fi
