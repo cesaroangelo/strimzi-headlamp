@@ -2,111 +2,88 @@
 
 All notable changes to this project will be documented in this file.
 
-## [Unreleased]
+## [0.7.0] - 2026-12-11
 
 ### Added
-- Kafka rebalances with Cruise Control: a list and a page with the state,
-  the proposal and the progress of a running rebalance. Create one in `full`,
-  `add-brokers` or `remove-brokers` mode; approve, refresh or stop it
-- `examples/` replaces `test-files/`: Kafka clusters for Strimzi 1.0 and
-  later and for 0.x, with and without Cruise Control, and with ZooKeeper for
-  0.45 and earlier. `examples/strimzi.sh` installs the operator at a chosen
-  version and deploys a use case. Pull request checks validate every file
-  against the CRDs of Strimzi 1.3.0, 0.51.0 and 0.45.1
-- Restart the pods of a node pool, or a single pod. The plugin sets the
-  annotation the operator reads, and the operator restarts them one at a time
+- Kafka rebalances with Cruise Control. A list and a page show the state,
+  the proposal and the progress of a running rebalance. Create one in
+  `full`, `add-brokers` or `remove-brokers` mode, then approve, refresh or
+  stop it
+- Rolling restart of a node pool or of a single pod. The plugin sets the
+  annotation the operator reads, and the operator restarts the pods one at a
+  time
 - Pause and resume reconciliation of a Kafka cluster. A paused cluster shows
-  the status Paused
-- A warning when a scale or a restart waits for a paused cluster
-- The topic and user forms warn when the Kafka cluster runs no Topic or
-  User Operator, or has no authorization for ACL rules: such a resource
-  never becomes ready
+  the status Paused, and scaling or restarting it warns that the change
+  waits until it resumes
+- The topic and user forms warn when the resource would never become ready:
+  the Kafka cluster runs no Topic or User Operator, or has no authorization
+  for ACL rules
+- Kafka examples for every use case in `examples/`: Strimzi 1.0 and later
+  and 0.x, with and without Cruise Control, and ZooKeeper for 0.45 and
+  earlier. `examples/strimzi.sh` installs the operator at a chosen version
+  and deploys a use case
 
 ### Fixed
-- The sample user with ACL rules never became ready: the sample clusters had
-  no authorization. They now use SCRAM and TLS authentication and simple
-  authorization
-- The demo script failed on Strimzi 1.0 and later, which serve only
-  `kafka.strimzi.io/v1`
-- The topology now shows the ZooKeeper pods of a cluster that also has node
-  pools
-- The status chip of a pod in the topology is no longer cut off at the bottom
+- Map: a dialog open in the side panel of a node closed at each update of
+  the list. A render error in the panel now stays in the panel
+- Map: with several clusters in view, a topic, user, node pool or connector
+  could be linked to a Kafka or Connect cluster of the same name on another
+  cluster
+- Kafka Clusters: the Replicas column showed no count before the node pools
+  had loaded, or to a user who may list them only in some namespaces
+- Lists: the buttons of a row followed the object as it was first shown, so
+  Edit could open a form with old values
+- Lists: the Actions column is as wide as its buttons. In Kafka Users, View
+  Secret no longer wraps and Delete is no longer cut off
+- Icons work without internet access. The plugin bundles them, where
+  Headlamp would fetch them from the Iconify API
+- Topology: the ZooKeeper pods of a cluster with node pools are shown, and
+  the status chip of a pod is no longer cut off. Its styles no longer change
+  Headlamp's own map
+- User page: ACL rules in the `v1beta2` form, with a single `operation`,
+  showed no operation. The controller mutation rate quota is shown
+- Deleting a topic the operator does not manage now says that the topic
+  stays in Kafka
+- Names such as `a..b` passed the form check and failed on the API server
+- Dialogs no longer show, for one frame, the state of their previous opening
 - `deploy/headlamp-minimal.yaml` did not grant access to node pools, Connect
   clusters, connectors, pod sets, pods and events, so half of the plugin
-  showed permission errors with it. It now also lets Headlamp patch pods, to
-  restart them, manage rebalances, and read ConfigMaps for their progress
+  showed permission errors. It also covers the new restart and rebalance
+  actions
 - The local testing guide pointed the Headlamp server at `dist`, which it
   cannot load. It now uses the unpacked release archive
-- The KRaft sample cluster pinned a Kafka version that current Strimzi
-  releases no longer support
-- With several clusters in view, the map could link a topic, user, node
-  pool or connector to a Kafka or Connect cluster of the same name on
-  another cluster
-- Kafka Clusters: the Replicas column showed `-` until you left the page
-  and came back, because the table kept the value it computed before the
-  node pools had loaded
-- Lists: the buttons of a row followed the object as it was first shown. A
-  rebalance already running still offered Approve, and Edit opened a form
-  with old values
-- Lists: the Actions column is as wide as its buttons. In Kafka Users,
-  View Secret no longer wraps and Delete is no longer cut off
-- Icons work without internet access: the plugin bundles them, where
-  Headlamp would fetch them from the Iconify API. Their licences are in
-  `THIRD-PARTY-LICENSES.md`, which `npm run icons` keeps up to date
-- Examples: the topics, users and rebalances of different use cases had the
-  same names, so deploying two use cases in one namespace moved them to the
-  last cluster. Each use case now names them after itself, such as
-  `kraft-basic` or `zk-cc-full`
-- Map: the side panel of a node was rebuilt at each update of the list, so
-  a dialog open in it closed. A render error in the panel now stays in the
-  panel
-- Connectors: `sasl.jaas.config`, `ssl.keystore.key` and passwords inside
-  values, such as `mongodb://user:password@host`, are masked. A value that
-  only references a Secret, such as `${secrets:ns/db:password}`, is shown
-- Kafka Users: with several clusters in view, View Secret checked the
-  permission on the first cluster, not on the user's
-- User page: ACL rules in the `v1beta2` form, with one `operation`, showed
-  no operation. The controller mutation rate quota is shown
-- Deleting a topic the operator does not manage says that it stays in Kafka
-- Names such as `a..b` passed the form check and failed on the API server
-- Dialogs no longer show, for one frame, the state of their previous
-  opening
-- The topology's style changes no longer apply to Headlamp's own map
-- Kafka Clusters: the Replicas column showed `-` to a user who may list node
-  pools only in some namespaces. Each row now reads the node pools of its
-  own namespace
-- View Secret: the Secret stayed in Headlamp's cache, and was watched, after
-  the dialog closed. It is now read once and kept only while the dialog is
-  open
 
 ### Changed
-- The topology code is split into a layout, its drawing and the data it
-  reads, with tests for each. A node pool whose pod set is missing takes less
-  space, and ZooKeeper pods show the role ZooKeeper
-- The topology has a real Storybook story
-- Shorter README, with a new section on what the plugin changes in your
-  resources. Commands and code layout moved to `CONTRIBUTING.md`
-- The demo walkthrough uses `examples/strimzi.sh`
-- Notifications use MUI's Snackbar and Alert, like the rest of Headlamp, in
-  place of a custom component
-- The Storybook guide is rewritten for this plugin and moved to
+- `examples/` replaces `test-files/` and the demo script. The old samples
+  had a user that never became ready, a Kafka version Strimzi no longer
+  supports, and a script that failed on Strimzi 1.0
+- `deploy/` runs Headlamp 0.46.0
+- Notifications use MUI's Snackbar and Alert, like the rest of Headlamp
+- Shorter README, with a section on what the plugin changes in your
+  resources. Development guides moved to `CONTRIBUTING.md` and
   `docs/STORYBOOK.md`
-- `deploy/` runs Headlamp 0.46.0, the latest release
-- Development tools: Vitest 5, Prettier 3.10.2 and the React Hooks lint
-  rules 7. CI actions run on Node.js 24. `@xyflow/react` stays on 12, the
-  version Headlamp itself uses
-- The linter fails on any warning, not only on errors, as in the plugins of
-  the Headlamp project
-- Development tools: `tar` 8 and `webpack-dev-middleware` 7.4.6, forced
-  over the versions `headlamp-plugin` and Storybook ask for, which have
-  known high-severity flaws. The published plugin is not affected: it ships
-  only `@xyflow/react`
-- A monthly workflow updates the direct dependencies to the newest versions
-  `package.json` allows, and fixes advisories where `npm audit fix` can, runs the pull request checks on Node 22 and 24, and
-  merges the update when they pass. When one fails, the pull request stays
-  open and an issue says so. Major versions are still moved by hand
-- Pull request checks reject a branch not named `type/topic`, and a commit
-  whose author or committer is not the account that opened it
+- The topology code is split into layout, drawing and data, with tests and
+  a Storybook story
+- Development tools: Vitest 5, Prettier 3.10.2, React Hooks lint rules 7 and
+  CI actions on Node.js 24. `@xyflow/react` stays on 12, the version Headlamp
+  itself uses
+- Project checks: the linter fails on any warning, pull requests need a
+  `type/topic` branch and commits by their author, and a monthly workflow
+  updates the dependencies
+
+### Security
+- Connectors: `sasl.jaas.config`, `ssl.keystore.key` and passwords inside
+  values, such as `mongodb://user:password@host`, were shown in clear text.
+  They are now masked; a value that only references a Secret, such as
+  `${secrets:ns/db:password}`, is shown
+- View Secret keeps the Secret only while the dialog is open. Before, it
+  stayed in Headlamp's cache, and was watched, after the dialog closed
+- View Secret checks the permission on the user's own cluster. With several
+  clusters in view, it used the first one
+- Build tools only: the critical Vitest and Tinypool advisories are fixed,
+  and `tar` 8 and `webpack-dev-middleware` 7.4.6 replace versions with
+  high-severity flaws. No high or critical advisory is left; the published
+  plugin has none
 
 ## [0.6.0] - 2026-12-01
 
