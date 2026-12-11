@@ -1,0 +1,128 @@
+version: 0.7.0
+name: headlamp_strimzi
+displayName: Strimzi
+createdAt: 2026-12-11T17:08:12Z
+description: A Headlamp plugin for managing Strimzi (Apache Kafka on Kubernetes) resources
+logoURL: https://raw.githubusercontent.com/strimzi/strimzi-kafka-operator/main/documentation/logo/strimzi_logo.png
+license: Apache-2.0
+homeURL: https://github.com/cesaroangelo/strimzi-headlamp
+keywords:
+  - headlamp
+  - headlamp-plugin
+  - kubernetes
+  - strimzi
+  - kafka
+screenshots:
+  - title: Plugin Demo
+    url: https://img.youtube.com/vi/MNt28s6b5d8/sddefault.jpg
+readme: |
+  # Strimzi Headlamp Plugin
+
+  Manage [Strimzi](https://strimzi.io/) resources — Apache Kafka on Kubernetes —
+  from the [Headlamp](https://headlamp.dev/) UI.
+
+  [![Demo](https://img.youtube.com/vi/MNt28s6b5d8/sddefault.jpg)](https://www.youtube.com/watch?v=MNt28s6b5d8)
+
+  ## Features
+
+  - **Kafka clusters** — status, version, node count, listener addresses, KRaft
+    or ZooKeeper mode, and a live topology of node pools and pods; pause and
+    resume reconciliation
+  - **Node pools** — roles, storage, node IDs and pods; scale, and restart the
+    whole pool or a single pod
+  - **Rebalances** — create a Cruise Control rebalance, read its proposal,
+    approve, refresh or stop it, and follow its progress
+  - **Topics** — create, edit and delete: partitions, replicas, retention,
+    compression and min in-sync replicas
+  - **Users** — create, edit and delete: SCRAM-SHA-512 or TLS authentication,
+    allow and deny ACL rules, and quotas; view the generated password or
+    certificate
+  - **Connect clusters** — replicas, version, bootstrap servers, REST endpoint
+    and connector plugins
+  - **Connectors** — desired and runtime state, tasks, and the error of a failed
+    one; pause, resume or restart the connector or a single task
+  - **Resource map** — Strimzi resources on Headlamp's map, linked to their
+    cluster
+  - **Several clusters** — every action goes to the cluster of the row you act on
+  - **Permissions** — an action shows only when you may run it
+
+  ## Requirements
+
+  - Headlamp 0.30 or later
+  - A cluster running the Strimzi operator. Both API versions work: `v1beta2` on
+    Strimzi 0.x, and `v1` on Strimzi 1.0 and later. The plugin uses the one the
+    cluster serves.
+
+  ## Documentation
+
+  Install steps, supported resources and guides are in the
+  [project README](https://github.com/cesaroangelo/strimzi-headlamp#readme).
+maintainers:
+  - name: Angelo Cesaro
+    email: cesaro.angelo@gmail.com
+provider:
+  name: Angelo Cesaro
+changes:
+  - kind: added
+    description: "Kafka rebalances with Cruise Control"
+  - kind: added
+    description: "Rolling restart of a node pool or of a single pod"
+  - kind: added
+    description: "Pause and resume reconciliation of a Kafka cluster"
+  - kind: added
+    description: "The topic and user forms warn when the resource would never become ready: the Kafka cluster runs no Topic or User Operator, or has no authorization for ACL rules"
+  - kind: added
+    description: "Kafka examples for every use case in examples/: Strimzi 1.0 and later and 0.x, with and without Cruise Control, and ZooKeeper for 0.45 and earlier"
+  - kind: fixed
+    description: "Map: a dialog open in the side panel of a node closed at each update of the list"
+  - kind: fixed
+    description: "Map: with several clusters in view, a topic, user, node pool or connector could be linked to a Kafka or Connect cluster of the same name on another cluster"
+  - kind: fixed
+    description: "Kafka Clusters: the Replicas column showed no count before the node pools had loaded, or to a user who may list them only in some namespaces"
+  - kind: fixed
+    description: "Lists: the buttons of a row followed the object as it was first shown, so Edit could open a form with old values"
+  - kind: fixed
+    description: "Lists: the Actions column is as wide as its buttons"
+  - kind: fixed
+    description: "Icons work without internet access"
+  - kind: fixed
+    description: "Topology: the ZooKeeper pods of a cluster with node pools are shown, and the status chip of a pod is no longer cut off"
+  - kind: fixed
+    description: "User page: ACL rules in the v1beta2 form, with a single operation, showed no operation"
+  - kind: fixed
+    description: "Deleting a topic the operator does not manage now says that the topic stays in Kafka"
+  - kind: fixed
+    description: "Names such as a..b passed the form check and failed on the API server"
+  - kind: fixed
+    description: "Dialogs no longer show, for one frame, the state of their previous opening"
+  - kind: fixed
+    description: "deploy/headlamp-minimal.yaml did not grant access to node pools, Connect clusters, connectors, pod sets, pods and events, so half of the plugin showed permission errors"
+  - kind: fixed
+    description: "The local testing guide pointed the Headlamp server at dist, which it cannot load"
+  - kind: changed
+    description: "examples/ replaces test-files/ and the demo script"
+  - kind: changed
+    description: "deploy/ runs Headlamp 0.46.0"
+  - kind: changed
+    description: "Notifications use MUI's Snackbar and Alert, like the rest of Headlamp"
+  - kind: changed
+    description: "Shorter README, with a section on what the plugin changes in your resources"
+  - kind: changed
+    description: "The topology code is split into layout, drawing and data, with tests and a Storybook story"
+  - kind: changed
+    description: "Development tools: Vitest 5, Prettier 3.10.2, React Hooks lint rules 7 and CI actions on Node.js 24"
+  - kind: changed
+    description: "Project checks: the linter fails on any warning, pull requests need a type/topic branch and commits by their author, and a monthly workflow updates the dependencies"
+  - kind: security
+    description: "Connectors: sasl.jaas.config, ssl.keystore.key and passwords inside values, such as mongodb://user:password@host, were shown in clear text"
+  - kind: security
+    description: "View Secret keeps the Secret only while the dialog is open"
+  - kind: security
+    description: "View Secret checks the permission on the user's own cluster"
+  - kind: security
+    description: "Build tools only: the critical Vitest and Tinypool advisories are fixed, and tar 8 and webpack-dev-middleware 7.4.6 replace versions with high-severity flaws"
+annotations:
+  headlamp/plugin/archive-url: https://github.com/cesaroangelo/strimzi-headlamp/releases/download/v0.7.0/acesaro-strimzi-headlamp-0.7.0.tar.gz
+  headlamp/plugin/archive-checksum: "sha256:95be6a93677db47af193e3cb06d4d27b237d99d4ab9c2c9066ecf7a308e961df"
+  headlamp/plugin/version-compat: ">=0.30"
+  headlamp/plugin/distro-compat: in-cluster,web,docker-desktop,desktop
