@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file.
 
+## [Unreleased]
+
+### Changed
+- The README and the Artifact Hub page link the new demo video, which
+  shows the 0.7.0 features
+
 ## [0.7.0] - 2026-12-11
 
 ### Added

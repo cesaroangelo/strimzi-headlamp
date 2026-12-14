@@ -13,7 +13,7 @@
 Manage [Strimzi](https://strimzi.io/) resources — Apache Kafka on Kubernetes —
 from the [Headlamp](https://headlamp.dev/) UI.
 
-[![Demo](https://img.youtube.com/vi/MNt28s6b5d8/sddefault.jpg)](https://www.youtube.com/watch?v=MNt28s6b5d8)
+[![Demo](https://img.youtube.com/vi/4C3G2nlnKys/maxresdefault.jpg)](https://www.youtube.com/watch?v=4C3G2nlnKys)
 
 ## Features
 
