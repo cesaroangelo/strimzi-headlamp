@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 260" width="720" height="260" role="img" aria-label="Release downloads: 569 on 2026-12-13">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 260" width="720" height="260" role="img" aria-label="Release downloads: 574 on 2026-12-14">
 <style>
 svg{--fg:#1f2328;--muted:#59636e;--grid:#d1d9e0;--line:#0969da;--bg:#ffffff}
 @media (prefers-color-scheme:dark){svg{--fg:#f0f6fc;--muted:#9198a1;--grid:#3d444d;--line:#4493f8;--bg:#0d1117}}
@@ -14,7 +14,7 @@ text{font:12px -apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-
 </style>
 <rect width="720" height="260" rx="6" class="bg"/>
 <text class="title" x="56" y="22">Release downloads</text>
-<text x="696" y="22" text-anchor="end"><tspan class="value">569</tspan> total</text>
+<text x="696" y="22" text-anchor="end"><tspan class="value">574</tspan> total</text>
 <line class="grid" x1="56" x2="696" y1="220.0" y2="220.0"/>
 <text x="48" y="224.0" text-anchor="end">0</text>
 <line class="grid" x1="56" x2="696" y1="175.0" y2="175.0"/>
@@ -25,15 +25,15 @@ text{font:12px -apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-
 <text x="48" y="89.0" text-anchor="end">600</text>
 <line class="grid" x1="56" x2="696" y1="40.0" y2="40.0"/>
 <text x="48" y="44.0" text-anchor="end">800</text>
-<line class="mark" x1="306.4" x2="306.4" y1="40" y2="220"/>
-<text x="310.4" y="52">v0.5.3</text>
-<line class="mark" x1="362.1" x2="362.1" y1="40" y2="220"/>
-<text x="366.1" y="52">v0.6.0</text>
-<line class="mark" x1="640.3" x2="640.3" y1="40" y2="220"/>
-<text x="644.3" y="52">v0.7.0</text>
-<polygon class="area" points="56.0,220 56.0,103.2 83.8,103.0 111.7,102.8 139.5,102.3 167.3,102.3 195.1,101.7 223.0,101.2 250.8,101.2 278.6,101.2 306.4,100.1 334.3,99.8 362.1,98.5 389.9,97.2 417.7,97.2 445.6,96.5 473.4,96.5 501.2,96.2 529.0,96.2 556.9,96.0 584.7,95.3 612.5,94.7 640.3,92.9 668.2,92.0 696.0,92.0 696.0,220"/>
-<polyline class="line" points="56.0,103.2 83.8,103.0 111.7,102.8 139.5,102.3 167.3,102.3 195.1,101.7 223.0,101.2 250.8,101.2 278.6,101.2 306.4,100.1 334.3,99.8 362.1,98.5 389.9,97.2 417.7,97.2 445.6,96.5 473.4,96.5 501.2,96.2 529.0,96.2 556.9,96.0 584.7,95.3 612.5,94.7 640.3,92.9 668.2,92.0 696.0,92.0"/>
-<circle class="dot" cx="696.0" cy="92.0" r="4"/>
+<line class="mark" x1="296.0" x2="296.0" y1="40" y2="220"/>
+<text x="300.0" y="52">v0.5.3</text>
+<line class="mark" x1="349.3" x2="349.3" y1="40" y2="220"/>
+<text x="353.3" y="52">v0.6.0</text>
+<line class="mark" x1="616.0" x2="616.0" y1="40" y2="220"/>
+<text x="620.0" y="52">v0.7.0</text>
+<polygon class="area" points="56.0,220 56.0,103.2 82.7,103.0 109.3,102.8 136.0,102.3 162.7,102.3 189.3,101.7 216.0,101.2 242.7,101.2 269.3,101.2 296.0,100.1 322.7,99.8 349.3,98.5 376.0,97.2 402.7,97.2 429.3,96.5 456.0,96.5 482.7,96.2 509.3,96.2 536.0,96.0 562.7,95.3 589.3,94.7 616.0,92.9 642.7,92.0 669.3,92.0 696.0,90.8 696.0,220"/>
+<polyline class="line" points="56.0,103.2 82.7,103.0 109.3,102.8 136.0,102.3 162.7,102.3 189.3,101.7 216.0,101.2 242.7,101.2 269.3,101.2 296.0,100.1 322.7,99.8 349.3,98.5 376.0,97.2 402.7,97.2 429.3,96.5 456.0,96.5 482.7,96.2 509.3,96.2 536.0,96.0 562.7,95.3 589.3,94.7 616.0,92.9 642.7,92.0 669.3,92.0 696.0,90.8"/>
+<circle class="dot" cx="696.0" cy="90.8" r="4"/>
 <text x="56" y="246">Nov 20, 2026</text>
-<text x="696" y="246" text-anchor="end">Dec 13, 2026</text>
+<text x="696" y="246" text-anchor="end">Dec 14, 2026</text>
 </svg>
