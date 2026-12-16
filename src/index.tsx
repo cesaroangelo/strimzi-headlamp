@@ -21,6 +21,10 @@ import { KafkaConnectDetail } from './components/connects/Detail';
 import { KafkaConnectList } from './components/KafkaConnectList';
 import { KafkaConnectorDetail } from './components/connectors/Detail';
 import { KafkaConnectorList } from './components/KafkaConnectorList';
+import { KafkaMirrorMaker2Detail } from './components/mirrormaker2s/Detail';
+import { KafkaMirrorMaker2List } from './components/KafkaMirrorMaker2List';
+import { KafkaBridgeDetail } from './components/bridges/Detail';
+import { KafkaBridgeList } from './components/KafkaBridgeList';
 import { StrimziErrorBoundary } from './components/StrimziErrorBoundary';
 import { strimziSource } from './mapView';
 import { registerIcons } from './icons';
@@ -104,6 +108,22 @@ registerRoute({
   component: safe(KafkaConnectorList),
 });
 
+registerRoute({
+  path: '/strimzi/mirrormaker2s',
+  sidebar: 'mirrormaker2s',
+  name: 'Kafka MirrorMaker 2',
+  exact: true,
+  component: safe(KafkaMirrorMaker2List),
+});
+
+registerRoute({
+  path: '/strimzi/bridges',
+  sidebar: 'bridges',
+  name: 'Kafka Bridges',
+  exact: true,
+  component: safe(KafkaBridgeList),
+});
+
 // Detail routes (used by ResourceListView name link and direct navigation)
 registerRoute({
   path: '/strimzi/kafkas/:namespace/:name',
@@ -159,6 +179,22 @@ registerRoute({
   name: 'Kafka Connector',
   exact: true,
   component: safe(KafkaConnectorDetail),
+});
+
+registerRoute({
+  path: '/strimzi/mirrormaker2s/:namespace/:name',
+  sidebar: 'mirrormaker2s',
+  name: 'Kafka MirrorMaker 2',
+  exact: true,
+  component: safe(KafkaMirrorMaker2Detail),
+});
+
+registerRoute({
+  path: '/strimzi/bridges/:namespace/:name',
+  sidebar: 'bridges',
+  name: 'Kafka Bridge',
+  exact: true,
+  component: safe(KafkaBridgeDetail),
 });
 
 // Register sidebar entries
@@ -219,6 +255,20 @@ registerSidebarEntry({
   url: '/strimzi/connectors',
 });
 
+registerSidebarEntry({
+  parent: 'strimzi',
+  name: 'mirrormaker2s',
+  label: 'Kafka MirrorMaker 2',
+  url: '/strimzi/mirrormaker2s',
+});
+
+registerSidebarEntry({
+  parent: 'strimzi',
+  name: 'bridges',
+  label: 'Kafka Bridges',
+  url: '/strimzi/bridges',
+});
+
 // Register Strimzi resources as nodes on Headlamp's Map view, with edges
 // connecting topics/users/connectors to the Kafka cluster they target.
 registerMapSource(strimziSource);
@@ -257,5 +307,15 @@ registerKindIcon('KafkaRebalance', {
 
 registerKindIcon('KafkaConnector', {
   icon: <Icon icon="mdi:swap-horizontal" width="70%" height="70%" />,
+  color: STRIMZI_BLUE,
+});
+
+registerKindIcon('KafkaMirrorMaker2', {
+  icon: <Icon icon="mdi:mirror-variant" width="70%" height="70%" />,
+  color: STRIMZI_BLUE,
+});
+
+registerKindIcon('KafkaBridge', {
+  icon: <Icon icon="mdi:bridge" width="70%" height="70%" />,
   color: STRIMZI_BLUE,
 });

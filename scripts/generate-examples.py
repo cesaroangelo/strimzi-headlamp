@@ -153,6 +153,154 @@ spec:
           - Read
 """
 
+def broad_user(gen, cluster, name, cluster_acl=False):
+    """A SCRAM user who may do anything with every topic and group: enough to
+    try a client of Kafka, too much for production."""
+    acls = ""
+    for kind in ("topic", "group"):
+        acls += f"""      - resource:
+          type: {kind}
+          name: "*"
+          patternType: literal
+        operations:
+          - All
+"""
+    if cluster_acl:
+        acls += """      - resource:
+          type: cluster
+        operations:
+          - All
+"""
+    return f"""---
+apiVersion: {api(gen)}
+kind: KafkaUser
+metadata:
+  name: {name}
+  labels:
+    strimzi.io/cluster: {cluster}
+spec:
+  authentication:
+    type: scram-sha-512
+  authorization:
+    type: simple
+    acls:
+{acls}"""
+
+def scram(username, indent):
+    pad = " " * indent
+    return (f"{pad}authentication:\n"
+            f"{pad}  type: scram-sha-512\n"
+            f"{pad}  username: {username}\n"
+            f"{pad}  passwordSecret:\n"
+            f"{pad}    secretName: {username}\n"
+            f"{pad}    password: password\n")
+
+def bootstrap(cluster):
+    return f"{cluster}-kafka-bootstrap:9092"
+
+def bridge(gen):
+    c = "strimzi-demo-kraft"
+    user = f"{prefix(c)}-bridge"
+    return (f"# HTTP Bridge to {c}. Clients produce and consume over REST\n"
+            f"# on port 8080 of the Service {prefix(c)}-http-bridge-service. Its SCRAM\n"
+            "# user may use every topic and group: fine for a demo, too much for\n"
+            "# production.\n"
+            + broad_user(gen, c, user)
+            + f"""---
+apiVersion: {api(gen)}
+kind: KafkaBridge
+metadata:
+  name: {prefix(c)}-http
+spec:
+  replicas: 1
+  bootstrapServers: {bootstrap(c)}
+{scram(user, 2)}  http:
+    port: 8080
+""")
+
+# MirrorMaker 2 copies the topics of the kraft use case to the cruise-control one.
+MM2_SOURCE = ("kraft", "strimzi-demo-kraft")
+MM2_TARGET = ("cc", "strimzi-demo-cc")
+MM2_NAME = "kraft-to-cc"
+
+def mm2_users(gen):
+    (s_alias, s_cluster), (t_alias, t_cluster) = MM2_SOURCE, MM2_TARGET
+    return ("# The users MirrorMaker 2 connects with, one on each Kafka cluster. They may\n"
+            "# use every topic and group, and the cluster: fine for a demo, too much for\n"
+            "# production.\n"
+            + broad_user(gen, s_cluster, f"{s_alias}-mm2", cluster_acl=True)
+            + broad_user(gen, t_cluster, f"{t_alias}-mm2", cluster_acl=True))
+
+MM2_CONNECTORS = """      sourceConnector:
+        tasksMax: 1
+        config:
+          # -1: the broker default, as the clusters have different sizes.
+          replication.factor: -1
+          offset-syncs.topic.replication.factor: -1
+          sync.topic.acls.enabled: "false"
+      checkpointConnector:
+        config:
+          checkpoints.topic.replication.factor: -1
+      topicsPattern: "kraft-.*"
+      groupsPattern: ".*"
+"""
+
+def mirror_maker_2(gen):
+    (s_alias, s_cluster), (t_alias, t_cluster) = MM2_SOURCE, MM2_TARGET
+    head = (header(gen)
+        + f"# MirrorMaker 2: copies the kraft-* topics of {s_cluster}\n"
+        + f"# to {t_cluster}.\n"
+        + "# Deploy the kraft and cruise-control use cases first. On the target the\n"
+        + f"# copies take the source alias as a prefix, such as {s_alias}.kraft-basic.\n")
+    storage = {"groupId": MM2_NAME, "configStorageTopic": f"{MM2_NAME}-configs",
+               "statusStorageTopic": f"{MM2_NAME}-status",
+               "offsetStorageTopic": f"{MM2_NAME}-offsets"}
+    replication = ("      config.storage.replication.factor: -1\n"
+                   "      offset.storage.replication.factor: -1\n"
+                   "      status.storage.replication.factor: -1\n")
+    if gen == 1:
+        # v1: one target, and a source in each mirror.
+        target = "".join(f"    {k}: {v}\n" for k, v in storage.items())
+        return head + f"""---
+apiVersion: {api(gen)}
+kind: KafkaMirrorMaker2
+metadata:
+  name: {MM2_NAME}
+spec:
+  replicas: 1
+  target:
+    alias: {t_alias}
+    bootstrapServers: {bootstrap(t_cluster)}
+{target}{scram(f"{t_alias}-mm2", 4)}    config:
+{replication}  mirrors:
+    - source:
+        alias: {s_alias}
+        bootstrapServers: {bootstrap(s_cluster)}
+{scram(f"{s_alias}-mm2", 8)}{MM2_CONNECTORS}"""
+    # The older shape, which every 0.x release accepts: clusters named by alias.
+    keys = {"groupId": "group.id", "configStorageTopic": "config.storage.topic",
+            "statusStorageTopic": "status.storage.topic",
+            "offsetStorageTopic": "offset.storage.topic"}
+    connect = "".join(f"      {keys[k]}: {v}\n" for k, v in storage.items())
+    return head + f"""---
+apiVersion: {api(gen)}
+kind: KafkaMirrorMaker2
+metadata:
+  name: {MM2_NAME}
+spec:
+  replicas: 1
+  connectCluster: {t_alias}
+  clusters:
+    - alias: {s_alias}
+      bootstrapServers: {bootstrap(s_cluster)}
+{scram(f"{s_alias}-mm2", 6)}    - alias: {t_alias}
+      bootstrapServers: {bootstrap(t_cluster)}
+{scram(f"{t_alias}-mm2", 6)}      config:
+{connect.replace("      ", "        ")}{replication.replace("      ", "        ")}  mirrors:
+    - sourceCluster: {s_alias}
+      targetCluster: {t_alias}
+{MM2_CONNECTORS}"""
+
 def topics_small(gen, cluster):
     return (f"# Topics of {cluster}.\n"
             + topic(gen, cluster, f"{prefix(cluster)}-basic", 3, 1,
@@ -272,6 +420,9 @@ for gen, d in ((1, "strimzi-1"), (0, "strimzi-0")):
     write(f"{d}/kraft/kafka.yaml", kraft_kafka(gen))
     write(f"{d}/kraft/topics.yaml", topics_small(gen, "strimzi-demo-kraft"))
     write(f"{d}/kraft/users.yaml", users(gen, "strimzi-demo-kraft"))
+    write(f"{d}/kraft/bridge.yaml", bridge(gen))
+    write(f"{d}/mirror-maker-2/users.yaml", mm2_users(gen))
+    write(f"{d}/mirror-maker-2/mirror-maker-2.yaml", mirror_maker_2(gen))
     write(f"{d}/cruise-control/kafka.yaml", cc_kafka(gen))
     write(f"{d}/cruise-control/topic.yaml", topic_cc(gen, "strimzi-demo-cc"))
     for name, text in rebalances(gen, "strimzi-demo-cc", 13, "a brokers pool of 4").items():

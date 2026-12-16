@@ -27,7 +27,21 @@ const state = vi.hoisted(() => {
     KafkaNodePool: both('KafkaNodePool', 'brokers', owned),
     KafkaTopic: both('KafkaTopic', 'orders', owned),
     KafkaUser: both('KafkaUser', 'alice', owned),
-    KafkaConnect: both('KafkaConnect', 'main'),
+    // Clients of Kafka name it only by its bootstrap Service.
+    KafkaConnect: both('KafkaConnect', 'main').map(c => ({
+      ...c,
+      bootstrapServers: 'main-kafka-bootstrap:9092',
+    })),
+    KafkaBridge: both('KafkaBridge', 'http').map(b => ({
+      ...b,
+      bootstrapServers: 'main-kafka-bootstrap.prod.svc:9092',
+    })),
+    // The target is in view; the source is outside Kubernetes, so it has no node.
+    KafkaMirrorMaker2: both('KafkaMirrorMaker2', 'mm2').map(m => ({
+      ...m,
+      target: { alias: 'main', bootstrapServers: 'main-kafka-bootstrap:9092' },
+      mirrors: [{ source: { alias: 'ext', bootstrapServers: 'kafka.example.com:9092' } }],
+    })),
     KafkaConnector: both('KafkaConnector', 'sink', owned),
     KafkaRebalance: both('KafkaRebalance', 'rb', owned),
     detailError: '',
@@ -47,6 +61,13 @@ vi.mock('./resources/kafkaConnect', () => ({
 }));
 vi.mock('./resources/kafkaConnector', () => ({
   KafkaConnector: { useList: () => [state.KafkaConnector, null] },
+}));
+
+vi.mock('./resources/kafkaMirrorMaker2', () => ({
+  KafkaMirrorMaker2: { useList: () => [state.KafkaMirrorMaker2, null] },
+}));
+vi.mock('./resources/kafkaBridge', () => ({
+  KafkaBridge: { useList: () => [state.KafkaBridge, null] },
 }));
 
 vi.mock('./resources/kafkaRebalance', () => ({
@@ -70,6 +91,8 @@ vi.mock('@kinvolk/headlamp-plugin/lib/components/common', () => ({
 vi.mock('./components/users/Detail', () => ({ KafkaUserDetail: () => null }));
 vi.mock('./components/connects/Detail', () => ({ KafkaConnectDetail: () => null }));
 vi.mock('./components/connectors/Detail', () => ({ KafkaConnectorDetail: () => null }));
+vi.mock('./components/mirrormaker2s/Detail', () => ({ KafkaMirrorMaker2Detail: () => null }));
+vi.mock('./components/bridges/Detail', () => ({ KafkaBridgeDetail: () => null }));
 
 interface Edge {
   source: string;
@@ -90,6 +113,9 @@ describe('strimziSource edges', () => {
     ['strimzi-kafka-users', 'KafkaUser-alice', 'Kafka-main'],
     ['strimzi-kafka-connectors', 'KafkaConnector-sink', 'KafkaConnect-main'],
     ['strimzi-kafka-rebalances', 'KafkaRebalance-rb', 'Kafka-main'],
+    ['strimzi-kafka-connects', 'KafkaConnect-main', 'Kafka-main'],
+    ['strimzi-kafka-bridges', 'KafkaBridge-http', 'Kafka-main'],
+    ['strimzi-kafka-mirrormaker2s', 'KafkaMirrorMaker2-mm2', 'Kafka-main'],
   ])('%s links each resource to its owner on the same cluster', (id, child, owner) => {
     expect(edgesOf(id).map(edge => [edge.source, edge.target])).toEqual([
       [`${child}-east`, `${owner}-east`],

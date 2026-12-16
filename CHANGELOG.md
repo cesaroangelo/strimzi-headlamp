@@ -4,6 +4,22 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Added
+- MirrorMaker 2: a list and a page with the sources, the target, the topics
+  and groups each mirror copies, and the state, tasks and errors of its
+  connectors. Both shapes of the API work: `clusters` with aliases, and the
+  `target` and `source` of `v1`
+- Bridges: a list and a page with the replicas, bootstrap servers and URL,
+  and the HTTP, producer and consumer settings
+- Map: MirrorMaker 2 and Bridges, and lines from them and from Connect
+  clusters to the Kafka clusters their bootstrap servers name
+- Examples: an HTTP Bridge in the `kraft` use case, and a `mirror-maker-2`
+  use case that copies `strimzi-demo-kraft` to `strimzi-demo-cc`
+
+### Fixed
+- Connect clusters: with the `v1beta2` API and no replicas in the spec, the
+  replicas showed 0. Strimzi's default is 3
+
 ### Changed
 - The README and the Artifact Hub page link the new demo video, which
   shows the 0.7.0 features

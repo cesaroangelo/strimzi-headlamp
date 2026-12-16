@@ -1,0 +1,45 @@
+# HTTP Bridge to strimzi-demo-kraft. Clients produce and consume over REST
+# on port 8080 of the Service kraft-http-bridge-service. Its SCRAM
+# user may use every topic and group: fine for a demo, too much for
+# production.
+---
+apiVersion: kafka.strimzi.io/v1
+kind: KafkaUser
+metadata:
+  name: kraft-bridge
+  labels:
+    strimzi.io/cluster: strimzi-demo-kraft
+spec:
+  authentication:
+    type: scram-sha-512
+  authorization:
+    type: simple
+    acls:
+      - resource:
+          type: topic
+          name: "*"
+          patternType: literal
+        operations:
+          - All
+      - resource:
+          type: group
+          name: "*"
+          patternType: literal
+        operations:
+          - All
+---
+apiVersion: kafka.strimzi.io/v1
+kind: KafkaBridge
+metadata:
+  name: kraft-http
+spec:
+  replicas: 1
+  bootstrapServers: strimzi-demo-kraft-kafka-bootstrap:9092
+  authentication:
+    type: scram-sha-512
+    username: kraft-bridge
+    passwordSecret:
+      secretName: kraft-bridge
+      password: password
+  http:
+    port: 8080

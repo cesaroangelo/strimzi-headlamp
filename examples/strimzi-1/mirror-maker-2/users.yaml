@@ -1,0 +1,61 @@
+# The users MirrorMaker 2 connects with, one on each Kafka cluster. They may
+# use every topic and group, and the cluster: fine for a demo, too much for
+# production.
+---
+apiVersion: kafka.strimzi.io/v1
+kind: KafkaUser
+metadata:
+  name: kraft-mm2
+  labels:
+    strimzi.io/cluster: strimzi-demo-kraft
+spec:
+  authentication:
+    type: scram-sha-512
+  authorization:
+    type: simple
+    acls:
+      - resource:
+          type: topic
+          name: "*"
+          patternType: literal
+        operations:
+          - All
+      - resource:
+          type: group
+          name: "*"
+          patternType: literal
+        operations:
+          - All
+      - resource:
+          type: cluster
+        operations:
+          - All
+---
+apiVersion: kafka.strimzi.io/v1
+kind: KafkaUser
+metadata:
+  name: cc-mm2
+  labels:
+    strimzi.io/cluster: strimzi-demo-cc
+spec:
+  authentication:
+    type: scram-sha-512
+  authorization:
+    type: simple
+    acls:
+      - resource:
+          type: topic
+          name: "*"
+          patternType: literal
+        operations:
+          - All
+      - resource:
+          type: group
+          name: "*"
+          patternType: literal
+        operations:
+          - All
+      - resource:
+          type: cluster
+        operations:
+          - All
