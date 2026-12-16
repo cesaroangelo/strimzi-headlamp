@@ -42,6 +42,10 @@ examples/strimzi.sh install 0.45.1
 examples/strimzi.sh deploy zookeeper
 ```
 
+`uninstall` asks first, because removing the CRDs deletes the Strimzi
+resources in every namespace. It deletes the namespace only if `install`
+created it. `YES=1` skips the question.
+
 ## By hand
 
 Apply a folder to a namespace your operator watches:

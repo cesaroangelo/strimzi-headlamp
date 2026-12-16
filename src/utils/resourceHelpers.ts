@@ -14,9 +14,17 @@ export interface WithConditions {
   status?: { conditions?: Condition[] };
 }
 
-/** Status of the `Ready` condition: `'True'`, `'False'`, `'Unknown'`, or undefined. */
+/**
+ * Status of the `Ready` condition: `'True'`, `'False'`, `'Unknown'`, or undefined.
+ *
+ * Most Strimzi operators report a failure, or a resource still being
+ * created, as `NotReady: True` instead of `Ready: False`. Read it as `'False'`.
+ */
 export function readyConditionStatus(resource: WithConditions): string | undefined {
-  return resource.status?.conditions?.find(c => c.type === 'Ready')?.status;
+  const conditions = resource.status?.conditions ?? [];
+  const ready = conditions.find(c => c.type === 'Ready');
+  if (ready) return ready.status;
+  return conditions.some(c => c.type === 'NotReady' && c.status === 'True') ? 'False' : undefined;
 }
 
 export interface KafkaLike {

@@ -6,12 +6,14 @@
 #                                           zookeeper, zookeeper-cruise-control,
 #                                           mirror-maker-2 (after kraft and
 #                                           cruise-control)
-#   examples/strimzi.sh uninstall           remove the clusters and the operator
+#   examples/strimzi.sh uninstall           remove the clusters and the operator,
+#                                           after a confirmation (YES=1 skips it)
 #
 # The operator and the clusters run in one namespace: the operator's, when one
 # is installed, else NAMESPACE (strimzi-demo by default). `deploy` picks the
 # files for the operator it finds: strimzi-1/ for 1.0 and later, strimzi-0/
-# for 0.x.
+# for 0.x. `uninstall` removes the operator's CRDs, so the Strimzi resources
+# in every namespace, and the namespace only if `install` created it.
 set -euo pipefail
 
 DEFAULT_VERSION="1.3.0"
@@ -25,17 +27,36 @@ die() {
 
 command -v kubectl >/dev/null 2>&1 || die "kubectl not found"
 
-# "<namespace> <version>" of the running operator, or nothing.
-find_operator() {
-  kubectl get deployments --all-namespaces -l app=strimzi \
-    -o jsonpath='{range .items[*]}{.metadata.namespace} {.spec.template.spec.containers[0].image}{"\n"}{end}' \
-    2>/dev/null | sed -n 's#^\([^ ]*\) .*/operator:\([0-9][0-9.]*\)$#\1 \2#p' | head -1
+# Label of the namespaces `install` creates, so `uninstall` deletes only those.
+CREATED_BY="strimzi.sh"
+
+# "<namespace> <image>" of the running operator, or nothing.
+OPERATOR="$(kubectl get deployments --all-namespaces -l app=strimzi \
+  -o jsonpath='{range .items[*]}{.metadata.namespace} {.spec.template.spec.containers[0].image}{"\n"}{end}' \
+  2>/dev/null | head -1)"
+OPERATOR_NAMESPACE="${OPERATOR%% *}"
+OPERATOR_IMAGE="${OPERATOR#* }"
+OPERATOR_VERSION="$(sed -n 's#^.*/operator:\([0-9][0-9]*\.[0-9][0-9]*\.[0-9][0-9]*\)$#\1#p' <<<"$OPERATOR_IMAGE")"
+NAMESPACE="${OPERATOR_NAMESPACE:-${NAMESPACE:-strimzi-demo}}"
+
+# Stops when an operator runs but its image has no plain version tag
+# (a digest, a custom build): the commands need the version.
+check_version() {
+  [[ -z "$OPERATOR" || -n "$OPERATOR_VERSION" ]] ||
+    die "can't read the Strimzi version from image ${OPERATOR_IMAGE} in ${OPERATOR_NAMESPACE}"
 }
 
-OPERATOR="$(find_operator)"
-OPERATOR_NAMESPACE="${OPERATOR%% *}"
-OPERATOR_VERSION="${OPERATOR##* }"
-NAMESPACE="${OPERATOR_NAMESPACE:-${NAMESPACE:-strimzi-demo}}"
+# Asks before a destructive step. YES=1 answers yes.
+confirm() {
+  [[ "${YES:-}" == 1 ]] && return
+  [[ -t 0 ]] || die "no terminal to confirm: run with YES=1"
+  local answer
+  read -r -p "Continue? [y/N] " answer
+  case "$answer" in
+    y | Y | yes | YES) ;;
+    *) die "cancelled" ;;
+  esac
+}
 
 # The release's install file, set to install into NAMESPACE.
 install_file() {
@@ -47,6 +68,7 @@ install_file() {
 install() {
   local version="${1:-$DEFAULT_VERSION}"
   [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || die "version must look like ${DEFAULT_VERSION}"
+  check_version
   if [[ "$OPERATOR_VERSION" == "$version" ]]; then
     echo "Strimzi ${version} is already installed in ${NAMESPACE}."
     return
@@ -56,7 +78,10 @@ install() {
   fi
 
   echo "==> Installing Strimzi ${version} in namespace ${NAMESPACE}"
-  kubectl create namespace "$NAMESPACE" --dry-run=client -o yaml | kubectl apply -f -
+  if ! kubectl get namespace "$NAMESPACE" >/dev/null 2>&1; then
+    kubectl create namespace "$NAMESPACE"
+    kubectl label namespace "$NAMESPACE" "app.kubernetes.io/managed-by=${CREATED_BY}"
+  fi
   # Server-side apply: the CRDs are too large for the annotation client-side apply writes.
   install_file "$version" | kubectl apply --server-side -n "$NAMESPACE" -f -
   kubectl rollout status deployment/strimzi-cluster-operator -n "$NAMESPACE" --timeout=5m
@@ -74,7 +99,8 @@ deploy() {
     *) die "unknown use case '${use_case}'. Use kraft, cruise-control, zookeeper, zookeeper-cruise-control or mirror-maker-2." ;;
   esac
 
-  [[ -n "$OPERATOR_VERSION" ]] || die "no Strimzi operator found. Run '$0 install' first."
+  [[ -n "$OPERATOR" ]] || die "no Strimzi operator found. Run '$0 install' first."
+  check_version
   major="${OPERATOR_VERSION%%.*}"
   minor="$(cut -d. -f2 <<<"$OPERATOR_VERSION")"
   if [[ "$use_case" == zookeeper* ]] && ((major >= 1 || minor > 45)); then
@@ -100,7 +126,19 @@ deploy() {
 }
 
 uninstall() {
-  [[ -n "$OPERATOR_VERSION" ]] || die "no Strimzi operator found"
+  local others
+  [[ -n "$OPERATOR" ]] || die "no Strimzi operator found"
+  check_version
+  echo "This removes the Strimzi resources in ${NAMESPACE}, then Strimzi ${OPERATOR_VERSION} and its CRDs."
+  echo "Without the CRDs, Kubernetes deletes the Strimzi resources in every namespace."
+  others="$(kubectl get kafkas,kafkaconnects,kafkamirrormaker2s,kafkabridges --all-namespaces --no-headers 2>/dev/null |
+    awk -v ns="$NAMESPACE" '$1 != ns { n = $2; sub("\\.[^/]*/", "/", n); print "  " n " in " $1 }' || true)"
+  if [[ -n "$others" ]]; then
+    echo "These are in other namespaces:"
+    echo "$others"
+  fi
+  confirm
+
   echo "==> Removing the Strimzi resources in ${NAMESPACE}"
   # Clients of Kafka first: they use the users deleted next.
   kubectl delete kafkamirrormaker2s,kafkabridges,kafkaconnectors,kafkaconnects --all -n "$NAMESPACE" --wait --timeout=5m || true
@@ -109,7 +147,11 @@ uninstall() {
   kubectl delete kafkas,kafkanodepools --all -n "$NAMESPACE" --wait --timeout=5m || true
   echo "==> Removing Strimzi ${OPERATOR_VERSION}"
   install_file "$OPERATOR_VERSION" | kubectl delete -n "$NAMESPACE" --ignore-not-found -f -
-  kubectl delete namespace "$NAMESPACE" --ignore-not-found
+  if [[ "$(kubectl get namespace "$NAMESPACE" -o jsonpath='{.metadata.labels.app\.kubernetes\.io/managed-by}' 2>/dev/null)" == "$CREATED_BY" ]]; then
+    kubectl delete namespace "$NAMESPACE"
+  else
+    echo "Kept namespace ${NAMESPACE}: this script did not create it."
+  fi
 }
 
 case "${1:-}" in

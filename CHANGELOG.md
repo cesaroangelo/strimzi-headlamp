@@ -30,6 +30,15 @@ All notable changes to this project will be documented in this file.
 ### Fixed
 - Connect clusters: with the `v1beta2` API and no replicas in the spec, the
   replicas showed 0. Strimzi's default is 3
+- Resources that failed or were still being created showed the status
+  Unknown instead of Not Ready. Strimzi reports them with a `NotReady`
+  condition, not `Ready: False`
+- `examples/strimzi.sh uninstall` asks before it removes the operator and
+  its CRDs, lists the Strimzi resources in other namespaces that go with
+  them, and deletes only a namespace that `install` created
+- `examples/strimzi.sh` stops when it can't read the operator version, for
+  example from an image with a digest, instead of installing a second
+  operator
 
 ### Changed
 - The README and the Artifact Hub page link the new demo video, which

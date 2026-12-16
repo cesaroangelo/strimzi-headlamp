@@ -15,6 +15,7 @@ kind or Minikube, not a shared cluster.
 
    ```bash
    npm install
+   rm -f acesaro-strimzi-headlamp-*.tar.gz
    npm run build && npm run package
    mkdir -p plugins && rm -rf plugins/strimzi-headlamp
    tar -xzf acesaro-strimzi-headlamp-*.tar.gz -C plugins/

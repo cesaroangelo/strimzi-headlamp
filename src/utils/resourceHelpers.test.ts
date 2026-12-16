@@ -25,6 +25,29 @@ describe('readyConditionStatus', () => {
     expect(readyConditionStatus(resource)).toBe('False');
   });
 
+  it('reads a NotReady condition as not ready', () => {
+    const resource = {
+      status: { conditions: [{ type: 'NotReady', status: 'True' }] },
+    };
+    expect(readyConditionStatus(resource)).toBe('False');
+  });
+
+  it('prefers the Ready condition and ignores a NotReady that is not True', () => {
+    expect(
+      readyConditionStatus({
+        status: {
+          conditions: [
+            { type: 'NotReady', status: 'True' },
+            { type: 'Ready', status: 'True' },
+          ],
+        },
+      })
+    ).toBe('True');
+    expect(
+      readyConditionStatus({ status: { conditions: [{ type: 'NotReady', status: 'False' }] } })
+    ).toBeUndefined();
+  });
+
   it('returns undefined without a Ready condition or a status', () => {
     expect(readyConditionStatus({ status: { conditions: [] } })).toBeUndefined();
     expect(readyConditionStatus({})).toBeUndefined();
