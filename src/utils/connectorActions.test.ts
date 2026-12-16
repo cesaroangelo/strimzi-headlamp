@@ -1,4 +1,6 @@
 import {
+  connectorTypeMeaning,
+  connectorTypeName,
   countFailedTasks,
   isRestartRequested,
   restartConnectorPatch,
@@ -71,5 +73,16 @@ describe('countFailedTasks', () => {
   it('is zero without tasks', () => {
     expect(countFailedTasks(undefined)).toBe(0);
     expect(countFailedTasks([])).toBe(0);
+  });
+});
+
+describe('connector type', () => {
+  it('says which way a connector moves data', () => {
+    expect(connectorTypeName('source')).toBe('Source');
+    expect(connectorTypeName('SINK')).toBe('Sink');
+    expect(connectorTypeName(undefined)).toBe('-');
+    expect(connectorTypeMeaning('source')).toBe('Source: writes to Kafka');
+    expect(connectorTypeMeaning('sink')).toBe('Sink: reads from Kafka');
+    expect(connectorTypeMeaning(undefined)).toBe('Not reported yet');
   });
 });

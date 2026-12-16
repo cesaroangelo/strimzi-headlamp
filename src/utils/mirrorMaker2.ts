@@ -144,6 +144,25 @@ export function mirrorMakerMirrors(mm2: MirrorMaker2Like): Mirror[] {
   }));
 }
 
+/** The clusters MirrorMaker 2 reads from, each once, by alias. */
+export function mirrorMakerSources(mirrors: Mirror[]): MirrorCluster[] {
+  const byAlias = new Map<string, MirrorCluster>();
+  for (const mirror of mirrors) {
+    if (mirror.source?.alias && !byAlias.has(mirror.source.alias)) {
+      byAlias.set(mirror.source.alias, mirror.source);
+    }
+  }
+  return [...byAlias.values()];
+}
+
+/** A cluster as text, for one that is not a Kafka cluster in view: `alias (servers)`. */
+export function describeMirrorCluster(cluster: MirrorCluster | undefined): string {
+  if (!cluster) return '-';
+  return cluster.bootstrapServers
+    ? `${cluster.alias} (${cluster.bootstrapServers})`
+    : cluster.alias;
+}
+
 /** A connector MirrorMaker 2 runs, as Kafka Connect reports it. */
 export interface MirrorConnector {
   name: string;

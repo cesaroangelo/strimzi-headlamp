@@ -9,6 +9,7 @@ import {
 } from '@kinvolk/headlamp-plugin/lib/components/common';
 import { KafkaConnector } from '../resources/kafkaConnector';
 import type { KafkaConnectorState } from '../resources/kafkaConnector';
+import { connectorTypeName } from '../utils/connectorActions';
 import { getErrorMessage } from '../utils/errors';
 import { useStrimziInstalled } from '../hooks/useStrimziInstalled';
 import { StrimziNotInstalledMessage } from './StrimziNotInstalledMessage';
@@ -87,6 +88,12 @@ export function KafkaConnectorList() {
       id: 'connect-cluster',
       label: 'Connect cluster',
       getValue: (item: KafkaConnector) => item.connectClusterName || '-',
+    },
+    {
+      id: 'type',
+      label: 'Type',
+      // A source connector writes to Kafka, a sink connector reads from it.
+      getValue: (item: KafkaConnector) => connectorTypeName(item.connectorType),
     },
     {
       id: 'class',

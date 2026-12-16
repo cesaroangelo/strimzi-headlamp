@@ -43,8 +43,19 @@ vi.mock('@kinvolk/headlamp-plugin/lib/components/common', async () => {
     SectionBox: fakes.FakeSectionBox,
     SimpleTable: fakes.FakeSimpleTable,
     ConditionsSection: () => null,
+    Link: ({ children }: { children: React.ReactNode }) => <a>{children}</a>,
   };
 });
+
+// The target is a Kafka cluster in view; the source is not.
+vi.mock('../../resources/kafka', () => ({
+  Kafka: {
+    useList: () => [
+      [{ cluster: 'east', metadata: { name: 'strimzi-demo-cc', namespace: 'prod' } }],
+      null,
+    ],
+  },
+}));
 
 vi.mock('../../resources/kafkaMirrorMaker2', () => ({ KafkaMirrorMaker2: {} }));
 vi.mock('react-router-dom', () => ({ useParams: () => ({}) }));
@@ -55,7 +66,11 @@ const json: MirrorMaker2Like = {
     connectCluster: 'cc',
     clusters: [
       { alias: 'kraft', bootstrapServers: 'kraft-kafka-bootstrap:9092' },
-      { alias: 'cc', bootstrapServers: 'cc-kafka-bootstrap:9092', config: { 'group.id': 'g' } },
+      {
+        alias: 'cc',
+        bootstrapServers: 'strimzi-demo-cc-kafka-bootstrap:9092',
+        config: { 'group.id': 'g' },
+      },
     ],
     mirrors: [{ sourceCluster: 'kraft', targetCluster: 'cc', sourceConnector: {} }],
   },
@@ -88,9 +103,10 @@ describe('KafkaMirrorMaker2Detail', () => {
   it('shows the target, the mirrors and the connectors of the older API shape', () => {
     render(<KafkaMirrorMaker2Detail />);
 
-    expect(screen.getByLabelText('Target').textContent).toBe('cc');
-    expect(screen.getByLabelText('Target bootstrap servers').textContent).toBe(
-      'cc-kafka-bootstrap:9092'
+    // A cluster in view is a link; one that is not shows its alias and servers.
+    expect(screen.getByLabelText('Writes to').textContent).toBe('strimzi-demo-cc');
+    expect(screen.getByLabelText('Reads from').textContent).toBe(
+      'kraft (kraft-kafka-bootstrap:9092)'
     );
     expect(screen.getByLabelText('Connect group').textContent).toBe('g');
 

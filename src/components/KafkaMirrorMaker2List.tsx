@@ -6,11 +6,16 @@ import {
   type ResourceTableColumn,
 } from '@kinvolk/headlamp-plugin/lib/components/common';
 import { KafkaMirrorMaker2 } from '../resources/kafkaMirrorMaker2';
-import { formatConnectorSummary, summariseConnectors } from '../utils/mirrorMaker2';
+import {
+  formatConnectorSummary,
+  mirrorMakerSources,
+  summariseConnectors,
+} from '../utils/mirrorMaker2';
 import { readyChipProps } from '../utils/readyChip';
 import { useStrimziInstalled } from '../hooks/useStrimziInstalled';
 import { ReadyChip } from './ReadyChip';
 import { StrimziNotInstalledMessage } from './StrimziNotInstalledMessage';
+import { MirrorClusterLinks } from './mirrormaker2s/ClusterLinks';
 
 /**
  * List of KafkaMirrorMaker2 resources. Read-only: a MirrorMaker 2 spec has
@@ -26,14 +31,20 @@ export function KafkaMirrorMaker2List() {
     'namespace',
     'cluster',
     {
-      id: 'sources',
-      label: 'Sources',
+      id: 'reads-from',
+      label: 'Reads from',
       getValue: (item: KafkaMirrorMaker2) => item.sourceAliases.join(', ') || '-',
+      render: (item: KafkaMirrorMaker2) => (
+        <MirrorClusterLinks mirrorMaker={item} clusters={mirrorMakerSources(item.mirrors)} />
+      ),
     },
     {
-      id: 'target',
-      label: 'Target',
+      id: 'writes-to',
+      label: 'Writes to',
       getValue: (item: KafkaMirrorMaker2) => item.target?.alias || '-',
+      render: (item: KafkaMirrorMaker2) => (
+        <MirrorClusterLinks mirrorMaker={item} clusters={[item.target]} />
+      ),
     },
     {
       id: 'replicas',

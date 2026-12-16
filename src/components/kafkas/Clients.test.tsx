@@ -38,7 +38,14 @@ const kafka = { cluster: 'east', metadata: { name: 'main', namespace: 'prod' } }
 
 vi.mock('../../resources/kafkaConnect', () => ({
   KafkaConnect: fakeList([
-    resource('sink', 'apps', { bootstrapServers: 'main-kafka-bootstrap.prod.svc:9092' }),
+    resource('etl', 'apps', { bootstrapServers: 'main-kafka-bootstrap.prod.svc:9092' }),
+  ]),
+}));
+// The connectors of `etl` tell which way it moves data.
+vi.mock('../../resources/kafkaConnector', () => ({
+  KafkaConnector: fakeList([
+    resource('orders-in', 'apps', { connectClusterName: 'etl', connectorType: 'source' }),
+    resource('orders-out', 'apps', { connectClusterName: 'etl', connectorType: 'sink' }),
   ]),
 }));
 vi.mock('../../resources/kafkaMirrorMaker2', () => ({
@@ -51,7 +58,11 @@ vi.mock('../../resources/kafkaMirrorMaker2', () => ({
 }));
 vi.mock('../../resources/kafkaBridge', () => ({
   KafkaBridge: fakeList([
-    resource('http', 'prod', { bootstrapServers: 'main-kafka-bootstrap:9092' }),
+    resource('http', 'prod', {
+      bootstrapServers: 'main-kafka-bootstrap:9092',
+      producerEnabled: true,
+      consumerEnabled: false,
+    }),
   ]),
 }));
 
@@ -72,16 +83,16 @@ beforeEach(() => {
 const rows = () =>
   within(screen.getByRole('region', { name: 'Clients' }))
     .getAllByRole('row')
-    .map(row => [...row.querySelectorAll('td')].slice(0, 4).map(td => td.textContent));
+    .map(row => [...row.querySelectorAll('td')].slice(0, 5).map(td => td.textContent));
 
 describe('ClientsSection', () => {
-  it('lists the clients of every namespace, with what they use the cluster as', () => {
+  it('lists the clients of every namespace, and which way each moves data', () => {
     render(<ClientsSection kafka={kafka as never} />);
 
     expect(rows()).toEqual([
-      ['sink', 'apps', 'Connect', 'Kafka cluster'],
-      ['to-dr', 'prod', 'MirrorMaker 2', 'source'],
-      ['http', 'prod', 'Bridge', 'Kafka cluster'],
+      ['etl', 'apps', 'Connect', 'Reads from and writes to', '1 source, 1 sink (2 connectors)'],
+      ['to-dr', 'prod', 'MirrorMaker 2', 'Reads from', 'source'],
+      ['http', 'prod', 'Bridge', 'Writes to', 'producer'],
     ]);
     expect(screen.queryByRole('alert')).toBeNull();
   });

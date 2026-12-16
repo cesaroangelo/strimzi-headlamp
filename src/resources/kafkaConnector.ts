@@ -122,6 +122,14 @@ export class KafkaConnector extends KubeObject<KafkaConnectorInterface> {
     return getConnectorDesiredState(this.jsonData);
   }
 
+  /**
+   * `source`, which writes to Kafka, or `sink`, which reads from it, as Kafka
+   * Connect reports it. Undefined before the first report.
+   */
+  get connectorType(): string | undefined {
+    return this.status?.connectorStatus?.type?.toLowerCase();
+  }
+
   /** Runtime state from `status.connectorStatus.connector.state`, lowercased. */
   get runtimeState(): string | undefined {
     return this.status?.connectorStatus?.connector?.state?.toLowerCase();
