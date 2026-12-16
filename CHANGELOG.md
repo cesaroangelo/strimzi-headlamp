@@ -13,6 +13,10 @@ All notable changes to this project will be documented in this file.
   and the HTTP, producer and consumer settings
 - Map: MirrorMaker 2 and Bridges, and lines from them and from Connect
   clusters to the Kafka clusters their bootstrap servers name
+- Kafka cluster page: a Clients section with the Connect clusters, MirrorMaker
+  2 and Bridges that use the cluster, and whether a MirrorMaker 2 reads from
+  it or writes to it. A user who may not list them in every namespace sees
+  those of the cluster's namespace
 - Examples: an HTTP Bridge in the `kraft` use case, and a `mirror-maker-2`
   use case that copies `strimzi-demo-kraft` to `strimzi-demo-cc`
 

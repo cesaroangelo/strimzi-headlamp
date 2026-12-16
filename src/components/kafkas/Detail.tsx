@@ -11,6 +11,7 @@ import { CLUSTER_LABEL, Kafka, KafkaNodePool } from '../../resources';
 import { getErrorMessage } from '../../utils/errors';
 import { ReadyChip } from '../ReadyChip';
 import { Toast, ToastMessage } from '../Toast';
+import { ClientsSection } from './Clients';
 import { PauseButton } from './Reconciliation';
 
 /** Node pools of one Kafka cluster, read from its own cluster and namespace. */
@@ -100,6 +101,7 @@ export function KafkaDetail(props: { namespace?: string; name?: string; cluster?
             ? [
                 { id: 'node-pools', section: <NodePoolsSection kafka={item} /> },
                 { id: 'listeners', section: <ListenersSection kafka={item} /> },
+                { id: 'clients', section: <ClientsSection kafka={item} /> },
                 {
                   id: 'conditions',
                   section: <ConditionsSection resource={item?.jsonData} />,

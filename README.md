@@ -18,8 +18,9 @@ from the [Headlamp](https://headlamp.dev/) UI.
 ## Features
 
 - **Kafka clusters** — status, version, node count, listener addresses, KRaft
-  or ZooKeeper mode, and a live topology of node pools and pods; pause and
-  resume reconciliation
+  or ZooKeeper mode, a live topology of node pools and pods, and the Connect
+  clusters, MirrorMaker 2 and Bridges that use the cluster; pause and resume
+  reconciliation
 - **Node pools** — roles, storage, node IDs and pods; scale, and restart the
   whole pool or a single pod
 - **Rebalances** — create a Cruise Control rebalance, read its proposal,

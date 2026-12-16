@@ -35,7 +35,8 @@ kubectl describe kafka strimzi-demo-kraft -n strimzi-demo
 Open Headlamp and pick **Strimzi** in the sidebar.
 
 1. **Kafka Clusters.** `strimzi-demo-kraft` shows mode KRaft, one replica and
-   status Ready. Open it for its node pool and listeners. **Pause
+   status Ready. Open it for its node pool, listeners and clients: the Bridge
+   `kraft-http`. **Pause
    reconciliation** turns the status to Paused; resume it before going on.
 2. **Topology.** Back on the list, click **View**. The graph shows the node
    pool and its pod, and follows the cluster live.
@@ -89,7 +90,8 @@ examples/strimzi.sh deploy mirror-maker-2
 In **Kafka MirrorMaker 2**, `kraft-to-cc` shows source `kraft`, target `cc`
 and its connectors running. Its page lists the mirror with its topic pattern,
 and the state and tasks of each connector. On the map it links to both Kafka
-clusters.
+clusters, and the page of each Kafka cluster lists it under Clients, as source
+or target.
 
 ## 5. Clean up
 
