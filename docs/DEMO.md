@@ -6,7 +6,8 @@ then tour the plugin. It takes about ten minutes.
 ## You need
 
 - A Kubernetes cluster and `kubectl` pointing at it. Minikube or kind is
-  enough: `minikube start --cpus=4 --memory=8192`.
+  enough: `minikube start --cpus=4 --memory=8192`. The optional Cruise Control
+  and MirrorMaker 2 steps need about 10 GB: `--memory=10240`.
 - Headlamp with this plugin, on the same cluster. See the
   [README](../README.md#install) to install it.
 
@@ -20,15 +21,13 @@ examples/strimzi.sh deploy kraft
 ```
 
 This installs Strimzi 1.3.0 in the `strimzi-demo` namespace, then the KRaft
-cluster `strimzi-demo-kraft` with one node, two topics, three users and an
-HTTP Bridge. For other Strimzi versions and use cases, see
+cluster `strimzi-demo-kraft` with one node, two topics, four users and an
+HTTP Bridge. If Strimzi is already installed, the script uses its version and
+namespace and prints them. For other Strimzi versions and use cases, see
 [`examples/`](../examples/README.md).
 
-If the cluster does not become ready:
-
-```bash
-kubectl describe kafka strimzi-demo-kraft -n strimzi-demo
-```
+If the cluster does not become ready, the script prints the command to see
+why.
 
 ## 2. Tour the plugin
 
@@ -36,8 +35,8 @@ Open Headlamp and pick **Strimzi** in the sidebar.
 
 1. **Kafka Clusters.** `strimzi-demo-kraft` shows mode KRaft, one replica and
    status Ready. Open it for its node pool, listeners and clients: the Bridge
-   `kraft-http`. **Pause
-   reconciliation** turns the status to Paused; resume it before going on.
+   `kraft-http`. **Pause reconciliation** turns the status to Paused; resume
+   it before going on.
 2. **Topology.** Back on the list, click **View**. The graph shows the node
    pool and its pod, and follows the cluster live.
 3. **Kafka Node Pools.** Open `dual-role` for its roles, storage and pod.
@@ -88,13 +87,17 @@ examples/strimzi.sh deploy mirror-maker-2
 ```
 
 In **Kafka MirrorMaker 2**, `kraft-to-cc` reads from `strimzi-demo-kraft`
-and writes to `strimzi-demo-cc`, with its connectors running. Its page lists the mirror with its topic pattern,
-and the state and tasks of each connector. On the map it links to both Kafka
-clusters, and the page of each Kafka cluster lists it under Clients: it reads
-from `strimzi-demo-kraft` and writes to `strimzi-demo-cc`.
+and writes to `strimzi-demo-cc`, with its connectors running. Its page lists
+the mirror with its topic pattern, and the state and tasks of each connector.
+On the map it links to both Kafka clusters, and the page of each Kafka
+cluster lists it under Clients: it reads from `strimzi-demo-kraft` and writes
+to `strimzi-demo-cc`.
 
 ## 5. Clean up
 
 ```bash
 examples/strimzi.sh uninstall
 ```
+
+It asks first: it removes the Strimzi CRDs, so the Strimzi resources in every
+namespace.

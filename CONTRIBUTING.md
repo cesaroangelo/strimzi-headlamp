@@ -11,7 +11,7 @@ run on Node 26 or later.
 git clone https://github.com/cesaroangelo/strimzi-headlamp.git
 cd strimzi-headlamp
 npm install
-git switch -c my-change
+git switch -c fix/my-change
 ```
 
 ## Commands
@@ -69,10 +69,10 @@ To look at components without a cluster, see [Storybook](docs/STORYBOOK.md).
 - Comment why, not what. Explain the non-obvious choices.
 - Pure logic belongs in `src/utils/`, where it can be unit tested. Resource
   classes and components call it; they do not repeat it.
-- Act on a resource through its object (`item.patch()`, `item.delete()`),
-  never through a hand-built URL. The object knows which cluster it came
-  from; with several clusters in view, a hand-built request goes to the
-  first one.
+- Act on a resource through its object (`item.patch()`, `item.delete()`).
+  The object knows which cluster it came from; a hand-built URL goes to the
+  first cluster in view. When there is no object yet, as for a new resource
+  or a Secret, name the cluster in the request.
 - Component tests replace the Headlamp SDK with the doubles in
   `src/testing/`.
 

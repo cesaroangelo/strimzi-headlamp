@@ -7,6 +7,7 @@ the build does not run on Node 26 or later.
 
 ```bash
 npm install
+rm -f acesaro-strimzi-headlamp-*.tar.gz
 npm run build && npm run package
 mkdir -p plugins && rm -rf plugins/strimzi-headlamp
 tar -xzf acesaro-strimzi-headlamp-*.tar.gz -C plugins/
@@ -56,5 +57,5 @@ Useful to test in-cluster RBAC. See [`deploy/`](../deploy/README.md).
 
 [`examples/`](../examples/README.md) installs Strimzi at the version you choose
 and deploys a Kafka cluster for each use case: KRaft or ZooKeeper, with or
-without Cruise Control. The [demo walkthrough](DEMO.md) tours the plugin on
-one of them.
+without Cruise Control, plus an HTTP Bridge and MirrorMaker 2. The
+[demo walkthrough](DEMO.md) tours the plugin on one of them.

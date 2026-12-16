@@ -100,6 +100,8 @@ The package is also on npm as
 - Connect clusters, MirrorMaker 2, Bridges and pod sets are read-only: their
   specs are easier to keep in YAML, and the operator owns the pod sets.
 - The topology view can edit the Kafka cluster and its node pools as JSON.
+  Saving sends the whole resource, not a patch, and fails if it changed
+  since you opened it.
 
 ## Development
 
