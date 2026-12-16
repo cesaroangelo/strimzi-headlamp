@@ -34,8 +34,8 @@ export interface KafkaConnectStatus extends StrimziStatus {
  * @see https://strimzi.io/docs/operators/latest/full/configuring.html#type-KafkaConnectSpec-reference
  */
 export interface KafkaConnectSpec {
-  /** Number of Connect worker pods. */
-  replicas: number;
+  /** Number of Connect worker pods. Required in `v1`; `v1beta2` defaults to 3. */
+  replicas?: number;
   /** Comma-separated list of Kafka bootstrap servers. */
   bootstrapServers: string;
   /** Optional Kafka Connect version pin (e.g. "3.7.0"). */
@@ -102,9 +102,9 @@ export class KafkaConnect extends KubeObject<KafkaConnectInterface> {
     return this.status?.url;
   }
 
-  /** Connect worker pod replica count from the spec. */
+  /** Connect worker pods. `v1` requires the field; `v1beta2` defaults to 3. */
   get replicas(): number {
-    return this.spec?.replicas ?? 0;
+    return this.spec?.replicas ?? 3;
   }
 
   /** Comma-separated bootstrap servers of the target Kafka cluster. */

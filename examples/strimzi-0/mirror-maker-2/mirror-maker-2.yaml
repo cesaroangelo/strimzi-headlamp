@@ -1,0 +1,53 @@
+# Strimzi 0.40 to 0.51 (API kafka.strimzi.io/v1beta2).
+# MirrorMaker 2: copies the kraft-* topics of strimzi-demo-kraft
+# to strimzi-demo-cc.
+# Deploy the kraft and cruise-control use cases first. On the target the
+# copies take the source alias as a prefix, such as kraft.kraft-basic.
+---
+apiVersion: kafka.strimzi.io/v1beta2
+kind: KafkaMirrorMaker2
+metadata:
+  name: kraft-to-cc
+spec:
+  replicas: 1
+  connectCluster: cc
+  clusters:
+    - alias: kraft
+      bootstrapServers: strimzi-demo-kraft-kafka-bootstrap:9092
+      authentication:
+        type: scram-sha-512
+        username: kraft-mm2
+        passwordSecret:
+          secretName: kraft-mm2
+          password: password
+    - alias: cc
+      bootstrapServers: strimzi-demo-cc-kafka-bootstrap:9092
+      authentication:
+        type: scram-sha-512
+        username: cc-mm2
+        passwordSecret:
+          secretName: cc-mm2
+          password: password
+      config:
+        group.id: kraft-to-cc
+        config.storage.topic: kraft-to-cc-configs
+        status.storage.topic: kraft-to-cc-status
+        offset.storage.topic: kraft-to-cc-offsets
+        config.storage.replication.factor: -1
+        offset.storage.replication.factor: -1
+        status.storage.replication.factor: -1
+  mirrors:
+    - sourceCluster: kraft
+      targetCluster: cc
+      sourceConnector:
+        tasksMax: 1
+        config:
+          # -1: the broker default, as the clusters have different sizes.
+          replication.factor: -1
+          offset-syncs.topic.replication.factor: -1
+          sync.topic.acls.enabled: "false"
+      checkpointConnector:
+        config:
+          checkpoints.topic.replication.factor: -1
+      topicsPattern: "kraft-.*"
+      groupsPattern: ".*"

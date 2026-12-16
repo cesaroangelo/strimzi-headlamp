@@ -4,17 +4,18 @@ Kafka clusters to try the plugin with, for each kind of Strimzi installation.
 Strimzi 1.0 and later serve only the `kafka.strimzi.io/v1` API, and 0.x only
 `v1beta2`, so each use case has a folder per generation.
 
-| Use case                   | Strimzi 1.0+               | Strimzi 0.x                                             | What you get                                                              |
-| -------------------------- | -------------------------- | ------------------------------------------------------- | ------------------------------------------------------------------------- |
-| `kraft`                    | `strimzi-1/kraft`          | `strimzi-0/kraft` (0.40+)                               | `strimzi-demo-kraft`: one node, two topics, SCRAM, TLS and ACL users      |
-| `cruise-control`           | `strimzi-1/cruise-control` | `strimzi-0/cruise-control` (0.40+)                      | `strimzi-demo-cc`: one controller, three brokers, Cruise Control, a topic |
-| `zookeeper`                | -                          | `strimzi-0/zookeeper` (0.45 and earlier)                | `strimzi-demo-zk`: one broker, one ZooKeeper node, topics and users       |
-| `zookeeper-cruise-control` | -                          | `strimzi-0/zookeeper-cruise-control` (0.45 and earlier) | `strimzi-demo-zk-cc`: three brokers, one ZooKeeper node, Cruise Control   |
+| Use case                   | Strimzi 1.0+               | Strimzi 0.x                                             | What you get                                                                      |
+| -------------------------- | -------------------------- | ------------------------------------------------------- | --------------------------------------------------------------------------------- |
+| `kraft`                    | `strimzi-1/kraft`          | `strimzi-0/kraft` (0.40+)                               | `strimzi-demo-kraft`: one node, two topics, SCRAM, TLS and ACL users, HTTP Bridge |
+| `cruise-control`           | `strimzi-1/cruise-control` | `strimzi-0/cruise-control` (0.40+)                      | `strimzi-demo-cc`: one controller, three brokers, Cruise Control, a topic         |
+| `zookeeper`                | -                          | `strimzi-0/zookeeper` (0.45 and earlier)                | `strimzi-demo-zk`: one broker, one ZooKeeper node, topics and users               |
+| `zookeeper-cruise-control` | -                          | `strimzi-0/zookeeper-cruise-control` (0.45 and earlier) | `strimzi-demo-zk-cc`: three brokers, one ZooKeeper node, Cruise Control           |
+| `mirror-maker-2`           | `strimzi-1/mirror-maker-2` | `strimzi-0/mirror-maker-2` (0.40+)                      | `kraft-to-cc`: MirrorMaker 2 from `strimzi-demo-kraft` to `strimzi-demo-cc`       |
 
 The clusters use ephemeral storage, SCRAM-SHA-512 and TLS authentication, and
 simple authorization, so the sample users and their ACL rules take effect.
 `kraft` and `zookeeper` fit in about 2 GB of memory; the Cruise Control ones
-need about 6 GB.
+need about 6 GB, and `mirror-maker-2` about 1 GB more.
 
 ## Quick start
 
@@ -23,7 +24,7 @@ and `curl`, and a cluster where you may create CRDs.
 
 ```bash
 examples/strimzi.sh install          # Strimzi 1.3.0; or install 0.45.1, 0.51.0, ...
-examples/strimzi.sh deploy kraft     # or cruise-control, zookeeper, zookeeper-cruise-control
+examples/strimzi.sh deploy kraft     # or cruise-control, zookeeper, zookeeper-cruise-control, mirror-maker-2
 ```
 
 `deploy` reads the version of the running operator, picks the folder that
@@ -51,6 +52,15 @@ kubectl apply -n strimzi-demo -f examples/strimzi-1/kraft/
 
 `kubectl apply -f` does not enter subfolders, so the `rebalances/` folders
 are left for later.
+
+## MirrorMaker 2
+
+`mirror-maker-2` copies the `kraft-*` topics of `strimzi-demo-kraft` to
+`strimzi-demo-cc`, so deploy `kraft` and `cruise-control` first. On the target
+the copies take the source alias as a prefix, such as `kraft.kraft-basic`.
+Strimzi 1.0 and later use the `v1` shape of the resource, with a `target` and a
+`source` in each mirror; the 0.x file uses `clusters`, which every 0.x release
+accepts.
 
 ## Rebalances
 

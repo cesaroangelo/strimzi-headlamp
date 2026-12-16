@@ -34,7 +34,7 @@ export function PureKafkaConnectList({ items }: PureKafkaConnectListProps) {
           { label: 'Name', getter: row => row.metadata.name },
           { label: 'Namespace', getter: row => row.metadata.namespace },
           { label: 'Version', getter: row => row.spec?.version ?? 'N/A' },
-          { label: 'Replicas', getter: row => row.spec?.replicas ?? 0 },
+          { label: 'Replicas', getter: row => row.spec?.replicas ?? 3 },
           { label: 'Bootstrap servers', getter: row => row.spec?.bootstrapServers ?? '-' },
           { label: 'Plugins', getter: row => row.status?.connectorPlugins?.length ?? 0 },
           {

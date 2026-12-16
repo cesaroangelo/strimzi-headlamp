@@ -20,8 +20,9 @@ examples/strimzi.sh deploy kraft
 ```
 
 This installs Strimzi 1.3.0 in the `strimzi-demo` namespace, then the KRaft
-cluster `strimzi-demo-kraft` with one node, two topics and three users. For
-other Strimzi versions and use cases, see [`examples/`](../examples/README.md).
+cluster `strimzi-demo-kraft` with one node, two topics, three users and an
+HTTP Bridge. For other Strimzi versions and use cases, see
+[`examples/`](../examples/README.md).
 
 If the cluster does not become ready:
 
@@ -47,8 +48,10 @@ Open Headlamp and pick **Strimzi** in the sidebar.
 5. **Kafka Users.** `kraft-acls` has two ACL rules: **Edit** changes rules
    and quotas. **View Secret** on `kraft-scram` shows its password, and on
    `kraft-tls` its certificate, after a warning.
-6. **Map.** Headlamp's map shows the Strimzi resources linked to their
-   cluster.
+6. **Kafka Bridges.** `kraft-http` shows its URL, and on its page the
+   producer, consumer and CORS settings.
+7. **Map.** Headlamp's map shows the Strimzi resources linked to their
+   cluster, the Bridge included.
 
 The example has no Kafka Connect, so the Connect and Connectors lists stay
 empty.
@@ -74,7 +77,21 @@ Then, in **Kafka Rebalances**:
 To try `add-brokers`, scale the `brokers` pool to 4 first, then create a
 rebalance with broker 13.
 
-## 4. Clean up
+## 4. MirrorMaker 2
+
+Optional, after the Cruise Control step: it copies the topics of
+`strimzi-demo-kraft` to `strimzi-demo-cc`.
+
+```bash
+examples/strimzi.sh deploy mirror-maker-2
+```
+
+In **Kafka MirrorMaker 2**, `kraft-to-cc` shows source `kraft`, target `cc`
+and its connectors running. Its page lists the mirror with its topic pattern,
+and the state and tasks of each connector. On the map it links to both Kafka
+clusters.
+
+## 5. Clean up
 
 ```bash
 examples/strimzi.sh uninstall

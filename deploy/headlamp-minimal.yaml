@@ -42,6 +42,8 @@ rules:
       - kafka.strimzi.io
     resources:
       - kafkaconnects
+      - kafkamirrormaker2s
+      - kafkabridges
     verbs:
       - get
       - list

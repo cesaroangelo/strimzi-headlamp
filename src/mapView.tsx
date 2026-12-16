@@ -6,16 +6,21 @@ import { KafkaNodePoolDetail } from './components/nodepools/Detail';
 import { KafkaRebalanceDetail } from './components/rebalances/Detail';
 import { KafkaConnectDetail } from './components/connects/Detail';
 import { KafkaConnectorDetail } from './components/connectors/Detail';
+import { KafkaMirrorMaker2Detail } from './components/mirrormaker2s/Detail';
+import { KafkaBridgeDetail } from './components/bridges/Detail';
 import { KafkaTopicDetail } from './components/topics/Detail';
 import { KafkaUserDetail } from './components/users/Detail';
 import { StrimziErrorBoundary } from './components/StrimziErrorBoundary';
 import { Kafka } from './resources/kafka';
 import { KafkaConnect } from './resources/kafkaConnect';
 import { KafkaConnector } from './resources/kafkaConnector';
+import { KafkaMirrorMaker2 } from './resources/kafkaMirrorMaker2';
+import { KafkaBridge } from './resources/kafkaBridge';
 import { KafkaNodePool } from './resources/kafkaNodePool';
 import { KafkaRebalance } from './resources/kafkaRebalance';
 import { KafkaTopic } from './resources/kafkaTopic';
 import { KafkaUser } from './resources/kafkaUser';
+import { findKafkaByBootstrap, type Placed } from './utils/bootstrap';
 import { findOwner } from './utils/clusters';
 
 const STRIMZI_BLUE = 'rgb(0, 132, 255)';
@@ -27,6 +32,29 @@ const makeEdge = (from: KubeLike, to: KubeLike) => ({
   source: from.metadata.uid,
   target: to.metadata.uid,
 });
+
+type Edge = ReturnType<typeof makeEdge>;
+
+/**
+ * Edges from a Kafka client, such as Connect, to the Kafka clusters its
+ * bootstrap servers name, each once. These clients have no
+ * `strimzi.io/cluster` label to follow.
+ */
+function bootstrapEdges<K extends KubeLike & Placed>(
+  client: KubeLike & Placed,
+  servers: Array<string | undefined>,
+  kafkas: K[] | null
+): Edge[] {
+  const edges = new Map<string, Edge>();
+  for (const bootstrap of servers) {
+    const kafka = findKafkaByBootstrap(bootstrap, client, kafkas);
+    if (kafka) {
+      const edge = makeEdge(client, kafka);
+      edges.set(edge.id, edge);
+    }
+  }
+  return [...edges.values()];
+}
 
 type DetailComponent = React.ComponentType<{ node: GraphNode }>;
 
@@ -58,6 +86,8 @@ const UserNodeDetails = makeDetailsComponent(KafkaUserDetail);
 const ConnectNodeDetails = makeDetailsComponent(KafkaConnectDetail);
 const ConnectorNodeDetails = makeDetailsComponent(KafkaConnectorDetail);
 const RebalanceNodeDetails = makeDetailsComponent(KafkaRebalanceDetail);
+const MirrorMakerNodeDetails = makeDetailsComponent(KafkaMirrorMaker2Detail);
+const BridgeNodeDetails = makeDetailsComponent(KafkaBridgeDetail);
 
 const kafkaIcon = (
   <Icon icon="mdi:server-network" width="100%" height="100%" color={STRIMZI_BLUE} />
@@ -71,6 +101,10 @@ const connectIcon = (
 const connectorIcon = (
   <Icon icon="mdi:swap-horizontal" width="100%" height="100%" color={STRIMZI_BLUE} />
 );
+const mirrorMakerIcon = (
+  <Icon icon="mdi:mirror-variant" width="100%" height="100%" color={STRIMZI_BLUE} />
+);
+const bridgeIcon = <Icon icon="mdi:bridge" width="100%" height="100%" color={STRIMZI_BLUE} />;
 
 /**
  * Strimzi 1.0+ retires the v1beta2 API and serves the CRDs as v1. The resource
@@ -215,6 +249,7 @@ const kafkaConnectSource = {
   icon: connectIcon,
   useData() {
     const [connects] = KafkaConnect.useList();
+    const [kafkas] = Kafka.useList();
     return useMemo(() => {
       if (!connects) return null;
       const nodes = connects.map(c => ({
@@ -223,8 +258,58 @@ const kafkaConnectSource = {
         weight: 2500,
         detailsComponent: ConnectNodeDetails,
       }));
-      return { nodes };
-    }, [connects]);
+      const edges = connects.flatMap(c => bootstrapEdges(c, [c.bootstrapServers], kafkas));
+      return { nodes, edges };
+    }, [connects, kafkas]);
+  },
+};
+
+const kafkaMirrorMaker2Source = {
+  id: 'strimzi-kafka-mirrormaker2s',
+  label: 'Kafka MirrorMaker 2',
+  icon: mirrorMakerIcon,
+  useData() {
+    const [mirrorMakers] = KafkaMirrorMaker2.useList();
+    const [kafkas] = Kafka.useList();
+    return useMemo(() => {
+      if (!mirrorMakers) return null;
+      const nodes = mirrorMakers.map(m => ({
+        id: m.metadata.uid,
+        kubeObject: m,
+        weight: 2500,
+        detailsComponent: MirrorMakerNodeDetails,
+      }));
+      // Linked to the target and to each source on the same Kubernetes cluster.
+      const edges = mirrorMakers.flatMap(m =>
+        bootstrapEdges(
+          m,
+          [m.target?.bootstrapServers, ...m.mirrors.map(mirror => mirror.source?.bootstrapServers)],
+          kafkas
+        )
+      );
+      return { nodes, edges };
+    }, [mirrorMakers, kafkas]);
+  },
+};
+
+const kafkaBridgeSource = {
+  id: 'strimzi-kafka-bridges',
+  label: 'Kafka Bridges',
+  icon: bridgeIcon,
+  useData() {
+    const [bridges] = KafkaBridge.useList();
+    const [kafkas] = Kafka.useList();
+    return useMemo(() => {
+      if (!bridges) return null;
+      const nodes = bridges.map(b => ({
+        id: b.metadata.uid,
+        kubeObject: b,
+        weight: 2000,
+        detailsComponent: BridgeNodeDetails,
+      }));
+      const edges = bridges.flatMap(b => bootstrapEdges(b, [b.bootstrapServers], kafkas));
+      return { nodes, edges };
+    }, [bridges, kafkas]);
   },
 };
 
@@ -268,5 +353,7 @@ export const strimziSource = {
     kafkaConnectSource,
     kafkaConnectorSource,
     kafkaRebalanceSource,
+    kafkaMirrorMaker2Source,
+    kafkaBridgeSource,
   ],
 };

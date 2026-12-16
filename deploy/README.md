@@ -55,7 +55,7 @@ The ClusterRole in `headlamp-minimal.yaml` grants:
 | Resources                                                                                     | Access                  |
 | --------------------------------------------------------------------------------------------- | ----------------------- |
 | `kafkas`, `kafkanodepools`, `kafkatopics`, `kafkausers`, `kafkaconnectors`, `kafkarebalances` | read and write          |
-| `kafkaconnects`, `strimzipodsets`                                                             | read                    |
+| `kafkaconnects`, `kafkamirrormaker2s`, `kafkabridges`, `strimzipodsets`                       | read                    |
 | `pods`                                                                                        | read and patch          |
 | `events`, `configmaps`                                                                        | read                    |
 | `secrets`                                                                                     | read, for user password |

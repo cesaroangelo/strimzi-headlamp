@@ -3,7 +3,9 @@
 #
 #   examples/strimzi.sh install [VERSION]   install the operator, 1.3.0 by default
 #   examples/strimzi.sh deploy [USE_CASE]   kraft (default), cruise-control,
-#                                           zookeeper, zookeeper-cruise-control
+#                                           zookeeper, zookeeper-cruise-control,
+#                                           mirror-maker-2 (after kraft and
+#                                           cruise-control)
 #   examples/strimzi.sh uninstall           remove the clusters and the operator
 #
 # The operator and the clusters run in one namespace: the operator's, when one
@@ -61,13 +63,15 @@ install() {
 }
 
 deploy() {
-  local use_case="${1:-kraft}" cluster major minor dir
+  local use_case="${1:-kraft}" ready major minor dir
+  # The resource that is ready once the use case is.
   case "$use_case" in
-    kraft) cluster=strimzi-demo-kraft ;;
-    cruise-control) cluster=strimzi-demo-cc ;;
-    zookeeper) cluster=strimzi-demo-zk ;;
-    zookeeper-cruise-control) cluster=strimzi-demo-zk-cc ;;
-    *) die "unknown use case '${use_case}'. Use kraft, cruise-control, zookeeper or zookeeper-cruise-control." ;;
+    kraft) ready=kafka/strimzi-demo-kraft ;;
+    cruise-control) ready=kafka/strimzi-demo-cc ;;
+    zookeeper) ready=kafka/strimzi-demo-zk ;;
+    zookeeper-cruise-control) ready=kafka/strimzi-demo-zk-cc ;;
+    mirror-maker-2) ready=kafkamirrormaker2/kraft-to-cc ;;
+    *) die "unknown use case '${use_case}'. Use kraft, cruise-control, zookeeper, zookeeper-cruise-control or mirror-maker-2." ;;
   esac
 
   [[ -n "$OPERATOR_VERSION" ]] || die "no Strimzi operator found. Run '$0 install' first."
@@ -80,20 +84,26 @@ deploy() {
     die "KRaft needs Strimzi 0.40 or later; ${OPERATOR_VERSION} is installed."
   fi
   if ((major >= 1)); then dir=strimzi-1; else dir=strimzi-0; fi
+  if [[ "$use_case" == mirror-maker-2 ]] &&
+    ! kubectl get kafka strimzi-demo-kraft strimzi-demo-cc -n "$NAMESPACE" >/dev/null 2>&1; then
+    die "mirror-maker-2 copies strimzi-demo-kraft to strimzi-demo-cc: deploy kraft and cruise-control first."
+  fi
 
   echo "==> Deploying ${dir}/${use_case} with Strimzi ${OPERATOR_VERSION} in ${NAMESPACE}"
   # Not recursive: the rebalances/ folder is applied by hand, when needed.
   kubectl apply -n "$NAMESPACE" -f "${HERE}/${dir}/${use_case}"
 
-  echo "==> Waiting for ${cluster} to be ready (up to ${WAIT_TIMEOUT})"
-  kubectl wait "kafka/${cluster}" -n "$NAMESPACE" --for=condition=Ready --timeout="$WAIT_TIMEOUT" ||
-    die "${cluster} is not ready. See: kubectl describe kafka ${cluster} -n ${NAMESPACE}"
+  echo "==> Waiting for ${ready} to be ready (up to ${WAIT_TIMEOUT})"
+  kubectl wait "$ready" -n "$NAMESPACE" --for=condition=Ready --timeout="$WAIT_TIMEOUT" ||
+    die "${ready} is not ready. See: kubectl describe ${ready} -n ${NAMESPACE}"
   echo "Done. Open Headlamp, Strimzi, on the same cluster."
 }
 
 uninstall() {
   [[ -n "$OPERATOR_VERSION" ]] || die "no Strimzi operator found"
   echo "==> Removing the Strimzi resources in ${NAMESPACE}"
+  # Clients of Kafka first: they use the users deleted next.
+  kubectl delete kafkamirrormaker2s,kafkabridges,kafkaconnectors,kafkaconnects --all -n "$NAMESPACE" --wait --timeout=5m || true
   # Topics first: their finalizer needs the Topic Operator, which goes with the Kafka cluster.
   kubectl delete kafkatopics,kafkausers,kafkarebalances --all -n "$NAMESPACE" --wait --timeout=5m || true
   kubectl delete kafkas,kafkanodepools --all -n "$NAMESPACE" --wait --timeout=5m || true

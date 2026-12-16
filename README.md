@@ -33,6 +33,10 @@ from the [Headlamp](https://headlamp.dev/) UI.
   and connector plugins
 - **Connectors** — desired and runtime state, tasks, and the error of a failed
   one; pause, resume or restart the connector or a single task
+- **MirrorMaker 2** — sources, target, the topics and groups each mirror
+  copies, and the state, tasks and errors of its connectors
+- **Bridges** — replicas, bootstrap servers, URL, and the HTTP, producer and
+  consumer settings
 - **Resource map** — Strimzi resources on Headlamp's map, linked to their
   cluster
 - **Several clusters** — every action goes to the cluster of the row you act on
@@ -89,8 +93,8 @@ The package is also on npm as
   confirm a warning, and is kept only while the dialog is open. Connector
   config values that look like credentials stay masked until you ask for
   them.
-- Connect clusters and pod sets are read-only: a Connect spec is easier to
-  keep in YAML, and the operator owns the pod sets.
+- Connect clusters, MirrorMaker 2, Bridges and pod sets are read-only: their
+  specs are easier to keep in YAML, and the operator owns the pod sets.
 - The topology view can edit the Kafka cluster and its node pools as JSON.
 
 ## Development

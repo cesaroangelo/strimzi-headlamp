@@ -29,3 +29,5 @@ export {
   type KafkaRebalanceSpec,
   type KafkaRebalanceStatus,
 } from './kafkaRebalance';
+export { KafkaMirrorMaker2, type KafkaMirrorMaker2Interface } from './kafkaMirrorMaker2';
+export { KafkaBridge, type KafkaBridgeInterface, type KafkaBridgeSpec } from './kafkaBridge';

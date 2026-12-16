@@ -19,7 +19,8 @@ ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'examples'
 # Release, and the examples it must accept.
 RELEASES = [
     ('1.3.0', ['strimzi-1/**/*.yaml']),
-    ('0.51.0', ['strimzi-0/kraft/**/*.yaml', 'strimzi-0/cruise-control/**/*.yaml']),
+    ('0.51.0', ['strimzi-0/kraft/**/*.yaml', 'strimzi-0/cruise-control/**/*.yaml',
+                'strimzi-0/mirror-maker-2/**/*.yaml']),
     ('0.45.1', ['strimzi-0/**/*.yaml']),
 ]
 
