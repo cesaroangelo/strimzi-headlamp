@@ -65,3 +65,17 @@ export function runtimeStateColor(
 export function countFailedTasks(tasks: ConnectorTask[] | undefined): number {
   return (tasks ?? []).filter(task => task.state?.toUpperCase() === 'FAILED').length;
 }
+
+/** A connector type as a short label: `Source` or `Sink`. */
+export function connectorTypeName(type: string | undefined): string {
+  if (type?.toLowerCase() === 'source') return 'Source';
+  if (type?.toLowerCase() === 'sink') return 'Sink';
+  return '-';
+}
+
+/** What a connector type means for Kafka: a source writes to it, a sink reads from it. */
+export function connectorTypeMeaning(type: string | undefined): string {
+  if (type?.toLowerCase() === 'source') return 'Source: writes to Kafka';
+  if (type?.toLowerCase() === 'sink') return 'Sink: reads from Kafka';
+  return 'Not reported yet';
+}

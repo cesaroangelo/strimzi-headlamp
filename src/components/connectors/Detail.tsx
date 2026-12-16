@@ -15,7 +15,10 @@ import {
   SectionBox,
 } from '@kinvolk/headlamp-plugin/lib/components/common';
 import { useParams } from 'react-router-dom';
+import { KafkaConnect } from '../../resources/kafkaConnect';
 import { KafkaConnector } from '../../resources/kafkaConnector';
+import { connectorTypeMeaning } from '../../utils/connectorActions';
+import { KafkaClusterLink } from '../KafkaClusterLink';
 import { isSecretLike } from '../../utils/secretKeys';
 import { ReadyChip } from '../ReadyChip';
 import { Toast, ToastMessage } from '../Toast';
@@ -23,6 +26,17 @@ import { RestartButton } from './RestartButton';
 import { RuntimeStateChip, TasksSection, TraceDialog, type TraceTarget } from './TasksSection';
 
 const MASK = '••••••••';
+
+/** The Kafka cluster of the connector: the one its Connect cluster uses. */
+function ConnectorKafkaCluster({ connector }: { connector: KafkaConnector }) {
+  const [connect] = KafkaConnect.useGet(
+    connector.connectClusterName,
+    connector.metadata.namespace,
+    { cluster: connector.cluster }
+  );
+  if (!connect) return <>-</>;
+  return <KafkaClusterLink client={connect} servers={connect.bootstrapServers} />;
+}
 
 /**
  * Render one row of the connector configuration table. Entries that look
@@ -151,6 +165,11 @@ export function KafkaConnectorDetail(props: {
           return [
             { name: 'Class', value: item.connectorClass || '-' },
             { name: 'Connect cluster', value: item.connectClusterName || '-' },
+            {
+              name: 'Kafka cluster',
+              value: item.connectClusterName ? <ConnectorKafkaCluster connector={item} /> : '-',
+            },
+            { name: 'Type', value: connectorTypeMeaning(item.connectorType) },
             { name: 'Tasks max', value: item.tasksMax ?? '-' },
             { name: 'Desired state', value: item.desiredState },
             { name: 'Runtime state', value: <RuntimeStateChip state={item.runtimeState} /> },

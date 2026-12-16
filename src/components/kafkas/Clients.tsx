@@ -4,25 +4,31 @@ import { Link, SectionBox, SimpleTable } from '@kinvolk/headlamp-plugin/lib/comp
 import type { Kafka } from '../../resources/kafka';
 import { KafkaBridge } from '../../resources/kafkaBridge';
 import { KafkaConnect } from '../../resources/kafkaConnect';
+import { KafkaConnector } from '../../resources/kafkaConnector';
 import { KafkaMirrorMaker2 } from '../../resources/kafkaMirrorMaker2';
 import { getErrorMessage } from '../../utils/errors';
-import { kafkaClients, type KafkaClient } from '../../utils/kafkaClients';
+import { formatDirection, kafkaClients, type KafkaClient } from '../../utils/kafkaClients';
 import { ReadyChip } from '../ReadyChip';
 
 type Client = KafkaClient<KafkaConnect | KafkaMirrorMaker2 | KafkaBridge>;
 type ListError = { status?: number; message?: string } | null;
 
-const KINDS = ['Connect clusters', 'MirrorMaker 2', 'Bridges'];
+const KINDS = ['Connect clusters', 'MirrorMaker 2', 'Bridges', 'connectors'];
 
-/** The three kinds of client, in every namespace the user may list, or in one. */
+/**
+ * The three kinds of client, and the connectors that tell which way a
+ * Connect cluster moves data, in every namespace the user may list, or in one.
+ */
 function useClientLists(kafka: Kafka, namespace?: string) {
   const query = { cluster: kafka.cluster, namespace };
   const [connects, connectsError] = KafkaConnect.useList(query);
   const [mirrorMakers, mirrorMakersError] = KafkaMirrorMaker2.useList(query);
   const [bridges, bridgesError] = KafkaBridge.useList(query);
-  const errors: ListError[] = [connectsError, mirrorMakersError, bridgesError];
-  const loading = [connects, mirrorMakers, bridges].some((list, i) => !list && !errors[i]);
-  return { lists: { connects, mirrorMakers, bridges }, errors, loading };
+  const [connectors, connectorsError] = KafkaConnector.useList(query);
+  const lists = [connects, mirrorMakers, bridges, connectors];
+  const errors: ListError[] = [connectsError, mirrorMakersError, bridgesError, connectorsError];
+  const loading = lists.some((list, i) => !list && !errors[i]);
+  return { lists: { connects, mirrorMakers, bridges, connectors }, errors, loading };
 }
 
 /** A failed list, or null. 404 means the kind is not installed, which is no error here. */
@@ -66,7 +72,8 @@ function ClientsTable({
           },
           { label: 'Namespace', getter: (c: Client) => c.resource.metadata.namespace ?? '-' },
           { label: 'Kind', getter: (c: Client) => c.kind },
-          { label: 'Uses this cluster as', getter: (c: Client) => c.usesAs },
+          { label: 'Direction', getter: (c: Client) => formatDirection(c.direction) },
+          { label: 'Details', getter: (c: Client) => c.detail },
           {
             label: 'Status',
             getter: (c: Client) => <ReadyChip status={c.resource.readyStatus} />,
@@ -81,7 +88,8 @@ function ClientsTable({
 
 /**
  * Connect clusters, MirrorMaker 2 and Bridges that use this Kafka cluster,
- * found by their bootstrap servers. They can run in any namespace, so they
+ * found by their bootstrap servers, and whether each reads from it, writes
+ * to it, or both. They can run in any namespace, so they
  * are read in every namespace the user may list. When that is refused, they
  * are read in the Kafka cluster's own namespace instead.
  */

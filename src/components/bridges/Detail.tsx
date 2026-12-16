@@ -7,7 +7,16 @@ import {
 } from '@kinvolk/headlamp-plugin/lib/components/common';
 import { useParams } from 'react-router-dom';
 import { KafkaBridge } from '../../resources/kafkaBridge';
+import { bridgeDirection, formatDirection } from '../../utils/kafkaClients';
+import { KafkaClusterLink } from '../KafkaClusterLink';
 import { ReadyChip } from '../ReadyChip';
+
+/** Which way the Bridge moves data: its producer writes to Kafka, its consumer reads. */
+function directionText(bridge: KafkaBridge): string {
+  const { direction, detail } = bridgeDirection(bridge);
+  const text = formatDirection(direction);
+  return text === '-' ? detail : `${text} the Kafka cluster (${detail})`;
+}
 
 const onOff = (enabled: boolean) => (enabled ? 'Enabled' : 'Disabled');
 
@@ -57,6 +66,11 @@ export function KafkaBridgeDetail(props: { namespace?: string; name?: string; cl
         item
           ? [
               { name: 'Replicas', value: item.replicas },
+              {
+                name: 'Kafka cluster',
+                value: <KafkaClusterLink client={item} servers={item.bootstrapServers} />,
+              },
+              { name: 'Direction', value: directionText(item) },
               { name: 'Bootstrap servers', value: item.bootstrapServers || '-' },
               { name: 'URL', value: item.url || '-' },
               { name: 'HTTP port', value: item.httpPort },

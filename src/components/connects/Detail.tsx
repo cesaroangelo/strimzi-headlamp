@@ -2,13 +2,56 @@ import React from 'react';
 import {
   ConditionsSection,
   DetailsGrid,
+  Link,
   NameValueTable,
   SectionBox,
   SimpleTable,
 } from '@kinvolk/headlamp-plugin/lib/components/common';
 import { useParams } from 'react-router-dom';
+import { CLUSTER_LABEL } from '../../resources/common';
 import { KafkaConnect } from '../../resources/kafkaConnect';
+import { KafkaConnector } from '../../resources/kafkaConnector';
+import { connectorTypeMeaning } from '../../utils/connectorActions';
+import { getErrorMessage } from '../../utils/errors';
+import { RuntimeStateChip } from '../connectors/TasksSection';
+import { KafkaClusterLink } from '../KafkaClusterLink';
 import { ReadyChip } from '../ReadyChip';
+
+/**
+ * The connectors of a Connect cluster, and which way each moves data: a
+ * source connector writes to Kafka, a sink connector reads from it.
+ */
+function ConnectorsSection({ connect }: { connect: KafkaConnect }) {
+  const [connectors, error] = KafkaConnector.useList({
+    cluster: connect.cluster,
+    namespace: connect.metadata.namespace,
+    labelSelector: `${CLUSTER_LABEL}=${connect.metadata.name}`,
+  });
+  return (
+    <SectionBox title="Connectors">
+      <SimpleTable
+        columns={[
+          {
+            label: 'Name',
+            getter: (c: KafkaConnector) => <Link kubeObject={c}>{c.metadata.name}</Link>,
+          },
+          { label: 'Type', getter: (c: KafkaConnector) => connectorTypeMeaning(c.connectorType) },
+          {
+            label: 'State',
+            getter: (c: KafkaConnector) => <RuntimeStateChip state={c.runtimeState} />,
+          },
+          {
+            label: 'Topics',
+            getter: (c: KafkaConnector) => (c.status?.topics ?? []).join(', ') || '-',
+          },
+        ]}
+        data={connectors}
+        errorMessage={error ? `Could not load connectors: ${getErrorMessage(error)}` : null}
+        emptyMessage="This Connect cluster runs no KafkaConnector."
+      />
+    </SectionBox>
+  );
+}
 
 /**
  * Detail page for a single `KafkaConnect` resource.
@@ -33,6 +76,10 @@ export function KafkaConnectDetail(props: { namespace?: string; name?: string; c
           ? [
               { name: 'Version', value: item.connectVersion },
               { name: 'Replicas', value: item.replicas },
+              {
+                name: 'Kafka cluster',
+                value: <KafkaClusterLink client={item} servers={item.bootstrapServers} />,
+              },
               { name: 'Bootstrap servers', value: item.bootstrapServers || '-' },
               { name: 'Connect URL', value: item.connectUrl || '-' },
               { name: 'Status', value: <ReadyChip status={item.readyStatus} /> },
@@ -62,6 +109,7 @@ export function KafkaConnectDetail(props: { namespace?: string; name?: string; c
                   </SectionBox>
                 ),
               },
+              { id: 'connectors', section: <ConnectorsSection connect={item} /> },
               {
                 id: 'plugins',
                 section: (

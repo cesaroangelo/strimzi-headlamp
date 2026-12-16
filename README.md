@@ -19,8 +19,8 @@ from the [Headlamp](https://headlamp.dev/) UI.
 
 - **Kafka clusters** — status, version, node count, listener addresses, KRaft
   or ZooKeeper mode, a live topology of node pools and pods, and the Connect
-  clusters, MirrorMaker 2 and Bridges that use the cluster; pause and resume
-  reconciliation
+  clusters, MirrorMaker 2 and Bridges that read from or write to it; pause and
+  resume reconciliation
 - **Node pools** — roles, storage, node IDs and pods; scale, and restart the
   whole pool or a single pod
 - **Rebalances** — create a Cruise Control rebalance, read its proposal,
@@ -30,14 +30,17 @@ from the [Headlamp](https://headlamp.dev/) UI.
 - **Users** — create, edit and delete: SCRAM-SHA-512 or TLS authentication,
   allow and deny ACL rules, and quotas; view the generated password or
   certificate
-- **Connect clusters** — replicas, version, bootstrap servers, REST endpoint
-  and connector plugins
-- **Connectors** — desired and runtime state, tasks, and the error of a failed
-  one; pause, resume or restart the connector or a single task
-- **MirrorMaker 2** — sources, target, the topics and groups each mirror
-  copies, and the state, tasks and errors of its connectors
-- **Bridges** — replicas, bootstrap servers, URL, and the HTTP, producer and
-  consumer settings
+- **Connect clusters** — the Kafka cluster they use, their connectors with
+  the way each moves data, replicas, version, REST endpoint and connector
+  plugins
+- **Connectors** — source or sink, desired and runtime state, tasks, and the
+  error of a failed one; pause, resume or restart the connector or a single
+  task
+- **MirrorMaker 2** — the Kafka clusters it reads from and writes to, the
+  topics and groups each mirror copies, and the state, tasks and errors of its
+  connectors
+- **Bridges** — the Kafka cluster they use and whether they read, write or
+  both; replicas, URL, and the HTTP, producer and consumer settings
 - **Resource map** — Strimzi resources on Headlamp's map, linked to their
   cluster
 - **Several clusters** — every action goes to the cluster of the row you act on

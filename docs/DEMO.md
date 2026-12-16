@@ -87,11 +87,11 @@ Optional, after the Cruise Control step: it copies the topics of
 examples/strimzi.sh deploy mirror-maker-2
 ```
 
-In **Kafka MirrorMaker 2**, `kraft-to-cc` shows source `kraft`, target `cc`
-and its connectors running. Its page lists the mirror with its topic pattern,
+In **Kafka MirrorMaker 2**, `kraft-to-cc` reads from `strimzi-demo-kraft`
+and writes to `strimzi-demo-cc`, with its connectors running. Its page lists the mirror with its topic pattern,
 and the state and tasks of each connector. On the map it links to both Kafka
-clusters, and the page of each Kafka cluster lists it under Clients, as source
-or target.
+clusters, and the page of each Kafka cluster lists it under Clients: it reads
+from `strimzi-demo-kraft` and writes to `strimzi-demo-cc`.
 
 ## 5. Clean up
 

@@ -9,6 +9,7 @@ import { readyChipProps } from '../utils/readyChip';
 import { ReadyChip } from './ReadyChip';
 import { useStrimziInstalled } from '../hooks/useStrimziInstalled';
 import { StrimziNotInstalledMessage } from './StrimziNotInstalledMessage';
+import { KafkaClusterLink } from './KafkaClusterLink';
 
 /**
  * List view for Strimzi `KafkaConnect` resources (Kafka Connect clusters).
@@ -38,9 +39,16 @@ export function KafkaConnectList() {
       getValue: (item: KafkaConnect) => item.replicas,
     },
     {
-      id: 'bootstrap',
-      label: 'Bootstrap servers',
+      id: 'kafka-cluster',
+      label: 'Kafka cluster',
       getValue: (item: KafkaConnect) => item.bootstrapServers,
+      render: (item: KafkaConnect) => (
+        <KafkaClusterLink
+          client={item}
+          servers={item.bootstrapServers}
+          fallback={item.bootstrapServers || '-'}
+        />
+      ),
     },
     {
       id: 'plugins',

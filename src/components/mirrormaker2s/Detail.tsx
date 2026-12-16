@@ -9,24 +9,25 @@ import {
 import { useParams } from 'react-router-dom';
 import { KafkaMirrorMaker2 } from '../../resources/kafkaMirrorMaker2';
 import { countFailedTasks } from '../../utils/connectorActions';
-import type { Mirror, MirrorConnector } from '../../utils/mirrorMaker2';
+import { mirrorMakerSources, type Mirror, type MirrorConnector } from '../../utils/mirrorMaker2';
 import { ReadyChip } from '../ReadyChip';
+import { MirrorClusterLinks } from './ClusterLinks';
 import { RuntimeStateChip, TraceDialog, type TraceTarget } from '../connectors/TasksSection';
 
 /** What a pattern left out means: Kafka's own default, every topic or group. */
 const ALL = '.* (default)';
 
-function MirrorsSection({ mirrors }: { mirrors: Mirror[] }) {
+function MirrorsSection({ mirrorMaker }: { mirrorMaker: KafkaMirrorMaker2 }) {
+  const link = (cluster: Mirror['source']) => (
+    <MirrorClusterLinks mirrorMaker={mirrorMaker} clusters={[cluster]} withServers />
+  );
   return (
     <SectionBox title="Mirrors">
       <SimpleTable
         columns={[
-          { label: 'Source', getter: (m: Mirror) => m.source?.alias || '-' },
-          {
-            label: 'Source bootstrap servers',
-            getter: (m: Mirror) => m.source?.bootstrapServers || '-',
-          },
-          { label: 'Target', getter: (m: Mirror) => m.target?.alias || '-' },
+          { label: 'Reads from', getter: (m: Mirror) => link(m.source) },
+          { label: 'Source alias', getter: (m: Mirror) => m.source?.alias || '-' },
+          { label: 'Writes to', getter: (m: Mirror) => link(m.target) },
           { label: 'Topics', getter: (m: Mirror) => m.topics || ALL },
           { label: 'Excluded topics', getter: (m: Mirror) => m.excludedTopics || '-' },
           { label: 'Groups', getter: (m: Mirror) => m.groups || ALL },
@@ -37,7 +38,7 @@ function MirrorsSection({ mirrors }: { mirrors: Mirror[] }) {
               m.connectors.map(c => `${c.name} (${c.state})`).join(', ') || '-',
           },
         ]}
-        data={mirrors}
+        data={mirrorMaker.mirrors}
         emptyMessage="This MirrorMaker 2 has no mirrors."
       />
     </SectionBox>
@@ -117,10 +118,21 @@ export function KafkaMirrorMaker2Detail(props: {
           ? [
               { name: 'Version', value: item.version },
               { name: 'Replicas', value: item.replicas },
-              { name: 'Target', value: item.target?.alias || '-' },
               {
-                name: 'Target bootstrap servers',
-                value: item.target?.bootstrapServers || '-',
+                name: 'Reads from',
+                value: (
+                  <MirrorClusterLinks
+                    mirrorMaker={item}
+                    clusters={mirrorMakerSources(item.mirrors)}
+                    withServers
+                  />
+                ),
+              },
+              {
+                name: 'Writes to',
+                value: (
+                  <MirrorClusterLinks mirrorMaker={item} clusters={[item.target]} withServers />
+                ),
               },
               { name: 'Connect group', value: item.groupId || '-' },
               { name: 'Connect URL', value: item.connectUrl || '-' },
@@ -131,7 +143,7 @@ export function KafkaMirrorMaker2Detail(props: {
       extraSections={item =>
         item
           ? [
-              { id: 'mirrors', section: <MirrorsSection mirrors={item.mirrors} /> },
+              { id: 'mirrors', section: <MirrorsSection mirrorMaker={item} /> },
               { id: 'connectors', section: <ConnectorsSection connectors={item.connectors} /> },
               { id: 'conditions', section: <ConditionsSection resource={item.jsonData} /> },
             ]
