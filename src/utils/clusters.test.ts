@@ -3,6 +3,8 @@ import {
   clusterNamespaces,
   findKafkaCluster,
   findOwner,
+  inNamespaces,
+  kafkaNamespaces,
   kubernetesClusters,
   pickKafkaTarget,
   type KafkaClusterRef,
@@ -162,5 +164,27 @@ describe('findKafkaCluster', () => {
       findKafkaCluster(clusters, { k8sCluster: 'west', namespace: 'dev', cluster: 'sandbox' })
     ).toBeUndefined();
     expect(findKafkaCluster(null, { k8sCluster: '', namespace: '', cluster: '' })).toBeUndefined();
+  });
+});
+
+describe('kafkaNamespaces', () => {
+  it('lists each namespace once per Kubernetes cluster', () => {
+    expect(kafkaNamespaces(clusters)).toEqual([
+      { k8sCluster: 'east', namespace: 'prod' },
+      { k8sCluster: 'east', namespace: 'dev' },
+      { k8sCluster: 'west', namespace: 'prod' },
+      { k8sCluster: 'west', namespace: 'staging' },
+    ]);
+    expect(kafkaNamespaces([])).toEqual([]);
+  });
+});
+
+describe('inNamespaces', () => {
+  it('keeps the clusters in the given namespaces, on the right Kubernetes cluster', () => {
+    const names = inNamespaces(clusters, [{ k8sCluster: 'east', namespace: 'prod' }]).map(
+      c => `${c.cluster}/${c.metadata.name}`
+    );
+    expect(names).toEqual(['east/orders', 'east/billing']);
+    expect(inNamespaces(clusters, [])).toEqual([]);
   });
 });

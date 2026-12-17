@@ -119,3 +119,35 @@ export function findOwner<T extends LabelledResource>(
       (owner.cluster ?? '') === (child.cluster ?? '')
   );
 }
+
+/** A namespace on a Kubernetes cluster. */
+export interface NamespaceRef {
+  k8sCluster: string;
+  namespace: string;
+}
+
+function namespaceOf(cluster: KafkaClusterRef): NamespaceRef {
+  return { k8sCluster: cluster.cluster ?? '', namespace: cluster.metadata.namespace ?? '' };
+}
+
+function sameNamespace(a: NamespaceRef, b: NamespaceRef): boolean {
+  return a.k8sCluster === b.k8sCluster && a.namespace === b.namespace;
+}
+
+/** The namespaces that hold the given Kafka clusters, each once. */
+export function kafkaNamespaces(clusters: KafkaClusterRef[]): NamespaceRef[] {
+  const found: NamespaceRef[] = [];
+  for (const cluster of clusters) {
+    const ref = namespaceOf(cluster);
+    if (!found.some(seen => sameNamespace(seen, ref))) found.push(ref);
+  }
+  return found;
+}
+
+/** The Kafka clusters in one of the given namespaces. */
+export function inNamespaces<T extends KafkaClusterRef>(
+  clusters: T[],
+  namespaces: NamespaceRef[]
+): T[] {
+  return clusters.filter(cluster => namespaces.some(ns => sameNamespace(ns, namespaceOf(cluster))));
+}

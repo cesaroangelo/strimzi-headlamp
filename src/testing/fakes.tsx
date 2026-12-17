@@ -115,6 +115,21 @@ export function FakeSectionBox({ title, children }: { title: string; children?: 
   );
 }
 
+/**
+ * Stand-in for useCreatableTargets. The user may create next to every Kafka
+ * cluster whose Kubernetes cluster is not in `denied`.
+ */
+export function creatableExcept(denied: string[]) {
+  return function useCreatableTargets<T extends { cluster?: string }>(
+    _resourceClass: unknown,
+    clusters: T[] | null
+  ) {
+    if (clusters === null) return { targets: [] as T[], canCreate: false };
+    const targets = clusters.filter(c => !denied.includes(c.cluster ?? ''));
+    return { targets, canCreate: clusters.length === 0 || targets.length > 0 };
+  };
+}
+
 /** Stand-in for Authorized that always shows its children. */
 export function AlwaysVisible({ children }: { children?: React.ReactNode }) {
   return <>{children}</>;

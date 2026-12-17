@@ -6,6 +6,8 @@ import { createResource } from '../utils/strimziApi';
 import { KafkaUserList } from './KafkaUserList';
 
 const state = vi.hoisted(() => ({
+  /** Kubernetes clusters where the user may not create. */
+  denied: [] as string[],
   users: [] as unknown[],
   kafkas: [] as unknown[],
   /** ApiProxy.clusterRequest: the only way the credentials dialog reads a Secret. */
@@ -29,6 +31,8 @@ vi.mock('./Authorized', async () => {
       state.checks.push({ item: props.item, authVerb: props.authVerb });
       return fakes.AlwaysVisible(props);
     },
+    useCreatableTargets: (resourceClass: unknown, clusters: Array<{ cluster?: string }> | null) =>
+      fakes.creatableExcept(state.denied)(resourceClass, clusters),
   };
 });
 
@@ -72,6 +76,7 @@ const password = (text: string) => ({ data: { password: btoa(text) } });
 const SECRET_PATH = '/api/v1/namespaces/prod/secrets/kafka-user-alice';
 
 beforeEach(() => {
+  state.denied = [];
   vi.clearAllMocks();
   // Pending until a test says otherwise: the dialog shows a spinner.
   state.request = vi.fn(() => new Promise<unknown>(() => undefined));
@@ -213,6 +218,13 @@ describe('KafkaUserList', () => {
     expect(resourceClass.apiName).toBe('kafkausers');
     expect(resource.metadata.name).toBe('bob');
     expect(cluster).toBe('east');
+  });
+
+  it('offers no Create when the user may create users next to no Kafka cluster', () => {
+    state.denied = ['east'];
+    render(<KafkaUserList />);
+
+    expect(screen.queryByRole('button', { name: '+ Create User' })).toBeNull();
   });
 
   it('warns that ACL rules need authorization on the Kafka cluster', () => {
