@@ -18,8 +18,12 @@ vi.mock('@kinvolk/headlamp-plugin/lib/components/common', async () => {
       state.columns = props.columns;
       return fakes.fakeListView(() => state.rebalances as FakeResource[])(props);
     },
-    AuthVisible: fakes.AlwaysVisible,
   };
+});
+
+vi.mock('./Authorized', async () => {
+  const fakes = await vi.importActual<typeof import('../testing/fakes')>('../testing/fakes');
+  return { Authorized: fakes.AlwaysVisible };
 });
 
 vi.mock('../resources', () => ({

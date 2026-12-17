@@ -2,7 +2,6 @@ import React from 'react';
 import { Button, Chip } from '@mui/material';
 import { K8s } from '@kinvolk/headlamp-plugin/lib';
 import {
-  AuthVisible,
   ResourceListView,
   type ColumnType,
   type ResourceTableColumn,
@@ -27,6 +26,7 @@ import { Toast, ToastMessage } from './Toast';
 import { KafkaUserFormModal } from './KafkaUserFormModal';
 import { UserCredentialsDialog, type CredentialsTarget } from './UserCredentialsDialog';
 import { actionsCellValue, RowActions } from './RowActions';
+import { Authorized } from './Authorized';
 
 type SecretJson = ConstructorParameters<typeof K8s.ResourceClasses.Secret>[0];
 
@@ -167,7 +167,7 @@ export function KafkaUserList() {
       render: (item: KafkaUser) => (
         <RowActions>
           {item.hasCredentialsSecret && (
-            <AuthVisible item={credentialsSecret(item)} authVerb="get">
+            <Authorized item={credentialsSecret(item)} authVerb="get">
               <Button
                 size="small"
                 variant="contained"
@@ -185,9 +185,9 @@ export function KafkaUserList() {
               >
                 View Secret
               </Button>
-            </AuthVisible>
+            </Authorized>
           )}
-          <AuthVisible item={item} authVerb="patch">
+          <Authorized item={item} authVerb="patch">
             <Button
               size="small"
               variant="contained"
@@ -197,8 +197,8 @@ export function KafkaUserList() {
             >
               Edit
             </Button>
-          </AuthVisible>
-          <AuthVisible item={item} authVerb="delete">
+          </Authorized>
+          <Authorized item={item} authVerb="delete">
             <Button
               size="small"
               variant="contained"
@@ -207,7 +207,7 @@ export function KafkaUserList() {
             >
               Delete
             </Button>
-          </AuthVisible>
+          </Authorized>
         </RowActions>
       ),
     },

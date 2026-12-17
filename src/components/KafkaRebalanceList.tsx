@@ -1,7 +1,6 @@
 import React from 'react';
 import { Button } from '@mui/material';
 import {
-  AuthVisible,
   ResourceListView,
   type ColumnType,
   type ResourceTableColumn,
@@ -19,6 +18,7 @@ import { RebalanceActions } from './rebalances/RebalanceActions';
 import { RebalanceFormModal } from './rebalances/RebalanceFormModal';
 import { StateChip } from './rebalances/StateChip';
 import { actionsCellValue, RowActions } from './RowActions';
+import { Authorized } from './Authorized';
 
 /**
  * List of KafkaRebalance resources: create one, approve or refresh its
@@ -100,7 +100,7 @@ export function KafkaRebalanceList() {
       render: (item: KafkaRebalance) => (
         <RowActions>
           <RebalanceActions rebalance={item} onDone={setToast} />
-          <AuthVisible item={item} authVerb="delete">
+          <Authorized item={item} authVerb="delete">
             <Button
               size="small"
               variant="contained"
@@ -109,7 +109,7 @@ export function KafkaRebalanceList() {
             >
               Delete
             </Button>
-          </AuthVisible>
+          </Authorized>
         </RowActions>
       ),
     },

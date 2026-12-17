@@ -1,7 +1,6 @@
 import React from 'react';
 import { Button } from '@mui/material';
 import {
-  AuthVisible,
   ResourceListView,
   type ColumnType,
   type ResourceTableColumn,
@@ -12,6 +11,7 @@ import { StrimziNotInstalledMessage } from './StrimziNotInstalledMessage';
 import { Toast, ToastMessage } from './Toast';
 import { ScaleDialog } from './nodepools/ScaleDialog';
 import { actionsCellValue, RowActions } from './RowActions';
+import { Authorized } from './Authorized';
 
 /**
  * List of KafkaNodePool resources: the groups of Kafka nodes that share
@@ -61,7 +61,7 @@ export function KafkaNodePoolList() {
       disableFiltering: true,
       render: (item: KafkaNodePool) => (
         <RowActions>
-          <AuthVisible item={item} authVerb="patch">
+          <Authorized item={item} authVerb="patch">
             <Button
               size="small"
               variant="contained"
@@ -70,7 +70,7 @@ export function KafkaNodePoolList() {
             >
               Scale
             </Button>
-          </AuthVisible>
+          </Authorized>
         </RowActions>
       ),
     },

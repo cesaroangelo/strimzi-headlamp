@@ -73,6 +73,8 @@ To look at components without a cluster, see [Storybook](docs/STORYBOOK.md).
   The object knows which cluster it came from; a hand-built URL goes to the
   first cluster in view. When there is no object yet, as for a new resource
   or a Secret, name the cluster in the request.
+- Show an action behind `Authorized`, not Headlamp's `AuthVisible`: its
+  cache mixes up resources with the same name in different namespaces.
 - Component tests replace the Headlamp SDK with the doubles in
   `src/testing/`.
 

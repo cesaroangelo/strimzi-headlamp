@@ -9,10 +9,14 @@ import { TasksSection } from './TasksSection';
 vi.mock('@kinvolk/headlamp-plugin/lib/components/common', async () => {
   const fakes = await vi.importActual<typeof import('../../testing/fakes')>('../../testing/fakes');
   return {
-    AuthVisible: fakes.AlwaysVisible,
     SectionBox: fakes.FakeSectionBox,
     SimpleTable: fakes.FakeSimpleTable,
   };
+});
+
+vi.mock('../Authorized', async () => {
+  const fakes = await vi.importActual<typeof import('../../testing/fakes')>('../../testing/fakes');
+  return { Authorized: fakes.AlwaysVisible };
 });
 
 interface Options {
