@@ -31,9 +31,12 @@ export function restartTaskPatch(taskId: number) {
   return { metadata: { annotations: { [RESTART_TASK_ANNOTATION]: String(taskId) } } };
 }
 
-/** True while the operator has not yet acted on a connector restart request. */
+/**
+ * True while the operator has not yet acted on a connector restart request.
+ * The operator reads the value as Java's parseBoolean does: "true" in any case.
+ */
 export function isRestartRequested(connector: Annotated): boolean {
-  return connector.metadata.annotations?.[RESTART_ANNOTATION] === 'true';
+  return connector.metadata.annotations?.[RESTART_ANNOTATION]?.toLowerCase() === 'true';
 }
 
 /** Id of the task whose restart is still pending, or undefined. */

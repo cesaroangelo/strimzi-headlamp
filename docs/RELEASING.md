@@ -41,11 +41,10 @@ release workflow writes a new one after the build, when it knows both the
 archive URL and its checksum, then opens and merges that pull request itself.
 
 Never bump a version or change an archive URL or checksum in these files by
-hand. A file that
-names one version while still pointing at the previous archive is a state
-Artifact Hub can index, and it will keep serving the wrong archive until the
-next version appears. That is what happened to 0.5.0: the catalog offered
-0.5.0 and installed 0.3.9 for six weeks.
+hand. A file that names one version while still pointing at the previous
+archive is a state Artifact Hub can index, and it will keep serving the wrong
+archive until the next version appears. That is what happened to 0.5.0: the
+catalog offered 0.5.0 and installed 0.3.9 for six weeks.
 
 `main` requires signed commits. The workflow's own commit is not signed, so
 it merges the metadata pull request as a squash, which GitHub signs. If the

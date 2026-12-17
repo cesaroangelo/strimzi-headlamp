@@ -36,6 +36,18 @@ const makeEdge = (from: KubeLike, to: KubeLike) => ({
 type Edge = ReturnType<typeof makeEdge>;
 
 /**
+ * The items of a list, empty when it failed. A source whose data stays null
+ * keeps the whole map loading: Headlamp waits 15 seconds for it, older
+ * versions forever. A user who may not list a Strimzi kind would hit that.
+ */
+function itemsOrEmpty<T>([items, error]: readonly [T[] | null, unknown]): T[] | null {
+  return items ?? (error ? NO_ITEMS : null);
+}
+
+/** One shared empty list, so the sources' memos see no change on each render. */
+const NO_ITEMS: never[] = [];
+
+/**
  * Edges from a Kafka client, such as Connect, to the Kafka clusters its
  * bootstrap servers name, each once. These clients have no
  * `strimzi.io/cluster` label to follow.
@@ -116,7 +128,7 @@ const kafkaSource = {
   label: 'Kafka clusters',
   icon: kafkaIcon,
   useData() {
-    const [kafkas] = Kafka.useList();
+    const kafkas = itemsOrEmpty(Kafka.useList());
     return useMemo(() => {
       if (!kafkas) return null;
       const nodes = kafkas.map(k => ({
@@ -135,8 +147,8 @@ const kafkaNodePoolSource = {
   label: 'Kafka node pools',
   icon: nodePoolIcon,
   useData() {
-    const [pools] = KafkaNodePool.useList();
-    const [kafkas] = Kafka.useList();
+    const pools = itemsOrEmpty(KafkaNodePool.useList());
+    const kafkas = itemsOrEmpty(Kafka.useList());
     return useMemo(() => {
       if (!pools) return null;
       const nodes = pools.map(p => ({
@@ -161,8 +173,8 @@ const kafkaTopicSource = {
   label: 'Kafka topics',
   icon: topicIcon,
   useData() {
-    const [topics] = KafkaTopic.useList();
-    const [kafkas] = Kafka.useList();
+    const topics = itemsOrEmpty(KafkaTopic.useList());
+    const kafkas = itemsOrEmpty(Kafka.useList());
     return useMemo(() => {
       if (!topics) return null;
       const nodes = topics.map(t => ({
@@ -192,8 +204,8 @@ const kafkaRebalanceSource = {
   label: 'Kafka rebalances',
   icon: rebalanceIcon,
   useData() {
-    const [rebalances] = KafkaRebalance.useList();
-    const [kafkas] = Kafka.useList();
+    const rebalances = itemsOrEmpty(KafkaRebalance.useList());
+    const kafkas = itemsOrEmpty(Kafka.useList());
     return useMemo(() => {
       if (!rebalances) return null;
       const nodes = rebalances.map(r => ({
@@ -220,8 +232,8 @@ const kafkaUserSource = {
   label: 'Kafka users',
   icon: userIcon,
   useData() {
-    const [users] = KafkaUser.useList();
-    const [kafkas] = Kafka.useList();
+    const users = itemsOrEmpty(KafkaUser.useList());
+    const kafkas = itemsOrEmpty(Kafka.useList());
     return useMemo(() => {
       if (!users) return null;
       const nodes = users.map(u => ({
@@ -248,8 +260,8 @@ const kafkaConnectSource = {
   label: 'Kafka Connect clusters',
   icon: connectIcon,
   useData() {
-    const [connects] = KafkaConnect.useList();
-    const [kafkas] = Kafka.useList();
+    const connects = itemsOrEmpty(KafkaConnect.useList());
+    const kafkas = itemsOrEmpty(Kafka.useList());
     return useMemo(() => {
       if (!connects) return null;
       const nodes = connects.map(c => ({
@@ -269,8 +281,8 @@ const kafkaMirrorMaker2Source = {
   label: 'Kafka MirrorMaker 2',
   icon: mirrorMakerIcon,
   useData() {
-    const [mirrorMakers] = KafkaMirrorMaker2.useList();
-    const [kafkas] = Kafka.useList();
+    const mirrorMakers = itemsOrEmpty(KafkaMirrorMaker2.useList());
+    const kafkas = itemsOrEmpty(Kafka.useList());
     return useMemo(() => {
       if (!mirrorMakers) return null;
       const nodes = mirrorMakers.map(m => ({
@@ -297,8 +309,8 @@ const kafkaBridgeSource = {
   label: 'Kafka Bridges',
   icon: bridgeIcon,
   useData() {
-    const [bridges] = KafkaBridge.useList();
-    const [kafkas] = Kafka.useList();
+    const bridges = itemsOrEmpty(KafkaBridge.useList());
+    const kafkas = itemsOrEmpty(Kafka.useList());
     return useMemo(() => {
       if (!bridges) return null;
       const nodes = bridges.map(b => ({
@@ -318,8 +330,8 @@ const kafkaConnectorSource = {
   label: 'Kafka connectors',
   icon: connectorIcon,
   useData() {
-    const [connectors] = KafkaConnector.useList();
-    const [connects] = KafkaConnect.useList();
+    const connectors = itemsOrEmpty(KafkaConnector.useList());
+    const connects = itemsOrEmpty(KafkaConnect.useList());
     return useMemo(() => {
       if (!connectors) return null;
       const nodes = connectors.map(c => ({

@@ -205,6 +205,19 @@ describe('KafkaTopicList', () => {
     expect(screen.getByRole('dialog', { name: 'Edit topic' })).toBeTruthy();
   });
 
+  it('shows a topic whose reconciliation is paused as Paused, not Unknown', () => {
+    state.topics = [
+      new FakeResource(
+        { kind: 'KafkaTopic', metadata: { name: 'orders', namespace: 'prod' } },
+        'east',
+        { readyStatus: undefined, reconciliationPaused: true }
+      ),
+    ];
+    render(<KafkaTopicList />);
+
+    expect(within(row('east')).getByText('Paused')).toBeTruthy();
+  });
+
   it('says so when Strimzi is not installed', () => {
     state.installed = false;
     render(<KafkaTopicList />);

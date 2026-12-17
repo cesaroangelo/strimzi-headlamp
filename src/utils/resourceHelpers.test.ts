@@ -175,7 +175,7 @@ describe('user credentials Secret', () => {
 });
 
 describe('warnings about the target Kafka cluster', () => {
-  const kafka = (spec: object) => ({ metadata: { name: 'main' }, spec });
+  const kafka = (spec: object) => ({ metadata: { name: 'main', namespace: 'prod' }, spec });
   const operators = { topicOperator: {}, userOperator: {} };
 
   it('say when no Topic Operator manages the topics', () => {
@@ -202,5 +202,42 @@ describe('warnings about the target Kafka cluster', () => {
     expect(userTargetWarning(open, true)).toMatch(/has no authorization/);
     expect(userTargetWarning(open, false)).toBeUndefined();
     expect(userTargetWarning(secured, true)).toBeUndefined();
+  });
+
+  it('say when the authorizer does not take ACL rules from the User Operator', () => {
+    const withAuthorization = (authorization: object) =>
+      kafka({ entityOperator: operators, kafka: { authorization } });
+
+    expect(userTargetWarning(withAuthorization({ type: 'custom' }), true)).toMatch(
+      /custom authorization, which does not take ACL rules/
+    );
+    expect(userTargetWarning(withAuthorization({ type: 'opa' }), true)).toMatch(/opa/);
+    expect(userTargetWarning(withAuthorization({ type: 'keycloak' }), true)).toMatch(/keycloak/);
+    expect(
+      userTargetWarning(withAuthorization({ type: 'custom', supportsAdminApi: true }), true)
+    ).toBeUndefined();
+    expect(
+      userTargetWarning(withAuthorization({ type: 'keycloak', delegateToKafkaAcls: true }), true)
+    ).toBeUndefined();
+    expect(userTargetWarning(withAuthorization({ type: 'custom' }), false)).toBeUndefined();
+  });
+
+  it('say when an operator watches another namespace', () => {
+    const watching = (namespace: string) =>
+      kafka({
+        entityOperator: {
+          topicOperator: { watchedNamespace: namespace },
+          userOperator: { watchedNamespace: namespace },
+        },
+      });
+
+    expect(topicTargetWarning(watching('apps'))).toMatch(
+      /watches namespace "apps", so it ignores topics in "prod"/
+    );
+    expect(userTargetWarning(watching('apps'), false)).toMatch(
+      /watches namespace "apps", so it ignores users in "prod"/
+    );
+    expect(topicTargetWarning(watching('prod'))).toBeUndefined();
+    expect(userTargetWarning(watching('prod'), false)).toBeUndefined();
   });
 });

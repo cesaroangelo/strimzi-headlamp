@@ -39,12 +39,25 @@ export type TopicFormErrors = Partial<Record<keyof TopicFormData, string>>;
 
 /** The parts of a KafkaTopic the form reads. */
 export interface TopicLike {
-  metadata: { name: string; namespace?: string; labels?: Record<string, string> };
+  metadata: {
+    name: string;
+    namespace?: string;
+    labels?: Record<string, string>;
+    annotations?: Record<string, string>;
+  };
   spec?: {
     partitions?: number;
     replicas?: number;
     config?: Record<string, unknown>;
   };
+}
+
+/**
+ * False when the operator leaves the topic alone: a change to the resource
+ * then never reaches Kafka, and deleting it keeps the topic in Kafka.
+ */
+export function isTopicManaged(topic: TopicLike): boolean {
+  return topic.metadata.annotations?.['strimzi.io/managed'] !== 'false';
 }
 
 export function emptyTopicForm(target: Partial<TopicFormData> = {}): TopicFormData {

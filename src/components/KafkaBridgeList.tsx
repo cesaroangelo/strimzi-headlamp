@@ -52,8 +52,11 @@ export function KafkaBridgeList() {
     {
       id: 'status',
       label: 'Status',
-      getValue: (item: KafkaBridge) => readyChipProps(item.readyStatus).label,
-      render: (item: KafkaBridge) => <ReadyChip status={item.readyStatus} />,
+      getValue: (item: KafkaBridge) =>
+        readyChipProps(item.readyStatus, item.reconciliationPaused).label,
+      render: (item: KafkaBridge) => (
+        <ReadyChip status={item.readyStatus} paused={item.reconciliationPaused} />
+      ),
     },
     'age',
   ];

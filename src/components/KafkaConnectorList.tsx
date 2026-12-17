@@ -134,8 +134,11 @@ export function KafkaConnectorList() {
     {
       id: 'status',
       label: 'Status',
-      getValue: (item: KafkaConnector) => readyChipProps(item.readyStatus).label,
-      render: (item: KafkaConnector) => <ReadyChip status={item.readyStatus} />,
+      getValue: (item: KafkaConnector) =>
+        readyChipProps(item.readyStatus, item.reconciliationPaused).label,
+      render: (item: KafkaConnector) => (
+        <ReadyChip status={item.readyStatus} paused={item.reconciliationPaused} />
+      ),
     },
     {
       id: 'actions',

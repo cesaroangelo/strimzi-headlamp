@@ -82,7 +82,10 @@ export function KafkaConnectDetail(props: { namespace?: string; name?: string; c
               },
               { name: 'Bootstrap servers', value: item.bootstrapServers || '-' },
               { name: 'Connect URL', value: item.connectUrl || '-' },
-              { name: 'Status', value: <ReadyChip status={item.readyStatus} /> },
+              {
+                name: 'Status',
+                value: <ReadyChip status={item.readyStatus} paused={item.reconciliationPaused} />,
+              },
             ]
           : []
       }

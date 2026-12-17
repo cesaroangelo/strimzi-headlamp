@@ -45,6 +45,25 @@ All notable changes to this project will be documented in this file.
 - Create Topic, Create User and Create Rebalance showed for users who may
   not create them. They now show only when the user may create one in the
   namespace of a Kafka cluster, and the form lists only those clusters
+- The Map waited 15 seconds, or forever before Headlamp 0.45, for a user
+  who may not list a Strimzi kind. It now shows the rest at once
+- The user form accepted quotas of 0, which Kafka refuses, so the user never
+  became ready. Quotas now start at 1
+- Paused topics, users, Connect clusters, connectors, MirrorMaker 2 and
+  Bridges showed the status Unknown. They now show Paused, as Kafka clusters
+  do, and so does the Kafka cluster in the topology
+- The user form warns when the Kafka cluster's authorization does not take
+  ACL rules from the User Operator: `custom` without `supportsAdminApi`, or
+  `keycloak` without `delegateToKafkaAcls`
+- The topic and user forms warn when the Topic or User Operator watches
+  another namespace, where it never sees what the form creates
+- Editing a topic the operator does not manage warns that the change never
+  reaches Kafka, and the topic page says the topic is not managed
+- A bootstrap Service of a listener linked to the wrong Kafka cluster when
+  one cluster name is the start of another, such as `a` and `a-kafka-b`
+- A cleared goal list no longer leaves the hard goal check in a new rebalance
+- `deploy/headlamp-minimal.yaml` lets Headlamp only get Secrets by name, not
+  list them: listing would expose the content of every Secret
 
 ### Changed
 - The README and the Artifact Hub page link the new demo video, which

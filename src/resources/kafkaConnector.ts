@@ -1,4 +1,5 @@
 import { KubeObject, KubeObjectInterface } from '@kinvolk/headlamp-plugin/lib/k8s/cluster';
+import { isReconciliationPaused } from '../utils/clusterActions';
 import {
   getConnectorDesiredState,
   readyConditionStatus,
@@ -102,6 +103,11 @@ export class KafkaConnector extends KubeObject<KafkaConnectorInterface> {
   /** Status of the `Ready` condition reported by the Strimzi operator. */
   get readyStatus(): string | undefined {
     return readyConditionStatus(this.jsonData);
+  }
+
+  /** True while reconciliation is paused: the operator then reports no Ready condition. */
+  get reconciliationPaused(): boolean {
+    return isReconciliationPaused(this.jsonData);
   }
 
   /** Connector class from the spec. */

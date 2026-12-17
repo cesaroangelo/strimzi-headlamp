@@ -11,6 +11,8 @@
 import type { KafkaInterface } from '../resources/kafka';
 import type { KafkaNodePoolInterface } from '../resources/kafkaNodePool';
 import type { StrimziPodSetInterface } from '../resources/strimziPodSet';
+import { isReconciliationPaused } from './clusterActions';
+import { readyChipProps, type ReadyChipProps } from './readyChip';
 import { readyConditionStatus } from './resourceHelpers';
 
 const TOPOLOGY_LAYOUT = {
@@ -74,8 +76,8 @@ export interface GroupBox extends Box {
   name: string;
   /** Short line under the name, such as the number of replicas. */
   detail?: string;
-  /** Readiness of the Kafka cluster. Only the Kafka box has it. */
-  ready?: boolean;
+  /** Status of the Kafka cluster, as the lists show it. Only the Kafka box has it. */
+  status?: ReadyChipProps;
   edit?: EditTarget;
 }
 
@@ -331,7 +333,7 @@ export function layoutTopology({ kafka, nodePools, podSets, pods }: TopologyInpu
     kind: 'Kafka',
     name: clusterName,
     detail: clusterDetail,
-    ready: readyConditionStatus(kafka) === 'True',
+    status: readyChipProps(readyConditionStatus(kafka), isReconciliationPaused(kafka)),
     edit: { kind: 'Kafka', name: clusterName },
     x: L.NAMESPACE_PADDING,
     y: L.NAMESPACE_LABEL_HEIGHT,

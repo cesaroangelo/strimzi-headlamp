@@ -45,33 +45,41 @@ const state = vi.hoisted(() => {
     KafkaConnector: both('KafkaConnector', 'sink', owned),
     KafkaRebalance: both('KafkaRebalance', 'rb', owned),
     detailError: '',
+    /** Error of a list, by kind. */
+    errors: {} as Record<string, unknown>,
   };
 });
 
-vi.mock('./resources/kafka', () => ({ Kafka: { useList: () => [state.Kafka, null] } }));
+vi.mock('./resources/kafka', () => ({
+  Kafka: { useList: () => [state.Kafka, state.errors.Kafka ?? null] },
+}));
 vi.mock('./resources/kafkaNodePool', () => ({
-  KafkaNodePool: { useList: () => [state.KafkaNodePool, null] },
+  KafkaNodePool: { useList: () => [state.KafkaNodePool, state.errors.KafkaNodePool ?? null] },
 }));
 vi.mock('./resources/kafkaTopic', () => ({
-  KafkaTopic: { useList: () => [state.KafkaTopic, null] },
+  KafkaTopic: { useList: () => [state.KafkaTopic, state.errors.KafkaTopic ?? null] },
 }));
-vi.mock('./resources/kafkaUser', () => ({ KafkaUser: { useList: () => [state.KafkaUser, null] } }));
+vi.mock('./resources/kafkaUser', () => ({
+  KafkaUser: { useList: () => [state.KafkaUser, state.errors.KafkaUser ?? null] },
+}));
 vi.mock('./resources/kafkaConnect', () => ({
-  KafkaConnect: { useList: () => [state.KafkaConnect, null] },
+  KafkaConnect: { useList: () => [state.KafkaConnect, state.errors.KafkaConnect ?? null] },
 }));
 vi.mock('./resources/kafkaConnector', () => ({
-  KafkaConnector: { useList: () => [state.KafkaConnector, null] },
+  KafkaConnector: { useList: () => [state.KafkaConnector, state.errors.KafkaConnector ?? null] },
 }));
 
 vi.mock('./resources/kafkaMirrorMaker2', () => ({
-  KafkaMirrorMaker2: { useList: () => [state.KafkaMirrorMaker2, null] },
+  KafkaMirrorMaker2: {
+    useList: () => [state.KafkaMirrorMaker2, state.errors.KafkaMirrorMaker2 ?? null],
+  },
 }));
 vi.mock('./resources/kafkaBridge', () => ({
-  KafkaBridge: { useList: () => [state.KafkaBridge, null] },
+  KafkaBridge: { useList: () => [state.KafkaBridge, state.errors.KafkaBridge ?? null] },
 }));
 
 vi.mock('./resources/kafkaRebalance', () => ({
-  KafkaRebalance: { useList: () => [state.KafkaRebalance, null] },
+  KafkaRebalance: { useList: () => [state.KafkaRebalance, state.errors.KafkaRebalance ?? null] },
 }));
 
 vi.mock('./components/rebalances/Detail', () => ({ KafkaRebalanceDetail: () => null }));
@@ -99,12 +107,32 @@ interface Edge {
   target: string;
 }
 
-function edgesOf(id: string): Edge[] {
+function sourceData(id: string): unknown {
   const source = strimziSource.sources.find(s => s.id === id);
   if (!source) throw new Error(`no map source ${id}`);
-  const { result } = renderHook(() => source.useData());
-  return (result.current as { edges: Edge[] } | null)?.edges ?? [];
+  return renderHook(() => source.useData()).result.current;
 }
+
+function edgesOf(id: string): Edge[] {
+  return (sourceData(id) as { edges: Edge[] } | null)?.edges ?? [];
+}
+
+describe('strimziSource while a list loads or fails', () => {
+  it('waits for a list that loads, and shows nothing for one that fails', () => {
+    const topics = state.KafkaTopic;
+    try {
+      (state as { KafkaTopic: unknown }).KafkaTopic = null;
+      expect(sourceData('strimzi-kafka-topics')).toBeNull();
+
+      // A user who may not list topics: the map must not wait for them.
+      state.errors.KafkaTopic = { status: 403 };
+      expect(sourceData('strimzi-kafka-topics')).toEqual({ nodes: [], edges: [] });
+    } finally {
+      state.KafkaTopic = topics;
+      delete state.errors.KafkaTopic;
+    }
+  });
+});
 
 describe('strimziSource edges', () => {
   it.each([

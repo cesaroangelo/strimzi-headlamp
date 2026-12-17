@@ -156,8 +156,11 @@ export function KafkaUserList() {
     {
       id: 'status',
       label: 'Status',
-      getValue: (item: KafkaUser) => readyChipProps(item.readyStatus).label,
-      render: (item: KafkaUser) => <ReadyChip status={item.readyStatus} />,
+      getValue: (item: KafkaUser) =>
+        readyChipProps(item.readyStatus, item.reconciliationPaused).label,
+      render: (item: KafkaUser) => (
+        <ReadyChip status={item.readyStatus} paused={item.reconciliationPaused} />
+      ),
     },
     {
       id: 'actions',

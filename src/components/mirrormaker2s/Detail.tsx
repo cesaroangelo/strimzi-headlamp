@@ -136,7 +136,10 @@ export function KafkaMirrorMaker2Detail(props: {
               },
               { name: 'Connect group', value: item.groupId || '-' },
               { name: 'Connect URL', value: item.connectUrl || '-' },
-              { name: 'Status', value: <ReadyChip status={item.readyStatus} /> },
+              {
+                name: 'Status',
+                value: <ReadyChip status={item.readyStatus} paused={item.reconciliationPaused} />,
+              },
             ]
           : []
       }

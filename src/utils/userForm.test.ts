@@ -121,21 +121,21 @@ describe('buildUserResource', () => {
 });
 
 describe('quotas', () => {
-  it('accepts empty quotas and whole numbers from zero', () => {
+  it('accepts empty quotas and whole numbers from one', () => {
     expect(validateUserForm(valid)).toEqual({});
-    const quotas = { ...valid.quotas, producerByteRate: '0', requestPercentage: '50' };
+    const quotas = { ...valid.quotas, producerByteRate: '1', requestPercentage: '50' };
     expect(validateUserForm({ ...valid, quotas })).toEqual({});
   });
 
-  it('rejects negative and non-numeric quotas', () => {
+  it('rejects zero, negative and non-numeric quotas, which Kafka refuses', () => {
     const quotas = {
-      producerByteRate: '-1',
+      producerByteRate: '0',
       consumerByteRate: '1.5',
       requestPercentage: 'half',
       controllerMutationRate: '0',
     };
     expect(validateUserForm({ ...valid, quotas }).quotas).toEqual({
-      producerByteRate: 'Must be at least 0',
+      producerByteRate: 'Must be at least 1',
       consumerByteRate: 'Must be a whole number',
       requestPercentage: 'Must be a whole number',
       controllerMutationRate: 'Must be more than 0',

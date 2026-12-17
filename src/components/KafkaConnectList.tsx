@@ -58,8 +58,11 @@ export function KafkaConnectList() {
     {
       id: 'status',
       label: 'Status',
-      getValue: (item: KafkaConnect) => readyChipProps(item.readyStatus).label,
-      render: (item: KafkaConnect) => <ReadyChip status={item.readyStatus} />,
+      getValue: (item: KafkaConnect) =>
+        readyChipProps(item.readyStatus, item.reconciliationPaused).label,
+      render: (item: KafkaConnect) => (
+        <ReadyChip status={item.readyStatus} paused={item.reconciliationPaused} />
+      ),
     },
     'age',
   ];

@@ -140,7 +140,10 @@ describe('layoutTopology with node pools', () => {
   });
 
   it('reports the readiness of the cluster, and its size only without node pools', () => {
-    expect(group(layout, 'cluster')).toMatchObject({ ready: true, detail: undefined });
+    expect(group(layout, 'cluster')).toMatchObject({
+      status: { label: 'Ready' },
+      detail: undefined,
+    });
   });
 
   it('widens a pod for a long IP address', () => {
@@ -233,7 +236,10 @@ describe('layoutTopology', () => {
       pods: [],
     });
     expect(kinds(layout)).toEqual(['Namespace prod', 'Kafka new']);
-    expect(group(layout, 'cluster')).toMatchObject({ ready: false, detail: 'Replicas: 3' });
+    expect(group(layout, 'cluster')).toMatchObject({
+      status: { label: 'Not Ready' },
+      detail: 'Replicas: 3',
+    });
     expectWellFormed(layout);
   });
 });

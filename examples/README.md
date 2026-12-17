@@ -86,8 +86,8 @@ remove a broker that still holds partitions.
 ## Change the examples
 
 The files are written by `scripts/generate-examples.py`, so both Strimzi
-generations stay identical apart from the API version. Edit the script, then
-run it:
+generations stay the same apart from the API version and the shape of
+MirrorMaker 2. Edit the script, then run it:
 
 ```bash
 python3 scripts/generate-examples.py

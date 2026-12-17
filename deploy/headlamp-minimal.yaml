@@ -81,15 +81,14 @@ rules:
       - list
       - watch
 
-  # Secrets, to show the credentials of a Kafka user.
+  # Secrets, to show the credentials of a Kafka user. The plugin reads one
+  # Secret by name; listing them would expose every Secret's content.
   - apiGroups:
       - ""
     resources:
       - secrets
     verbs:
       - get
-      - list
-      - watch
 ---
 # ClusterRoleBinding to assign the minimal role to Headlamp ServiceAccount
 apiVersion: rbac.authorization.k8s.io/v1
