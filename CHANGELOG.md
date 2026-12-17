@@ -39,6 +39,9 @@ All notable changes to this project will be documented in this file.
 - `examples/strimzi.sh` stops when it can't read the operator version, for
   example from an image with a digest, instead of installing a second
   operator
+- Action buttons could follow the permissions of another resource with the
+  same name in a different namespace, as Headlamp caches its permission
+  check by name. The plugin now checks each resource on its own
 
 ### Changed
 - The README and the Artifact Hub page link the new demo video, which

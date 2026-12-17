@@ -2,7 +2,6 @@ import React from 'react';
 import { Button, Chip } from '@mui/material';
 import { useTheme } from '@mui/material/styles';
 import {
-  AuthVisible,
   ResourceListView,
   type ColumnType,
   type ResourceTableColumn,
@@ -20,6 +19,7 @@ import { Toast, ToastMessage } from './Toast';
 import { RestartButton } from './connectors/RestartButton';
 import { RuntimeStateChip } from './connectors/TasksSection';
 import { actionsCellValue, RowActions } from './RowActions';
+import { Authorized } from './Authorized';
 
 const STATE_CHIP_COLORS: Record<KafkaConnectorState, 'success' | 'warning' | 'default'> = {
   running: 'success',
@@ -149,7 +149,7 @@ export function KafkaConnectorList() {
         const label = desired === 'running' ? 'Pause' : desired === 'paused' ? 'Resume' : 'Start';
         return (
           <RowActions>
-            <AuthVisible item={item} authVerb="patch">
+            <Authorized item={item} authVerb="patch">
               <Button
                 size="small"
                 variant="contained"
@@ -159,7 +159,7 @@ export function KafkaConnectorList() {
               >
                 {label}
               </Button>
-            </AuthVisible>
+            </Authorized>
             <RestartButton connector={item} onDone={setToast} />
           </RowActions>
         );

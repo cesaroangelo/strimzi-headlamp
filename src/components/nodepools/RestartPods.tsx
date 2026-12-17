@@ -1,7 +1,7 @@
 import React from 'react';
 import { Button } from '@mui/material';
 import { K8s } from '@kinvolk/headlamp-plugin/lib';
-import { AuthVisible } from '@kinvolk/headlamp-plugin/lib/components/common';
+import { Authorized } from '../Authorized';
 import type { KafkaNodePool } from '../../resources/kafkaNodePool';
 import {
   isRollingUpdateRequested,
@@ -78,7 +78,7 @@ export function RestartPoolButton({ pool, pods: all, onDone }: RestartPoolButton
   };
 
   return (
-    <AuthVisible item={all[0]} authVerb="patch">
+    <Authorized item={all[0]} authVerb="patch">
       <Button
         size="small"
         variant="outlined"
@@ -105,7 +105,7 @@ export function RestartPoolButton({ pool, pods: all, onDone }: RestartPoolButton
         Restart the {pods(pending.length)} of node pool <strong>{name}</strong>, one at a time?{' '}
         {RESTART_NOTE} {AVAILABILITY_NOTE}
       </ConfirmDialog>
-    </AuthVisible>
+    </Authorized>
   );
 }
 
@@ -145,7 +145,7 @@ export function RestartPodButton({ pod, kafkaName, onDone }: RestartPodButtonPro
   };
 
   return (
-    <AuthVisible item={pod} authVerb="patch">
+    <Authorized item={pod} authVerb="patch">
       <Button
         size="small"
         variant="outlined"
@@ -172,6 +172,6 @@ export function RestartPodButton({ pod, kafkaName, onDone }: RestartPodButtonPro
       >
         Restart pod <strong>{name}</strong>? {RESTART_NOTE} {AVAILABILITY_NOTE}
       </ConfirmDialog>
-    </AuthVisible>
+    </Authorized>
   );
 }

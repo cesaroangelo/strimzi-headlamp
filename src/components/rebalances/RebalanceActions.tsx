@@ -1,6 +1,6 @@
 import React from 'react';
 import { Button } from '@mui/material';
-import { AuthVisible } from '@kinvolk/headlamp-plugin/lib/components/common';
+import { Authorized } from '../Authorized';
 import type { KafkaRebalance } from '../../resources/kafkaRebalance';
 import { getErrorMessage } from '../../utils/errors';
 import {
@@ -57,7 +57,7 @@ export function RebalanceActions({ rebalance, onDone }: RebalanceActionsProps) {
   const proposalAge = timeAgo(stateCondition(rebalance.jsonData)?.lastTransitionTime);
 
   return (
-    <AuthVisible item={rebalance} authVerb="patch">
+    <Authorized item={rebalance} authVerb="patch">
       {actions.map(action => (
         <Button
           key={action}
@@ -98,6 +98,6 @@ export function RebalanceActions({ rebalance, onDone }: RebalanceActionsProps) {
         Stop rebalance <strong>{name}</strong>? Cruise Control finishes the moves in progress, then
         stops. The moves already done stay, so the cluster can be less balanced than before.
       </ConfirmDialog>
-    </AuthVisible>
+    </Authorized>
   );
 }

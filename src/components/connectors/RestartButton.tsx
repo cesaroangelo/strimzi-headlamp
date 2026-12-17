@@ -1,6 +1,6 @@
 import React from 'react';
 import { Button } from '@mui/material';
-import { AuthVisible } from '@kinvolk/headlamp-plugin/lib/components/common';
+import { Authorized } from '../Authorized';
 import type { KafkaConnector } from '../../resources/kafkaConnector';
 import { restartConnectorPatch, restartTaskPatch } from '../../utils/connectorActions';
 import { getErrorMessage } from '../../utils/errors';
@@ -49,7 +49,7 @@ export function RestartButton({ connector, taskId, onDone }: RestartButtonProps)
   };
 
   return (
-    <AuthVisible item={connector} authVerb="patch">
+    <Authorized item={connector} authVerb="patch">
       <Button
         size="small"
         variant="outlined"
@@ -69,6 +69,6 @@ export function RestartButton({ connector, taskId, onDone }: RestartButtonProps)
         Restart {what} <strong>{connector.metadata.name}</strong>? The operator restarts it at its
         next reconciliation.
       </ConfirmDialog>
-    </AuthVisible>
+    </Authorized>
   );
 }

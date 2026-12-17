@@ -115,7 +115,7 @@ export function FakeSectionBox({ title, children }: { title: string; children?: 
   );
 }
 
-/** Stand-in for AuthVisible that always shows its children. */
+/** Stand-in for Authorized that always shows its children. */
 export function AlwaysVisible({ children }: { children?: React.ReactNode }) {
   return <>{children}</>;
 }

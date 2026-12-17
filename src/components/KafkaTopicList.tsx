@@ -1,7 +1,6 @@
 import React from 'react';
 import { Button } from '@mui/material';
 import {
-  AuthVisible,
   ResourceListView,
   type ColumnType,
   type ResourceTableColumn,
@@ -25,6 +24,7 @@ import { readyChipProps } from '../utils/readyChip';
 import { Toast, ToastMessage } from './Toast';
 import { TopicFormModal } from './TopicFormModal';
 import { actionsCellValue, RowActions } from './RowActions';
+import { Authorized } from './Authorized';
 
 /**
  * List of KafkaTopic resources, with create, edit and delete.
@@ -144,7 +144,7 @@ export function KafkaTopicList() {
       disableFiltering: true,
       render: (item: KafkaTopic) => (
         <RowActions>
-          <AuthVisible item={item} authVerb="patch">
+          <Authorized item={item} authVerb="patch">
             <Button
               size="small"
               variant="contained"
@@ -154,8 +154,8 @@ export function KafkaTopicList() {
             >
               Edit
             </Button>
-          </AuthVisible>
-          <AuthVisible item={item} authVerb="delete">
+          </Authorized>
+          <Authorized item={item} authVerb="delete">
             <Button
               size="small"
               variant="contained"
@@ -164,7 +164,7 @@ export function KafkaTopicList() {
             >
               Delete
             </Button>
-          </AuthVisible>
+          </Authorized>
         </RowActions>
       ),
     },

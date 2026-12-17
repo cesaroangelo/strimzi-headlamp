@@ -10,10 +10,14 @@ vi.mock('@kinvolk/headlamp-plugin/lib/components/common', async () => {
   const fakes = await vi.importActual<typeof import('../testing/fakes')>('../testing/fakes');
   return {
     ResourceListView: fakes.fakeListView(() => state.connectors as FakeResource[]),
-    AuthVisible: fakes.AlwaysVisible,
     SectionBox: fakes.FakeSectionBox,
     SimpleTable: fakes.FakeSimpleTable,
   };
+});
+
+vi.mock('./Authorized', async () => {
+  const fakes = await vi.importActual<typeof import('../testing/fakes')>('../testing/fakes');
+  return { Authorized: fakes.AlwaysVisible };
 });
 
 vi.mock('../resources/kafkaConnector', () => ({ KafkaConnector: {} }));

@@ -1,7 +1,6 @@
 import React from 'react';
 import { Button } from '@mui/material';
 import {
-  AuthVisible,
   ConditionsSection,
   DetailsGrid,
   Link,
@@ -15,6 +14,7 @@ import { getErrorMessage } from '../../utils/errors';
 import { Toast, ToastMessage } from '../Toast';
 import { RestartPodButton, RestartPoolAction, usePoolPods, type Pod } from './RestartPods';
 import { ScaleDialog } from './ScaleDialog';
+import { Authorized } from '../Authorized';
 
 function ResourcesSection({ pool }: { pool: KafkaNodePool }) {
   const resources = pool.spec?.resources;
@@ -92,11 +92,11 @@ export function KafkaNodePoolDetail(props: {
         actions={item =>
           item
             ? [
-                <AuthVisible key="scale" item={item} authVerb="patch">
+                <Authorized key="scale" item={item} authVerb="patch">
                   <Button size="small" variant="outlined" onClick={() => setScaling(item)}>
                     Scale
                   </Button>
-                </AuthVisible>,
+                </Authorized>,
                 <RestartPoolAction key="restart" pool={item} onDone={setToast} />,
               ]
             : []

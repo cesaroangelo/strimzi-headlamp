@@ -10,7 +10,7 @@ const state = vi.hoisted(() => ({
   kafkas: [] as unknown[],
   /** ApiProxy.clusterRequest: the only way the credentials dialog reads a Secret. */
   request: null as unknown as Mock<(...args: unknown[]) => Promise<unknown>>,
-  /** What each AuthVisible was asked to check. */
+  /** What each permission check was asked. */
   checks: [] as Array<{ item: unknown; authVerb: string }>,
 }));
 
@@ -18,11 +18,17 @@ vi.mock('@kinvolk/headlamp-plugin/lib/components/common', async () => {
   const fakes = await vi.importActual<typeof import('../testing/fakes')>('../testing/fakes');
   return {
     ResourceListView: fakes.fakeListView(() => state.users as FakeResource[]),
-    AuthVisible: (props: { item: unknown; authVerb: string; children?: React.ReactNode }) => {
+    SectionBox: ({ title }: { title: string }) => <div>{title}</div>,
+  };
+});
+
+vi.mock('./Authorized', async () => {
+  const fakes = await vi.importActual<typeof import('../testing/fakes')>('../testing/fakes');
+  return {
+    Authorized: (props: { item: unknown; authVerb: string; children?: React.ReactNode }) => {
       state.checks.push({ item: props.item, authVerb: props.authVerb });
       return fakes.AlwaysVisible(props);
     },
-    SectionBox: ({ title }: { title: string }) => <div>{title}</div>,
   };
 });
 

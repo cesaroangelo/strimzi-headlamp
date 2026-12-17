@@ -1,6 +1,6 @@
 import React from 'react';
 import { Alert, Button } from '@mui/material';
-import { AuthVisible } from '@kinvolk/headlamp-plugin/lib/components/common';
+import { Authorized } from '../Authorized';
 import { Kafka } from '../../resources/kafka';
 import { pauseReconciliationPatch } from '../../utils/clusterActions';
 import { getErrorMessage } from '../../utils/errors';
@@ -38,7 +38,7 @@ export function PauseButton({ kafka, onDone }: PauseButtonProps) {
   };
 
   return (
-    <AuthVisible item={kafka} authVerb="patch">
+    <Authorized item={kafka} authVerb="patch">
       <Button
         size="small"
         variant="outlined"
@@ -68,7 +68,7 @@ export function PauseButton({ kafka, onDone }: PauseButtonProps) {
           </>
         )}
       </ConfirmDialog>
-    </AuthVisible>
+    </Authorized>
   );
 }
 

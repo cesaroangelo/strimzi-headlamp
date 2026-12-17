@@ -10,9 +10,9 @@ const state = vi.hoisted(() => ({
   useGet: vi.fn(),
 }));
 
-vi.mock('@kinvolk/headlamp-plugin/lib/components/common', async () => {
+vi.mock('../Authorized', async () => {
   const fakes = await vi.importActual<typeof import('../../testing/fakes')>('../../testing/fakes');
-  return { AuthVisible: fakes.AlwaysVisible };
+  return { Authorized: fakes.AlwaysVisible };
 });
 
 vi.mock('@kinvolk/headlamp-plugin/lib', () => ({ K8s: { ResourceClasses: { Pod: {} } } }));
