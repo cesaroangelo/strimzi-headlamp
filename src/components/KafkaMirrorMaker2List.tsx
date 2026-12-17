@@ -78,8 +78,11 @@ export function KafkaMirrorMaker2List() {
     {
       id: 'status',
       label: 'Status',
-      getValue: (item: KafkaMirrorMaker2) => readyChipProps(item.readyStatus).label,
-      render: (item: KafkaMirrorMaker2) => <ReadyChip status={item.readyStatus} />,
+      getValue: (item: KafkaMirrorMaker2) =>
+        readyChipProps(item.readyStatus, item.reconciliationPaused).label,
+      render: (item: KafkaMirrorMaker2) => (
+        <ReadyChip status={item.readyStatus} paused={item.reconciliationPaused} />
+      ),
     },
     'age',
   ];

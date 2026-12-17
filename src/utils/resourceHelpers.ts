@@ -130,19 +130,60 @@ export function userSecretName(user: KafkaUserLike): string {
   return user.status?.secret || user.metadata.name;
 }
 
+interface EntityOperatorLike {
+  watchedNamespace?: unknown;
+}
+
 /** What the warnings below read from a Kafka cluster. */
 export interface KafkaOperatorsLike {
-  metadata: { name: string };
+  metadata: { name: string; namespace?: string };
   spec?: {
-    kafka?: { authorization?: unknown };
-    entityOperator?: { topicOperator?: unknown; userOperator?: unknown };
+    kafka?: { authorization?: { type?: string; [key: string]: unknown } };
+    entityOperator?: { topicOperator?: EntityOperatorLike; userOperator?: EntityOperatorLike };
   };
+}
+
+/**
+ * The namespace an operator watches, when it is not the Kafka cluster's own.
+ * The forms create topics and users next to the Kafka cluster, where such an
+ * operator never sees them.
+ */
+function watchesElsewhere(kafka: KafkaOperatorsLike, operator: EntityOperatorLike) {
+  const watched = operator.watchedNamespace;
+  return typeof watched === 'string' && watched !== '' && watched !== kafka.metadata.namespace
+    ? watched
+    : undefined;
 }
 
 /** Why topics of this Kafka cluster would never be ready, or undefined. */
 export function topicTargetWarning(kafka: KafkaOperatorsLike): string | undefined {
-  if (kafka.spec?.entityOperator?.topicOperator) return undefined;
-  return `Kafka cluster "${kafka.metadata.name}" runs no Topic Operator, so its topics are not created in Kafka.`;
+  const name = kafka.metadata.name;
+  const operator = kafka.spec?.entityOperator?.topicOperator;
+  if (!operator) {
+    return `Kafka cluster "${name}" runs no Topic Operator, so its topics are not created in Kafka.`;
+  }
+  const watched = watchesElsewhere(kafka, operator);
+  if (watched) {
+    return `The Topic Operator of Kafka cluster "${name}" watches namespace "${watched}", so it ignores topics in "${kafka.metadata.namespace}".`;
+  }
+  return undefined;
+}
+
+/**
+ * Whether the Kafka cluster's authorizer takes ACL rules from the User
+ * Operator. Keycloak and custom authorization do only when set to.
+ */
+function managesAcls(authorization: { type?: string; [key: string]: unknown }): boolean {
+  switch (authorization.type) {
+    case 'simple':
+      return true;
+    case 'keycloak':
+      return authorization.delegateToKafkaAcls === true;
+    case 'custom':
+      return authorization.supportsAdminApi === true;
+    default:
+      return false;
+  }
 }
 
 /**
@@ -155,11 +196,20 @@ export function userTargetWarning(
   simpleAuthorization: boolean
 ): string | undefined {
   const name = kafka.metadata.name;
-  if (!kafka.spec?.entityOperator?.userOperator) {
+  const operator = kafka.spec?.entityOperator?.userOperator;
+  if (!operator) {
     return `Kafka cluster "${name}" runs no User Operator, so its users get no credentials, ACL rules or quotas.`;
   }
-  if (simpleAuthorization && !kafka.spec.kafka?.authorization) {
+  const watched = watchesElsewhere(kafka, operator);
+  if (watched) {
+    return `The User Operator of Kafka cluster "${name}" watches namespace "${watched}", so it ignores users in "${kafka.metadata.namespace}".`;
+  }
+  const authorization = kafka.spec?.kafka?.authorization;
+  if (simpleAuthorization && !authorization) {
     return `Kafka cluster "${name}" has no authorization, so the User Operator rejects ACL rules. Choose None, or enable authorization on the cluster.`;
+  }
+  if (simpleAuthorization && authorization && !managesAcls(authorization)) {
+    return `Kafka cluster "${name}" uses ${authorization.type ?? 'its own'} authorization, which does not take ACL rules from the User Operator, so it rejects them. Choose None.`;
   }
   return undefined;
 }

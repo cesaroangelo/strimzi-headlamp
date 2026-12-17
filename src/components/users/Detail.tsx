@@ -77,7 +77,10 @@ export function KafkaUserDetail(props: { namespace?: string; name?: string; clus
                 name: 'Secret',
                 value: item.hasCredentialsSecret ? item.secretName : '-',
               },
-              { name: 'Status', value: <ReadyChip status={item.readyStatus} /> },
+              {
+                name: 'Status',
+                value: <ReadyChip status={item.readyStatus} paused={item.reconciliationPaused} />,
+              },
             ]
           : []
       }

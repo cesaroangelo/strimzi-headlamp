@@ -1,4 +1,6 @@
 import { KubeObject, KubeObjectInterface } from '@kinvolk/headlamp-plugin/lib/k8s/cluster';
+import { isReconciliationPaused } from '../utils/clusterActions';
+import { isTopicManaged } from '../utils/topicForm';
 import { readyConditionStatus } from '../utils/resourceHelpers';
 import { CLUSTER_LABEL, StrimziStatus } from './common';
 
@@ -55,6 +57,11 @@ export class KafkaTopic extends KubeObject<KafkaTopicInterface> {
     return readyConditionStatus(this.jsonData);
   }
 
+  /** True while reconciliation is paused: the operator then reports no Ready condition. */
+  get reconciliationPaused(): boolean {
+    return isReconciliationPaused(this.jsonData);
+  }
+
   /** Undefined when the spec leaves it to the broker default. */
   get partitions(): number | undefined {
     return this.spec?.partitions;
@@ -75,7 +82,7 @@ export class KafkaTopic extends KubeObject<KafkaTopicInterface> {
    * then keeps the topic in Kafka.
    */
   get managed(): boolean {
-    return this.jsonData.metadata.annotations?.['strimzi.io/managed'] !== 'false';
+    return isTopicManaged(this.jsonData);
   }
 
   /** Name of the topic in Kafka, which can differ from the resource name. */

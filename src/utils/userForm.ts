@@ -201,9 +201,10 @@ export function validateUserForm(form: UserFormData, original?: UserLike): UserF
     if (acls.some(Boolean)) errors.acls = acls;
   }
 
+  // Strimzi accepts 0, but Kafka refuses a quota that is not above 0.
   const quotas: NonNullable<UserFormErrors['quotas']> = {};
   for (const key of ['producerByteRate', 'consumerByteRate', 'requestPercentage'] as const) {
-    const message = validateInteger(form.quotas[key], { min: 0 });
+    const message = validateInteger(form.quotas[key], { min: 1 });
     if (message) quotas[key] = message;
   }
   const mutationRate = validateNumber(form.quotas.controllerMutationRate, { exclusiveMin: 0 });

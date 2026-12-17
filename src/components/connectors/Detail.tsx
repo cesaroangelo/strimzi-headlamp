@@ -198,7 +198,10 @@ export function KafkaConnectorDetail(props: {
               value: autoRestarts ?? 0,
               hide: autoRestarts === undefined,
             },
-            { name: 'Status', value: <ReadyChip status={item.readyStatus} /> },
+            {
+              name: 'Status',
+              value: <ReadyChip status={item.readyStatus} paused={item.reconciliationPaused} />,
+            },
           ];
         }}
         extraSections={item =>

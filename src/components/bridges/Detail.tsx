@@ -74,7 +74,10 @@ export function KafkaBridgeDetail(props: { namespace?: string; name?: string; cl
               { name: 'Bootstrap servers', value: item.bootstrapServers || '-' },
               { name: 'URL', value: item.url || '-' },
               { name: 'HTTP port', value: item.httpPort },
-              { name: 'Status', value: <ReadyChip status={item.readyStatus} /> },
+              {
+                name: 'Status',
+                value: <ReadyChip status={item.readyStatus} paused={item.reconciliationPaused} />,
+              },
             ]
           : []
       }

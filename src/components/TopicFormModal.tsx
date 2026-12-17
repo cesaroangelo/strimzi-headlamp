@@ -14,6 +14,7 @@ import {
   validateTopicForm,
   type TopicFormData,
   type TopicLike,
+  isTopicManaged,
 } from '../utils/topicForm';
 import { useResetOnChange } from '../hooks/useResetOnChange';
 import { KafkaTargetFields } from './KafkaTargetFields';
@@ -116,6 +117,13 @@ export function TopicFormModal({
             errors={submitted ? errors : {}}
           />
           <TargetWarning message={target && topicTargetWarning(target)} />
+          <TargetWarning
+            message={
+              original && !isTopicManaged(original)
+                ? 'The operator does not manage this topic (strimzi.io/managed is "false"), so a change here never reaches Kafka.'
+                : undefined
+            }
+          />
           {numberField(
             'partitions',
             'Partitions',

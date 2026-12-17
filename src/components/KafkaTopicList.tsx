@@ -134,8 +134,11 @@ export function KafkaTopicList() {
     {
       id: 'status',
       label: 'Status',
-      getValue: (item: KafkaTopic) => readyChipProps(item.readyStatus).label,
-      render: (item: KafkaTopic) => <ReadyChip status={item.readyStatus} />,
+      getValue: (item: KafkaTopic) =>
+        readyChipProps(item.readyStatus, item.reconciliationPaused).label,
+      render: (item: KafkaTopic) => (
+        <ReadyChip status={item.readyStatus} paused={item.reconciliationPaused} />
+      ),
     },
     {
       id: 'actions',

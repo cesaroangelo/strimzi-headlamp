@@ -220,6 +220,23 @@ describe('TopicFormModal, editing', () => {
     expect(screen.getByText(/cannot remove partitions/)).toBeTruthy();
   });
 
+  it('warns that a change to an unmanaged topic never reaches Kafka', () => {
+    const unmanaged: TopicLike = {
+      ...original,
+      metadata: { ...original.metadata, annotations: { 'strimzi.io/managed': 'false' } },
+    };
+    const { unmount } = render(
+      <Harness initial={topicToForm(unmanaged, 'east')} original={unmanaged} onSubmit={vi.fn()} />
+    );
+    expect(screen.getByText(/does not manage this topic/)).toBeTruthy();
+    unmount();
+
+    render(
+      <Harness initial={topicToForm(original, 'east')} original={original} onSubmit={vi.fn()} />
+    );
+    expect(screen.queryByText(/does not manage this topic/)).toBeNull();
+  });
+
   it('shows an unusual compression type instead of dropping it', () => {
     const odd: TopicLike = {
       ...original,

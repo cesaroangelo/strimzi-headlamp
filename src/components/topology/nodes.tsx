@@ -3,6 +3,7 @@ import type { Node } from '@xyflow/react';
 import { Icon } from '@iconify/react';
 import { Chip, useTheme } from '@mui/material';
 import type { TopologyTheme } from '../../hooks/useTopologyTheme';
+import { readyChipProps, type ReadyChipProps } from '../../utils/readyChip';
 import { hexToRgba } from '../../utils/topologyColors';
 import type { EditTarget, GroupBox, PodBox, TopologyLayout } from '../../utils/topologyLayout';
 
@@ -52,15 +53,22 @@ function ResourceIcon({ icon, color }: { icon: string; color: string }) {
   );
 }
 
-function StatusBadge({ ready }: { ready: boolean }) {
+/** Text colour of each chip colour on the dark canvas. */
+const DARK_COLORS: Record<ReadyChipProps['color'], string> = {
+  success: '#34d399',
+  warning: '#f87171',
+  default: '#9ca3af',
+};
+
+function StatusBadge({ status }: { status: ReadyChipProps }) {
   const isDark = useTheme().palette.mode === 'dark';
-  const darkColor = ready ? '#34d399' : '#f87171';
+  const darkColor = DARK_COLORS[status.color];
   return (
     <Chip
-      label={ready ? 'Ready' : 'Not Ready'}
+      label={status.label}
       variant={isDark ? 'outlined' : 'filled'}
       size="medium"
-      color={ready ? 'success' : 'warning'}
+      color={status.color}
       sx={{
         borderRadius: '4px',
         ...(isDark && {
@@ -119,9 +127,9 @@ function GroupLabel({
         {group.detail && (
           <span style={{ ...textStyle(theme, 'small'), marginTop: '2px' }}>{group.detail}</span>
         )}
-        {group.ready !== undefined && (
+        {group.status && (
           <div style={{ marginTop: '6px' }}>
-            <StatusBadge ready={group.ready} />
+            <StatusBadge status={group.status} />
           </div>
         )}
       </div>
@@ -190,7 +198,7 @@ function PodCard({ pod, theme }: { pod: PodBox; theme: TopologyTheme }) {
         {field('Phase', pod.phase)}
       </div>
       <div style={{ marginTop: '6px', textAlign: 'center' }}>
-        <StatusBadge ready={pod.ready} />
+        <StatusBadge status={readyChipProps(pod.ready ? 'True' : 'False')} />
       </div>
     </div>
   );

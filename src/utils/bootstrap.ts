@@ -26,10 +26,13 @@ export function findKafkaByBootstrap<T extends Placed>(
       kafka =>
         (kafka.cluster ?? '') === (client.cluster ?? '') && kafka.metadata.namespace === namespace
     );
-    // The shared Service first: a cluster name can itself contain "-kafka-".
+    // The shared Service first. A cluster name can itself contain "-kafka-",
+    // so for a listener's Service the longest matching name wins.
     const found =
       candidates.find(kafka => service === `${kafka.metadata.name}-kafka-bootstrap`) ??
-      candidates.find(kafka => service.startsWith(`${kafka.metadata.name}-kafka-`));
+      candidates
+        .filter(kafka => service.startsWith(`${kafka.metadata.name}-kafka-`))
+        .sort((a, b) => b.metadata.name.length - a.metadata.name.length)[0];
     if (found) return found;
   }
   return undefined;

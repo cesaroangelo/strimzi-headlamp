@@ -45,9 +45,17 @@ export function KafkaTopicDetail(props: { namespace?: string; name?: string; clu
           ? [
               { name: 'Kafka cluster', value: item.kafkaClusterName || '-' },
               { name: 'Topic name', value: item.topicName },
+              {
+                name: 'Managed by the operator',
+                value: 'No: changes and deletion do not reach Kafka',
+                hide: item.managed,
+              },
               { name: 'Partitions', value: item.partitions ?? BROKER_DEFAULT },
               { name: 'Replicas', value: item.replicas ?? BROKER_DEFAULT },
-              { name: 'Status', value: <ReadyChip status={item.readyStatus} /> },
+              {
+                name: 'Status',
+                value: <ReadyChip status={item.readyStatus} paused={item.reconciliationPaused} />,
+              },
             ]
           : []
       }

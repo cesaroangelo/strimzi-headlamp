@@ -328,11 +328,12 @@ describe('KafkaUserList', () => {
       render(<KafkaUserList />);
 
       fireEvent.click(screen.getByRole('button', { name: 'Edit' }));
-      fireEvent.change(screen.getByLabelText('Producer byte rate'), { target: { value: '-5' } });
+      // Kafka refuses a quota of 0, though Strimzi accepts it.
+      fireEvent.change(screen.getByLabelText('Producer byte rate'), { target: { value: '0' } });
       fireEvent.click(screen.getByRole('button', { name: 'Update' }));
 
       expect(alice.patch).not.toHaveBeenCalled();
-      expect(screen.getByText('Must be at least 0')).toBeTruthy();
+      expect(screen.getByText('Must be at least 1')).toBeTruthy();
     });
   });
 

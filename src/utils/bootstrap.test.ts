@@ -48,6 +48,17 @@ describe('findKafkaByBootstrap', () => {
     );
   });
 
+  it('takes the longest cluster name for a listener Service', () => {
+    const outer = kafka('a');
+    const inner = kafka('a-kafka-b');
+    const server = 'a-kafka-b-kafka-external-bootstrap:9094';
+    expect(findKafkaByBootstrap(server, client, [outer, inner])).toBe(inner);
+    expect(findKafkaByBootstrap(server, client, [inner, outer])).toBe(inner);
+    expect(findKafkaByBootstrap('a-kafka-external-bootstrap:9094', client, [inner, outer])).toBe(
+      outer
+    );
+  });
+
   it('finds nothing without servers or while the clusters load', () => {
     expect(findKafkaByBootstrap(undefined, client, kafkas)).toBeUndefined();
     expect(findKafkaByBootstrap('main-kafka-bootstrap:9092', client, null)).toBeUndefined();

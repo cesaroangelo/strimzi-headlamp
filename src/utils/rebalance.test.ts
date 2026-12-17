@@ -192,6 +192,11 @@ describe('rebalance form', () => {
       skipHardGoalCheck: true,
     });
   });
+
+  it('leaves out the hard goal check once the goals are cleared', () => {
+    const resource = buildRebalanceResource(form({ goals: ' ', skipHardGoalCheck: true }));
+    expect(resource.spec).toEqual({});
+  });
 });
 
 describe('timeAgo', () => {

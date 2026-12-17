@@ -31,6 +31,7 @@ describe('restart patches', () => {
 describe('pending restarts', () => {
   it('sees a connector restart the operator has not handled yet', () => {
     expect(isRestartRequested(connector({ 'strimzi.io/restart': 'true' }))).toBe(true);
+    expect(isRestartRequested(connector({ 'strimzi.io/restart': 'True' }))).toBe(true);
     expect(isRestartRequested(connector({ 'strimzi.io/restart': 'false' }))).toBe(false);
     expect(isRestartRequested(connector())).toBe(false);
   });

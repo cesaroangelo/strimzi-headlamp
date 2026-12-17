@@ -241,8 +241,11 @@ export function buildRebalanceResource(form: RebalanceFormData): NewResource {
     spec.brokers = words(form.brokers).map(Number);
   }
   const goals = words(form.goals);
-  if (goals.length > 0) spec.goals = goals;
-  if (form.skipHardGoalCheck) spec.skipHardGoalCheck = true;
+  // The form offers the check only with goals: it stays out once they are cleared.
+  if (goals.length > 0) {
+    spec.goals = goals;
+    if (form.skipHardGoalCheck) spec.skipHardGoalCheck = true;
+  }
 
   return {
     kind: 'KafkaRebalance',
