@@ -42,6 +42,9 @@ All notable changes to this project will be documented in this file.
 - Action buttons could follow the permissions of another resource with the
   same name in a different namespace, as Headlamp caches its permission
   check by name. The plugin now checks each resource on its own
+- Create Topic, Create User and Create Rebalance showed for users who may
+  not create them. They now show only when the user may create one in the
+  namespace of a Kafka cluster, and the form lists only those clusters
 
 ### Changed
 - The README and the Artifact Hub page link the new demo video, which

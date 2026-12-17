@@ -24,7 +24,7 @@ import { readyChipProps } from '../utils/readyChip';
 import { Toast, ToastMessage } from './Toast';
 import { TopicFormModal } from './TopicFormModal';
 import { actionsCellValue, RowActions } from './RowActions';
-import { Authorized } from './Authorized';
+import { Authorized, useCreatableTargets } from './Authorized';
 
 /**
  * List of KafkaTopic resources, with create, edit and delete.
@@ -41,6 +41,7 @@ export function KafkaTopicList() {
   // `items` is null while loading. Memoise the fallback so it keeps a stable
   // identity between renders.
   const kafkaClusters = React.useMemo(() => items ?? [], [items]);
+  const creatable = useCreatableTargets(KafkaTopic, items);
   const [toast, setToast] = React.useState<ToastMessage | null>(null);
   const [formOpen, setFormOpen] = React.useState(false);
   const [editingTopic, setEditingTopic] = React.useState<KafkaTopic | null>(null);
@@ -55,7 +56,7 @@ export function KafkaTopicList() {
 
   const openCreateDialog = () => {
     setEditingTopic(null);
-    setFormData(emptyTopicForm(pickKafkaTarget(kafkaClusters)));
+    setFormData(emptyTopicForm(pickKafkaTarget(creatable.targets)));
     setFormOpen(true);
   };
 
@@ -180,17 +181,19 @@ export function KafkaTopicList() {
         resourceClass={KafkaTopic}
         columns={columns}
         headerProps={{
-          titleSideActions: [
-            <Button
-              key="create"
-              variant="contained"
-              color="primary"
-              size="medium"
-              onClick={openCreateDialog}
-            >
-              + Create Topic
-            </Button>,
-          ],
+          titleSideActions: creatable.canCreate
+            ? [
+                <Button
+                  key="create"
+                  variant="contained"
+                  color="primary"
+                  size="medium"
+                  onClick={openCreateDialog}
+                >
+                  + Create Topic
+                </Button>,
+              ]
+            : [],
         }}
       />
       <TopicFormModal
@@ -199,7 +202,7 @@ export function KafkaTopicList() {
         loading={loading}
         formData={formData}
         onChange={setFormData}
-        kafkaClusters={kafkaClusters}
+        kafkaClusters={editingTopic ? kafkaClusters : creatable.targets}
         onCancel={closeForm}
         onSubmit={editingTopic ? handleEdit : handleCreate}
       />

@@ -1,7 +1,8 @@
 import React from 'react';
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import { Authorized, type Checkable } from './Authorized';
+import { Authorized, useCreatableTargets, type Checkable, type CreatableClass } from './Authorized';
+import type { KafkaClusterRef } from '../utils/clusters';
 
 let counter = 0;
 
@@ -113,5 +114,67 @@ describe('Authorized', () => {
     );
     expect(screen.getByRole('button', { name: 'Edit' })).toBeTruthy();
     expect(item.getAuthorization).toHaveBeenCalledTimes(1);
+  });
+});
+
+/** A resource class that may be created where `allowed` says. */
+function resourceClass(allowed: (namespace?: string, cluster?: string) => boolean) {
+  counter += 1;
+  return {
+    kind: `Topic${counter}`,
+    apiVersion: 'kafka.strimzi.io/v1',
+    getAuthorization: vi.fn(
+      async (_verb: string, attrs?: { namespace?: string }, cluster?: string) => ({
+        status: { allowed: allowed(attrs?.namespace, cluster) },
+      })
+    ),
+  } satisfies CreatableClass;
+}
+
+const kafka = (cluster: string, namespace: string, name: string): KafkaClusterRef => ({
+  cluster,
+  metadata: { namespace, name },
+});
+
+function Targets(props: { resourceClass: CreatableClass; clusters: KafkaClusterRef[] | null }) {
+  const { targets, canCreate } = useCreatableTargets(props.resourceClass, props.clusters);
+  const names = targets.map(t => `${t.cluster}/${t.metadata.namespace}/${t.metadata.name}`);
+  return <output>{`${canCreate ? 'create' : 'no create'}: ${names.join(',')}`}</output>;
+}
+
+describe('useCreatableTargets', () => {
+  const clusters = [
+    kafka('east', 'team-a', 'a1'),
+    kafka('east', 'team-a', 'a2'),
+    kafka('east', 'team-b', 'b1'),
+    kafka('west', 'team-a', 'w1'),
+  ];
+
+  it('keeps the Kafka clusters whose namespace allows creating, asking once per namespace', async () => {
+    const cls = resourceClass((ns, cluster) => ns === 'team-a' && cluster === 'east');
+    render(<Targets resourceClass={cls} clusters={clusters} />);
+
+    expect(await screen.findByText('create: east/team-a/a1,east/team-a/a2')).toBeTruthy();
+    expect(cls.getAuthorization).toHaveBeenCalledTimes(3);
+    expect(cls.getAuthorization).toHaveBeenCalledWith('create', { namespace: 'team-b' }, 'east');
+    expect(cls.getAuthorization).toHaveBeenCalledWith('create', { namespace: 'team-a' }, 'west');
+  });
+
+  it('offers no Create when no namespace allows it', async () => {
+    const cls = resourceClass(() => false);
+    render(<Targets resourceClass={cls} clusters={clusters} />);
+
+    await vi.waitFor(() => expect(cls.getAuthorization).toHaveBeenCalledTimes(3));
+    expect(screen.getByText('no create:')).toBeTruthy();
+  });
+
+  it('offers no Create while the Kafka clusters load, and Create with none at all', () => {
+    const cls = resourceClass(() => true);
+    const { rerender } = render(<Targets resourceClass={cls} clusters={null} />);
+    expect(screen.getByText('no create:')).toBeTruthy();
+
+    rerender(<Targets resourceClass={cls} clusters={[]} />);
+    expect(screen.getByText('create:')).toBeTruthy();
+    expect(cls.getAuthorization).not.toHaveBeenCalled();
   });
 });

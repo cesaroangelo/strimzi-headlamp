@@ -6,6 +6,8 @@ import { createResource } from '../utils/strimziApi';
 import { KafkaRebalanceList } from './KafkaRebalanceList';
 
 const state = vi.hoisted(() => ({
+  /** Kubernetes clusters where the user may not create. */
+  denied: [] as string[],
   rebalances: [] as unknown[],
   kafkas: [] as unknown[],
   columns: [] as unknown[],
@@ -23,7 +25,11 @@ vi.mock('@kinvolk/headlamp-plugin/lib/components/common', async () => {
 
 vi.mock('./Authorized', async () => {
   const fakes = await vi.importActual<typeof import('../testing/fakes')>('../testing/fakes');
-  return { Authorized: fakes.AlwaysVisible };
+  return {
+    Authorized: fakes.AlwaysVisible,
+    useCreatableTargets: (resourceClass: unknown, clusters: Array<{ cluster?: string }> | null) =>
+      fakes.creatableExcept(state.denied)(resourceClass, clusters),
+  };
 });
 
 vi.mock('../resources', () => ({
@@ -70,6 +76,7 @@ const kafka = (name: string, cluster: string, cruiseControl: boolean) =>
   });
 
 beforeEach(() => {
+  state.denied = [];
   vi.clearAllMocks();
   state.rebalances = [];
   state.kafkas = [kafka('plain', 'east', false), kafka('main', 'west', true)];
@@ -212,6 +219,13 @@ describe('KafkaRebalanceList create', () => {
 
     expect(createResource).not.toHaveBeenCalled();
     expect(within(dialog('Create rebalance')).getByText('Required for this mode')).toBeTruthy();
+  });
+
+  it('offers no Create when the user may not create rebalances next to Cruise Control', () => {
+    state.denied = ['west'];
+    render(<KafkaRebalanceList />);
+
+    expect(screen.queryByRole('button', { name: '+ Create Rebalance' })).toBeNull();
   });
 
   it('explains what to do when no cluster runs Cruise Control', () => {

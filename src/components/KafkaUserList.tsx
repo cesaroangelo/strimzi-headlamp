@@ -26,7 +26,7 @@ import { Toast, ToastMessage } from './Toast';
 import { KafkaUserFormModal } from './KafkaUserFormModal';
 import { UserCredentialsDialog, type CredentialsTarget } from './UserCredentialsDialog';
 import { actionsCellValue, RowActions } from './RowActions';
-import { Authorized } from './Authorized';
+import { Authorized, useCreatableTargets } from './Authorized';
 
 type SecretJson = ConstructorParameters<typeof K8s.ResourceClasses.Secret>[0];
 
@@ -59,6 +59,7 @@ export function KafkaUserList() {
   // `items` is null while loading. Memoise the fallback so it keeps a stable
   // identity between renders.
   const kafkaClusters = React.useMemo(() => items ?? [], [items]);
+  const creatable = useCreatableTargets(KafkaUser, items);
   const [toast, setToast] = React.useState<ToastMessage | null>(null);
   const [formOpen, setFormOpen] = React.useState(false);
   const [formData, setFormData] = React.useState<UserFormData>(emptyUserForm);
@@ -74,7 +75,7 @@ export function KafkaUserList() {
 
   const openCreateDialog = () => {
     setEditingUser(null);
-    setFormData(emptyUserForm(pickKafkaTarget(kafkaClusters)));
+    setFormData(emptyUserForm(pickKafkaTarget(creatable.targets)));
     setFormOpen(true);
   };
 
@@ -223,17 +224,19 @@ export function KafkaUserList() {
         resourceClass={KafkaUser}
         columns={columns}
         headerProps={{
-          titleSideActions: [
-            <Button
-              key="create"
-              variant="contained"
-              color="primary"
-              size="medium"
-              onClick={openCreateDialog}
-            >
-              + Create User
-            </Button>,
-          ],
+          titleSideActions: creatable.canCreate
+            ? [
+                <Button
+                  key="create"
+                  variant="contained"
+                  color="primary"
+                  size="medium"
+                  onClick={openCreateDialog}
+                >
+                  + Create User
+                </Button>,
+              ]
+            : [],
         }}
       />
       <KafkaUserFormModal
@@ -242,7 +245,7 @@ export function KafkaUserList() {
         loading={loading}
         formData={formData}
         onChange={setFormData}
-        kafkaClusters={kafkaClusters}
+        kafkaClusters={editingUser ? kafkaClusters : creatable.targets}
         onCancel={closeForm}
         onSubmit={editingUser ? handleEdit : handleCreate}
       />

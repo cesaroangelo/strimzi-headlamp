@@ -18,7 +18,7 @@ import { RebalanceActions } from './rebalances/RebalanceActions';
 import { RebalanceFormModal } from './rebalances/RebalanceFormModal';
 import { StateChip } from './rebalances/StateChip';
 import { actionsCellValue, RowActions } from './RowActions';
-import { Authorized } from './Authorized';
+import { Authorized, useCreatableTargets } from './Authorized';
 
 /**
  * List of KafkaRebalance resources: create one, approve or refresh its
@@ -29,11 +29,12 @@ export function KafkaRebalanceList() {
 
   // All hooks must be called before any early return (Rules of Hooks).
   const { items } = Kafka.useList({});
-  // Only a cluster that runs Cruise Control can be rebalanced.
-  const kafkaClusters = React.useMemo(
-    () => (items ?? []).filter(kafka => kafka.hasCruiseControl),
+  // Only a cluster that runs Cruise Control can be rebalanced. Null while loading.
+  const withCruiseControl = React.useMemo(
+    () => items?.filter(kafka => kafka.hasCruiseControl) ?? null,
     [items]
   );
+  const creatable = useCreatableTargets(KafkaRebalance, withCruiseControl);
   const [toast, setToast] = React.useState<ToastMessage | null>(null);
   const [formOpen, setFormOpen] = React.useState(false);
   const [formData, setFormData] = React.useState(emptyRebalanceForm);
@@ -41,7 +42,7 @@ export function KafkaRebalanceList() {
   const [deleting, setDeleting] = React.useState<KafkaRebalance | null>(null);
 
   const openCreateDialog = () => {
-    setFormData(emptyRebalanceForm(pickKafkaTarget(kafkaClusters)));
+    setFormData(emptyRebalanceForm(pickKafkaTarget(creatable.targets)));
     setFormOpen(true);
   };
 
@@ -125,17 +126,19 @@ export function KafkaRebalanceList() {
         resourceClass={KafkaRebalance}
         columns={columns}
         headerProps={{
-          titleSideActions: [
-            <Button
-              key="create"
-              variant="contained"
-              color="primary"
-              size="medium"
-              onClick={openCreateDialog}
-            >
-              + Create Rebalance
-            </Button>,
-          ],
+          titleSideActions: creatable.canCreate
+            ? [
+                <Button
+                  key="create"
+                  variant="contained"
+                  color="primary"
+                  size="medium"
+                  onClick={openCreateDialog}
+                >
+                  + Create Rebalance
+                </Button>,
+              ]
+            : [],
         }}
       />
       <RebalanceFormModal
@@ -143,7 +146,7 @@ export function KafkaRebalanceList() {
         loading={creating}
         formData={formData}
         onChange={setFormData}
-        kafkaClusters={kafkaClusters}
+        kafkaClusters={creatable.targets}
         onCancel={() => setFormOpen(false)}
         onSubmit={handleCreate}
       />

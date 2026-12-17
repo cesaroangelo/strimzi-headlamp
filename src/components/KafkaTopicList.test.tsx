@@ -8,6 +8,8 @@ import { KafkaTopicList } from './KafkaTopicList';
 // Two Kubernetes clusters, each with a topic of the same name: the case in
 // which an action sent to "the current cluster" hits the wrong topic.
 const state = vi.hoisted(() => ({
+  /** Kubernetes clusters where the user may not create. */
+  denied: [] as string[],
   topics: [] as unknown[],
   kafkas: [] as unknown[],
   installed: true,
@@ -23,7 +25,11 @@ vi.mock('@kinvolk/headlamp-plugin/lib/components/common', async () => {
 
 vi.mock('./Authorized', async () => {
   const fakes = await vi.importActual<typeof import('../testing/fakes')>('../testing/fakes');
-  return { Authorized: fakes.AlwaysVisible };
+  return {
+    Authorized: fakes.AlwaysVisible,
+    useCreatableTargets: (resourceClass: unknown, clusters: Array<{ cluster?: string }> | null) =>
+      fakes.creatableExcept(state.denied)(resourceClass, clusters),
+  };
 });
 
 vi.mock('../resources', () => ({
@@ -53,6 +59,7 @@ let east: FakeResource;
 let west: FakeResource;
 
 beforeEach(() => {
+  state.denied = [];
   vi.clearAllMocks();
   east = topic('east');
   west = topic('west');
@@ -165,6 +172,37 @@ describe('KafkaTopicList', () => {
       labels: { 'strimzi.io/cluster': 'main' },
     });
     expect(cluster).toBe('west');
+  });
+
+  it('offers only the Kafka clusters where the user may create topics', async () => {
+    state.denied = ['east'];
+    render(<KafkaTopicList />);
+
+    fireEvent.click(screen.getByRole('button', { name: '+ Create Topic' }));
+    expect(screen.queryByLabelText('Kubernetes cluster')).toBeNull();
+    fireEvent.change(screen.getByRole('textbox', { name: 'Name' }), {
+      target: { value: 'payments' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Create' }));
+
+    await waitFor(() => expect(createResource).toHaveBeenCalledTimes(1));
+    expect(vi.mocked(createResource).mock.calls[0][2]).toBe('west');
+  });
+
+  it('offers no Create when the user may create topics next to no Kafka cluster', () => {
+    state.denied = ['east', 'west'];
+    render(<KafkaTopicList />);
+
+    expect(screen.getByText('Kafka Topics')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: '+ Create Topic' })).toBeNull();
+  });
+
+  it('keeps Edit on a topic where the user may not create', () => {
+    state.denied = ['east', 'west'];
+    render(<KafkaTopicList />);
+
+    fireEvent.click(within(row('east')).getByRole('button', { name: 'Edit' }));
+    expect(screen.getByRole('dialog', { name: 'Edit topic' })).toBeTruthy();
   });
 
   it('says so when Strimzi is not installed', () => {
