@@ -1,10 +1,5 @@
 import { KubeObject, KubeObjectInterface } from '@kinvolk/headlamp-plugin/lib/k8s/cluster';
-import { isReconciliationPaused } from '../utils/clusterActions';
-import {
-  readyConditionStatus,
-  userHasCredentialsSecret,
-  userSecretName,
-} from '../utils/resourceHelpers';
+import { userHasCredentialsSecret, userSecretName } from '../utils/resourceHelpers';
 import { CLUSTER_LABEL, StrimziStatus } from './common';
 
 /**
@@ -66,8 +61,9 @@ export class KafkaUser extends KubeObject<KafkaUserInterface> {
   static apiName = 'kafkausers';
   static isNamespaced = true;
 
+  /** Name of the page's route, registered in `index.tsx`. */
   static get detailsRoute() {
-    return '/strimzi/users/:namespace/:name';
+    return 'Kafka User';
   }
 
   get spec() {
@@ -76,15 +72,6 @@ export class KafkaUser extends KubeObject<KafkaUserInterface> {
 
   get status() {
     return this.jsonData.status || {};
-  }
-
-  get readyStatus(): string | undefined {
-    return readyConditionStatus(this.jsonData);
-  }
-
-  /** True while reconciliation is paused: the operator then reports no Ready condition. */
-  get reconciliationPaused(): boolean {
-    return isReconciliationPaused(this.jsonData);
   }
 
   get authenticationType(): string {

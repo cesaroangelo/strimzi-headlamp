@@ -4,7 +4,6 @@ import {
   formatKafkaNodes,
   getClusterMode,
   getKafkaVersion,
-  readyConditionStatus,
   summariseKafkaNodes,
 } from '../utils/resourceHelpers';
 import { StrimziStatus } from './common';
@@ -82,8 +81,9 @@ export class Kafka extends KubeObject<KafkaInterface> {
   static apiName = 'kafkas';
   static isNamespaced = true;
 
+  /** Name of the page's route, registered in `index.tsx`. */
   static get detailsRoute() {
-    return '/strimzi/kafkas/:namespace/:name';
+    return 'Kafka Cluster';
   }
 
   get spec() {
@@ -92,10 +92,6 @@ export class Kafka extends KubeObject<KafkaInterface> {
 
   get status() {
     return this.jsonData.status || {};
-  }
-
-  get readyStatus(): string | undefined {
-    return readyConditionStatus(this.jsonData);
   }
 
   /** True while the operator ignores the cluster: no changes, restarts or certificate renewals. */

@@ -76,9 +76,7 @@ function ClientsTable({
           { label: 'Details', getter: (c: Client) => c.detail },
           {
             label: 'Status',
-            getter: (c: Client) => (
-              <ReadyChip status={c.resource.readyStatus} paused={c.resource.reconciliationPaused} />
-            ),
+            getter: (c: Client) => <ReadyChip resource={c.resource.jsonData} />,
           },
         ]}
         data={clients}

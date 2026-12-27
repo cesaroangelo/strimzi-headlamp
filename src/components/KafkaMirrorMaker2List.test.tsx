@@ -11,7 +11,7 @@ vi.mock('@kinvolk/headlamp-plugin/lib/components/common', async () => {
   const fakes = await vi.importActual<typeof import('../testing/fakes')>('../testing/fakes');
   return {
     ResourceListView: fakes.fakeListView(() => state.items as FakeResource[]),
-    Link: ({ children }: { children: React.ReactNode }) => <a>{children}</a>,
+    Link: fakes.FakeLink,
   };
 });
 
@@ -31,7 +31,6 @@ vi.mock('../hooks/useStrimziInstalled', () => ({
 function mirrorMaker(name: string, connectors?: ConnectorStatus[]) {
   const json = { kind: 'KafkaMirrorMaker2', metadata: { name, namespace: 'prod' } };
   return new FakeResource(json, 'east', {
-    readyStatus: 'True',
     target: { alias: 'dr', bootstrapServers: 'cc-kafka-bootstrap:9092' },
     mirrors: [{ source: { alias: 'ext', bootstrapServers: 'kafka.example.com:9092' } }],
     connectors: mirrorMakerConnectors({ status: { connectors } }),

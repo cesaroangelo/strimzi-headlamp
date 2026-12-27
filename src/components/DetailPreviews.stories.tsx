@@ -7,23 +7,13 @@ import { Box, Typography } from '@mui/material';
 import { NameValueTable, SectionBox } from '@kinvolk/headlamp-plugin/lib/components/common';
 import { Meta, StoryObj } from '@storybook/react';
 import { mockKafkaClusters, mockKafkaTopics, mockKafkaUsers } from '../storybookMocks/strimziMocks';
-
-function kafkaClusterMode(k: (typeof mockKafkaClusters)[0]): string {
-  return k.spec?.zookeeper ? 'ZooKeeper' : 'KRaft';
-}
-
-function kafkaReplicasDisplay(k: (typeof mockKafkaClusters)[0]): string {
-  const zk = k.spec?.zookeeper?.replicas;
-  const br = k.spec?.kafka?.replicas;
-  if (zk !== undefined) return `${zk} Zookeeper / ${br} Kafka`;
-  if (br !== undefined) return String(br);
-  return 'N/A';
-}
-
-function kafkaReady(k: (typeof mockKafkaClusters)[0]): string {
-  const c = k.status?.conditions?.find(x => x.type === 'Ready');
-  return c?.status ?? 'Unknown';
-}
+import {
+  formatKafkaNodes,
+  getClusterMode,
+  getKafkaVersion,
+  summariseKafkaNodes,
+} from '../utils/resourceHelpers';
+import { ReadyStatus } from './ReadyChip';
 
 function KafkaClusterDetailPreview() {
   const item = mockKafkaClusters[0];
@@ -38,10 +28,10 @@ function KafkaClusterDetailPreview() {
       <SectionBox title="Overview">
         <NameValueTable
           rows={[
-            { name: 'Mode', value: kafkaClusterMode(item) },
-            { name: 'Kafka Version', value: item.spec?.kafka?.version ?? 'N/A' },
-            { name: 'Replicas', value: kafkaReplicasDisplay(item) },
-            { name: 'Status', value: kafkaReady(item) },
+            { name: 'Mode', value: getClusterMode(item) },
+            { name: 'Kafka version', value: getKafkaVersion(item) },
+            { name: 'Replicas', value: formatKafkaNodes(summariseKafkaNodes(item, [])) },
+            { name: 'Status', value: <ReadyStatus resource={item} /> },
           ]}
         />
       </SectionBox>
@@ -59,7 +49,6 @@ function KafkaClusterDetailPreview() {
 
 function KafkaTopicDetailPreview() {
   const item = mockKafkaTopics[0];
-  const ready = item.status?.conditions?.find(c => c.type === 'Ready')?.status ?? 'Unknown';
   return (
     <Box sx={{ p: 2, maxWidth: 720 }}>
       <Typography variant="h6" gutterBottom>
@@ -68,10 +57,10 @@ function KafkaTopicDetailPreview() {
       <SectionBox title="Overview">
         <NameValueTable
           rows={[
-            { name: 'Cluster', value: item.metadata.labels?.['strimzi.io/cluster'] ?? '-' },
+            { name: 'Kafka cluster', value: item.metadata.labels?.['strimzi.io/cluster'] ?? '-' },
             { name: 'Partitions', value: item.spec?.partitions ?? '-' },
             { name: 'Replicas', value: item.spec?.replicas ?? '-' },
-            { name: 'Ready', value: ready },
+            { name: 'Status', value: <ReadyStatus resource={item} /> },
           ]}
         />
       </SectionBox>
@@ -81,7 +70,6 @@ function KafkaTopicDetailPreview() {
 
 function KafkaUserDetailPreview() {
   const item = mockKafkaUsers[0];
-  const ready = item.status?.conditions?.find(c => c.type === 'Ready')?.status ?? 'Unknown';
   return (
     <Box sx={{ p: 2, maxWidth: 720 }}>
       <Typography variant="h6" gutterBottom>
@@ -90,10 +78,10 @@ function KafkaUserDetailPreview() {
       <SectionBox title="Overview">
         <NameValueTable
           rows={[
-            { name: 'Cluster', value: item.metadata.labels?.['strimzi.io/cluster'] ?? '-' },
+            { name: 'Kafka cluster', value: item.metadata.labels?.['strimzi.io/cluster'] ?? '-' },
             { name: 'Authentication', value: item.spec.authentication.type },
             { name: 'Authorization', value: item.spec.authorization?.type ?? 'None' },
-            { name: 'Ready', value: ready },
+            { name: 'Status', value: <ReadyStatus resource={item} /> },
           ]}
         />
       </SectionBox>

@@ -8,27 +8,13 @@ import {
 import { Meta, StoryObj } from '@storybook/react';
 import type { KafkaInterface } from '../resources/kafka';
 import { mockKafkaClusters } from '../storybookMocks/strimziMocks';
-
-function kafkaClusterMode(k: KafkaInterface): string {
-  return k.spec?.zookeeper ? 'ZooKeeper' : 'KRaft';
-}
-
-function kafkaVersion(k: KafkaInterface): string {
-  return k.spec?.kafka?.version || 'N/A';
-}
-
-function kafkaReplicasDisplay(k: KafkaInterface): string {
-  const zk = k.spec?.zookeeper?.replicas;
-  const br = k.spec?.kafka?.replicas;
-  if (zk !== undefined) return `${zk} Zookeeper / ${br} Kafka`;
-  if (br !== undefined) return String(br);
-  return 'N/A';
-}
-
-function kafkaReady(k: KafkaInterface): string {
-  const c = k.status?.conditions?.find(x => x.type === 'Ready');
-  return c?.status ?? 'Unknown';
-}
+import {
+  formatKafkaNodes,
+  getClusterMode,
+  getKafkaVersion,
+  summariseKafkaNodes,
+} from '../utils/resourceHelpers';
+import { ReadyChip } from './ReadyChip';
 
 interface PureKafkaListProps {
   items: KafkaInterface[];
@@ -44,10 +30,16 @@ export function PureKafkaList({ items, onTopologyClick }: PureKafkaListProps) {
         columns={[
           { label: 'Name', getter: (row: KafkaInterface) => row.metadata.name },
           { label: 'Namespace', getter: (row: KafkaInterface) => row.metadata.namespace },
-          { label: 'Mode', getter: kafkaClusterMode },
-          { label: 'Version', getter: kafkaVersion },
-          { label: 'Replicas', getter: kafkaReplicasDisplay },
-          { label: 'Status', getter: kafkaReady },
+          { label: 'Mode', getter: getClusterMode },
+          { label: 'Version', getter: getKafkaVersion },
+          {
+            label: 'Replicas',
+            getter: (row: KafkaInterface) => formatKafkaNodes(summariseKafkaNodes(row, [])),
+          },
+          {
+            label: 'Status',
+            getter: (row: KafkaInterface) => <ReadyChip resource={row} />,
+          },
           {
             label: 'Topology',
             getter: (row: KafkaInterface) => (

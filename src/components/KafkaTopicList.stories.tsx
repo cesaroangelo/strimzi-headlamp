@@ -10,11 +10,6 @@ import type { KafkaTopicInterface } from '../resources/kafkaTopic';
 import { ReadyChip } from './ReadyChip';
 import { mockKafkaTopics } from '../storybookMocks/strimziMocks';
 
-function topicReadyStatus(t: KafkaTopicInterface): string {
-  const c = t.status?.conditions?.find(x => x.type === 'Ready');
-  return c?.status ?? 'Unknown';
-}
-
 interface PureKafkaTopicListProps {
   items: KafkaTopicInterface[];
   onEdit?: (t: KafkaTopicInterface) => void;
@@ -40,7 +35,7 @@ export function PureKafkaTopicList({ items, onEdit, onDelete }: PureKafkaTopicLi
           { label: 'Replicas', getter: (row: KafkaTopicInterface) => row.spec?.replicas ?? 0 },
           {
             label: 'Status',
-            getter: (row: KafkaTopicInterface) => <ReadyChip status={topicReadyStatus(row)} />,
+            getter: (row: KafkaTopicInterface) => <ReadyChip resource={row} />,
           },
           {
             label: 'Actions',

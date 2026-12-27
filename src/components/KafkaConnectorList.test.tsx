@@ -9,6 +9,7 @@ const state = vi.hoisted(() => ({ connectors: [] as unknown[] }));
 vi.mock('@kinvolk/headlamp-plugin/lib/components/common', async () => {
   const fakes = await vi.importActual<typeof import('../testing/fakes')>('../testing/fakes');
   return {
+    Link: fakes.FakeLink,
     ResourceListView: fakes.fakeListView(() => state.connectors as FakeResource[]),
     SectionBox: fakes.FakeSectionBox,
     SimpleTable: fakes.FakeSimpleTable,
@@ -20,6 +21,10 @@ vi.mock('./Authorized', async () => {
   return { Authorized: fakes.AlwaysVisible };
 });
 
+vi.mock('../resources/kafka', () => ({ Kafka: {} }));
+vi.mock('../resources/kafkaConnect', () => ({
+  KafkaConnect: { detailsRoute: 'Kafka Connect Cluster' },
+}));
 vi.mock('../resources/kafkaConnector', () => ({ KafkaConnector: {} }));
 
 vi.mock('../hooks/useStrimziInstalled', () => ({
@@ -32,7 +37,8 @@ function connector(name: string, cluster: string, desiredState: string) {
     cluster,
     {
       desiredState,
-      readyStatus: 'True',
+      connectClusterName: 'connect',
+      connectorClass: 'org.example.FileSink',
       failedTaskCount: 0,
       restartRequested: false,
       tasks: [],
@@ -52,10 +58,10 @@ beforeEach(() => {
 const row = (name: string, cluster: string) =>
   screen.getByRole('row', { name: `${name} on ${cluster}` });
 
-const confirm = () =>
+const confirm = (action: string) =>
   fireEvent.click(
-    within(screen.getByRole('dialog', { name: 'Change connector state' })).getByRole('button', {
-      name: 'Confirm',
+    within(screen.getByRole('dialog', { name: `${action} connector` })).getByRole('button', {
+      name: action,
     })
   );
 
@@ -64,11 +70,11 @@ describe('KafkaConnectorList', () => {
     render(<KafkaConnectorList />);
 
     fireEvent.click(within(row('sink', 'west')).getByRole('button', { name: 'Pause' }));
-    confirm();
+    confirm('Pause');
 
     await waitFor(() => expect(west.patch).toHaveBeenCalledWith({ spec: { state: 'paused' } }));
     expect(east.patch).not.toHaveBeenCalled();
-    expect(await screen.findByText('Connector "sink" set to paused')).toBeTruthy();
+    expect(await screen.findByText('Connector "sink" paused')).toBeTruthy();
   });
 
   it('offers Resume for a paused connector and Start for a stopped one', async () => {
@@ -78,13 +84,13 @@ describe('KafkaConnectorList', () => {
     render(<KafkaConnectorList />);
 
     fireEvent.click(within(row('paused-one', 'east')).getByRole('button', { name: 'Resume' }));
-    confirm();
+    confirm('Resume');
     await waitFor(() => expect(paused.patch).toHaveBeenCalledWith({ spec: { state: 'running' } }));
     // The dialog fades out; until it is gone the page behind it is hidden.
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
 
     fireEvent.click(within(row('stopped-one', 'east')).getByRole('button', { name: 'Start' }));
-    confirm();
+    confirm('Start');
     await waitFor(() => expect(stopped.patch).toHaveBeenCalledWith({ spec: { state: 'running' } }));
   });
 
@@ -127,8 +133,16 @@ describe('KafkaConnectorList', () => {
     render(<KafkaConnectorList />);
 
     fireEvent.click(within(row('sink', 'west')).getByRole('button', { name: 'Pause' }));
-    confirm();
+    confirm('Pause');
 
     expect(await screen.findByText('forbidden')).toBeTruthy();
+  });
+
+  it('links to the Connect cluster and shows the class without its package', () => {
+    render(<KafkaConnectorList />);
+
+    const link = within(row('sink', 'west')).getByRole('link', { name: 'connect' });
+    expect(link.getAttribute('href')).toBe('west/Kafka Connect Cluster/prod/connect');
+    expect(within(row('sink', 'west')).getByText('FileSink')).toBeTruthy();
   });
 });

@@ -27,6 +27,17 @@ import { KafkaBridgeDetail } from './components/bridges/Detail';
 import { KafkaBridgeList } from './components/KafkaBridgeList';
 import { StrimziErrorBoundary } from './components/StrimziErrorBoundary';
 import { strimziSource } from './mapView';
+import {
+  Kafka,
+  KafkaNodePool,
+  KafkaRebalance,
+  KafkaTopic,
+  KafkaUser,
+  KafkaConnect,
+  KafkaConnector,
+  KafkaMirrorMaker2,
+  KafkaBridge,
+} from './resources';
 import { registerIcons } from './icons';
 
 // Bundled icons: Headlamp would otherwise fetch them from the Iconify API.
@@ -124,11 +135,11 @@ registerRoute({
   component: safe(KafkaBridgeList),
 });
 
-// Detail routes (used by ResourceListView name link and direct navigation)
+// Detail pages. Links find them by name, so the name comes from the class.
 registerRoute({
   path: '/strimzi/kafkas/:namespace/:name',
   sidebar: 'kafkas',
-  name: 'Kafka Cluster',
+  name: Kafka.detailsRoute,
   exact: true,
   component: safe(KafkaDetail),
 });
@@ -136,7 +147,7 @@ registerRoute({
 registerRoute({
   path: '/strimzi/nodepools/:namespace/:name',
   sidebar: 'nodepools',
-  name: 'Kafka Node Pool',
+  name: KafkaNodePool.detailsRoute,
   exact: true,
   component: safe(KafkaNodePoolDetail),
 });
@@ -144,7 +155,7 @@ registerRoute({
 registerRoute({
   path: '/strimzi/rebalances/:namespace/:name',
   sidebar: 'rebalances',
-  name: 'Kafka Rebalance',
+  name: KafkaRebalance.detailsRoute,
   exact: true,
   component: safe(KafkaRebalanceDetail),
 });
@@ -152,7 +163,7 @@ registerRoute({
 registerRoute({
   path: '/strimzi/topics/:namespace/:name',
   sidebar: 'topics',
-  name: 'Kafka Topic',
+  name: KafkaTopic.detailsRoute,
   exact: true,
   component: safe(KafkaTopicDetail),
 });
@@ -160,7 +171,7 @@ registerRoute({
 registerRoute({
   path: '/strimzi/users/:namespace/:name',
   sidebar: 'users',
-  name: 'Kafka User',
+  name: KafkaUser.detailsRoute,
   exact: true,
   component: safe(KafkaUserDetail),
 });
@@ -168,7 +179,7 @@ registerRoute({
 registerRoute({
   path: '/strimzi/connects/:namespace/:name',
   sidebar: 'connects',
-  name: 'Kafka Connect Cluster',
+  name: KafkaConnect.detailsRoute,
   exact: true,
   component: safe(KafkaConnectDetail),
 });
@@ -176,7 +187,7 @@ registerRoute({
 registerRoute({
   path: '/strimzi/connectors/:namespace/:name',
   sidebar: 'connectors',
-  name: 'Kafka Connector',
+  name: KafkaConnector.detailsRoute,
   exact: true,
   component: safe(KafkaConnectorDetail),
 });
@@ -184,7 +195,7 @@ registerRoute({
 registerRoute({
   path: '/strimzi/mirrormaker2s/:namespace/:name',
   sidebar: 'mirrormaker2s',
-  name: 'Kafka MirrorMaker 2',
+  name: KafkaMirrorMaker2.detailsRoute,
   exact: true,
   component: safe(KafkaMirrorMaker2Detail),
 });
@@ -192,7 +203,7 @@ registerRoute({
 registerRoute({
   path: '/strimzi/bridges/:namespace/:name',
   sidebar: 'bridges',
-  name: 'Kafka Bridge',
+  name: KafkaBridge.detailsRoute,
   exact: true,
   component: safe(KafkaBridgeDetail),
 });

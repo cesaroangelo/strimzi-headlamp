@@ -130,6 +130,19 @@ export function creatableExcept(denied: string[]) {
   };
 }
 
+interface FakeLinkProps {
+  routeName?: string;
+  params?: { name?: string; namespace?: string };
+  activeCluster?: string;
+  children?: React.ReactNode;
+}
+
+/** Stand-in for Link. The address says where a link by route name goes. */
+export function FakeLink({ routeName, params, activeCluster, children }: FakeLinkProps) {
+  const target = routeName && [activeCluster, routeName, params?.namespace, params?.name].join('/');
+  return <a href={target ?? '#object'}>{children}</a>;
+}
+
 /** Stand-in for Authorized that always shows its children. */
 export function AlwaysVisible({ children }: { children?: React.ReactNode }) {
   return <>{children}</>;

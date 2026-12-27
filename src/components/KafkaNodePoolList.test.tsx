@@ -9,6 +9,7 @@ const state = vi.hoisted(() => ({ pools: [] as unknown[], kafkaPaused: false }))
 vi.mock('@kinvolk/headlamp-plugin/lib/components/common', async () => {
   const fakes = await vi.importActual<typeof import('../testing/fakes')>('../testing/fakes');
   return {
+    Link: fakes.FakeLink,
     ResourceListView: fakes.fakeListView(() => state.pools as FakeResource[]),
     SectionBox: fakes.FakeSectionBox,
   };
@@ -22,7 +23,10 @@ vi.mock('./Authorized', async () => {
 vi.mock('../resources/kafkaNodePool', () => ({ KafkaNodePool: {} }));
 
 vi.mock('../resources/kafka', () => ({
-  Kafka: { useGet: () => [{ reconciliationPaused: state.kafkaPaused }, null] },
+  Kafka: {
+    detailsRoute: 'Kafka Cluster',
+    useGet: () => [{ reconciliationPaused: state.kafkaPaused }, null],
+  },
 }));
 
 vi.mock('../hooks/useStrimziInstalled', () => ({

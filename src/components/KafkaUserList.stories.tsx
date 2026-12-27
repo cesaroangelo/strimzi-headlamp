@@ -10,11 +10,6 @@ import type { KafkaUserInterface } from '../resources/kafkaUser';
 import { ReadyChip } from './ReadyChip';
 import { mockKafkaUsers } from '../storybookMocks/strimziMocks';
 
-function userReadyStatus(u: KafkaUserInterface): string {
-  const c = u.status?.conditions?.find(x => x.type === 'Ready');
-  return c?.status ?? 'Unknown';
-}
-
 function authType(u: KafkaUserInterface): string {
   return u.spec?.authentication?.type ?? '';
 }
@@ -63,7 +58,7 @@ export function PureKafkaUserList({ items, onViewSecret, onDelete }: PureKafkaUs
           { label: 'Authorization', getter: authzType },
           {
             label: 'Status',
-            getter: (row: KafkaUserInterface) => <ReadyChip status={userReadyStatus(row)} />,
+            getter: (row: KafkaUserInterface) => <ReadyChip resource={row} />,
           },
           {
             label: 'Actions',

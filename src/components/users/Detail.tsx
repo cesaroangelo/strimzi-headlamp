@@ -7,8 +7,10 @@ import {
   SimpleTable,
 } from '@kinvolk/headlamp-plugin/lib/components/common';
 import { useParams } from 'react-router-dom';
+import { Kafka } from '../../resources/kafka';
 import { KafkaUser } from '../../resources/kafkaUser';
-import { ReadyChip } from '../ReadyChip';
+import { ReadyStatus } from '../ReadyChip';
+import { ResourceNameLink } from '../ResourceNameLink';
 
 type Acl = NonNullable<NonNullable<KafkaUser['spec']['authorization']>['acls']>[number];
 
@@ -69,7 +71,10 @@ export function KafkaUserDetail(props: { namespace?: string; name?: string; clus
       extraInfo={item =>
         item
           ? [
-              { name: 'Kafka cluster', value: item.kafkaClusterName || '-' },
+              {
+                name: 'Kafka cluster',
+                value: <ResourceNameLink to={Kafka} name={item.kafkaClusterName} from={item} />,
+              },
               { name: 'Username', value: item.status?.username ?? '-' },
               { name: 'Authentication', value: item.authenticationType || 'None' },
               { name: 'Authorization', value: item.authorizationType },
@@ -79,7 +84,7 @@ export function KafkaUserDetail(props: { namespace?: string; name?: string; clus
               },
               {
                 name: 'Status',
-                value: <ReadyChip status={item.readyStatus} paused={item.reconciliationPaused} />,
+                value: <ReadyStatus resource={item.jsonData} />,
               },
             ]
           : []

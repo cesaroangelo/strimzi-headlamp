@@ -1,11 +1,12 @@
 import React from 'react';
 import type { Node } from '@xyflow/react';
 import { Icon } from '@iconify/react';
-import { Chip, useTheme } from '@mui/material';
+import { IconButton } from '@mui/material';
 import type { TopologyTheme } from '../../hooks/useTopologyTheme';
-import { readyChipProps, type ReadyChipProps } from '../../utils/readyChip';
+import { readyChipProps } from '../../utils/readyChip';
 import { hexToRgba } from '../../utils/topologyColors';
 import type { EditTarget, GroupBox, PodBox, TopologyLayout } from '../../utils/topologyLayout';
+import { StatusChip } from '../StatusChip';
 
 const ACCENT = '#0baf9e';
 const POD_ACCENT = '#00ACC1';
@@ -50,34 +51,6 @@ function ResourceIcon({ icon, color }: { icon: string; color: string }) {
     >
       <Icon icon={icon} width={ICON_SIZE * 0.6} height={ICON_SIZE * 0.6} style={{ color }} />
     </div>
-  );
-}
-
-/** Text colour of each chip colour on the dark canvas. */
-const DARK_COLORS: Record<ReadyChipProps['color'], string> = {
-  success: '#34d399',
-  warning: '#f87171',
-  default: '#9ca3af',
-};
-
-function StatusBadge({ status }: { status: ReadyChipProps }) {
-  const isDark = useTheme().palette.mode === 'dark';
-  const darkColor = DARK_COLORS[status.color];
-  return (
-    <Chip
-      label={status.label}
-      variant={isDark ? 'outlined' : 'filled'}
-      size="medium"
-      color={status.color}
-      sx={{
-        borderRadius: '4px',
-        ...(isDark && {
-          borderColor: darkColor,
-          color: darkColor,
-          backgroundColor: hexToRgba(darkColor, 0.15),
-        }),
-      }}
-    />
   );
 }
 
@@ -129,18 +102,20 @@ function GroupLabel({
         )}
         {group.status && (
           <div style={{ marginTop: '6px' }}>
-            <StatusBadge status={group.status} />
+            <StatusChip label={group.status.label} color={group.status.color} />
           </div>
         )}
       </div>
       {editable && (
-        <Icon
-          icon="mdi:pencil-outline"
-          width={16}
-          height={16}
-          style={{ color: ACCENT, flexShrink: 0, margin: '8px 6px 0' }}
+        // The whole label is clickable. The button makes it so with the keyboard too:
+        // its click reaches the node, which opens the editor.
+        <IconButton
+          size="small"
           aria-label={`Edit ${group.kind} ${group.name}`}
-        />
+          sx={{ color: ACCENT, flexShrink: 0 }}
+        >
+          <Icon icon="mdi:pencil-outline" width={16} height={16} />
+        </IconButton>
       )}
     </div>
   );
@@ -198,7 +173,7 @@ function PodCard({ pod, theme }: { pod: PodBox; theme: TopologyTheme }) {
         {field('Phase', pod.phase)}
       </div>
       <div style={{ marginTop: '6px', textAlign: 'center' }}>
-        <StatusBadge status={readyChipProps(pod.ready ? 'True' : 'False')} />
+        <StatusChip {...readyChipProps(pod.ready ? 'True' : 'False')} />
       </div>
     </div>
   );

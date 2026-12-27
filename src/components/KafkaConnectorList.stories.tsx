@@ -1,6 +1,5 @@
 import React from 'react';
-import { Box, Button, Chip } from '@mui/material';
-import { useTheme } from '@mui/material/styles';
+import { Box, Button } from '@mui/material';
 import {
   DateLabel,
   SectionHeader,
@@ -9,19 +8,9 @@ import {
 import { Meta, StoryObj } from '@storybook/react';
 import type { KafkaConnectorInterface, KafkaConnectorState } from '../resources/kafkaConnector';
 import { getConnectorDesiredState } from '../utils/resourceHelpers';
+import { DesiredStateChip, RuntimeStateChip } from './connectors/StateChips';
 import { ReadyChip } from './ReadyChip';
 import { mockKafkaConnectors } from '../storybookMocks/strimziMocks';
-
-function connectorReadyStatus(c: KafkaConnectorInterface): string {
-  const condition = c.status?.conditions?.find(x => x.type === 'Ready');
-  return condition?.status ?? 'Unknown';
-}
-
-const STATE_CHIP_COLORS: Record<KafkaConnectorState, 'success' | 'warning' | 'default'> = {
-  running: 'success',
-  paused: 'warning',
-  stopped: 'default',
-};
 
 interface PureKafkaConnectorListProps {
   items: KafkaConnectorInterface[];
@@ -34,18 +23,6 @@ interface PureKafkaConnectorListProps {
  * exercise the desired-vs-runtime state UX without a cluster.
  */
 export function PureKafkaConnectorList({ items, onTogglePause }: PureKafkaConnectorListProps) {
-  const theme = useTheme();
-
-  const stateChip = (state: KafkaConnectorState) => (
-    <Chip
-      label={state}
-      variant={theme.palette.mode === 'dark' ? 'outlined' : 'filled'}
-      size="small"
-      color={STATE_CHIP_COLORS[state]}
-      sx={{ borderRadius: '4px', textTransform: 'capitalize' }}
-    />
-  );
-
   const action = (c: KafkaConnectorInterface) => {
     const desired = getConnectorDesiredState(c);
     if (desired === 'paused') {
@@ -99,17 +76,17 @@ export function PureKafkaConnectorList({ items, onTogglePause }: PureKafkaConnec
           { label: 'Tasks max', getter: row => row.spec?.tasksMax ?? '-' },
           {
             label: 'Desired state',
-            getter: row => stateChip(getConnectorDesiredState(row)),
+            getter: row => <DesiredStateChip state={getConnectorDesiredState(row)} />,
           },
           {
             label: 'Runtime state',
-            getter: row => row.status?.connectorStatus?.connector?.state?.toLowerCase() ?? '-',
+            getter: row => (
+              <RuntimeStateChip state={row.status?.connectorStatus?.connector?.state} />
+            ),
           },
           {
             label: 'Status',
-            getter: (row: KafkaConnectorInterface) => (
-              <ReadyChip status={connectorReadyStatus(row)} />
-            ),
+            getter: (row: KafkaConnectorInterface) => <ReadyChip resource={row} />,
           },
           { label: 'Actions', getter: action },
           {

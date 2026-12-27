@@ -82,3 +82,8 @@ export function connectorTypeMeaning(type: string | undefined): string {
   if (type?.toLowerCase() === 'sink') return 'Sink: reads from Kafka';
   return 'Not reported yet';
 }
+
+/** A Java class name without its package. */
+export function simpleClassName(className: string): string {
+  return className.slice(className.lastIndexOf('.') + 1);
+}

@@ -1,5 +1,4 @@
 import { KubeObject, KubeObjectInterface } from '@kinvolk/headlamp-plugin/lib/k8s/cluster';
-import { isReconciliationPaused } from '../utils/clusterActions';
 import {
   mirrorMakerConnectors,
   mirrorMakerGroupId,
@@ -11,7 +10,7 @@ import {
   type MirrorMaker2Spec,
   type MirrorMaker2Status,
 } from '../utils/mirrorMaker2';
-import { readyConditionStatus } from '../utils/resourceHelpers';
+import { OPERATOR_DEFAULT } from '../utils/resourceHelpers';
 import { StrimziStatus } from './common';
 
 /**
@@ -33,8 +32,9 @@ export class KafkaMirrorMaker2 extends KubeObject<KafkaMirrorMaker2Interface> {
   static apiName = 'kafkamirrormaker2s';
   static isNamespaced = true;
 
+  /** Name of the page's route, registered in `index.tsx`. */
   static get detailsRoute() {
-    return '/strimzi/mirrormaker2s/:namespace/:name';
+    return 'Kafka MirrorMaker 2 Cluster';
   }
 
   get spec(): MirrorMaker2Spec {
@@ -45,22 +45,13 @@ export class KafkaMirrorMaker2 extends KubeObject<KafkaMirrorMaker2Interface> {
     return this.jsonData.status || {};
   }
 
-  get readyStatus(): string | undefined {
-    return readyConditionStatus(this.jsonData);
-  }
-
-  /** True while reconciliation is paused: the operator then reports no Ready condition. */
-  get reconciliationPaused(): boolean {
-    return isReconciliationPaused(this.jsonData);
-  }
-
   /** Connect pods. `v1` requires the field; `v1beta2` defaults to 3. */
   get replicas(): number {
     return this.spec.replicas ?? 3;
   }
 
   get version(): string {
-    return this.spec.version || 'N/A';
+    return this.spec.version || OPERATOR_DEFAULT;
   }
 
   /** The Kafka cluster MirrorMaker 2 writes to. */

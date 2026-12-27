@@ -1,4 +1,5 @@
 import React from 'react';
+import { Button } from '@mui/material';
 import {
   ConditionsSection,
   DetailsGrid,
@@ -9,7 +10,9 @@ import {
 import { useParams } from 'react-router-dom';
 import { CLUSTER_LABEL, Kafka, KafkaNodePool } from '../../resources';
 import { getErrorMessage } from '../../utils/errors';
-import { ReadyChip } from '../ReadyChip';
+import { ActionButtons } from '../ActionButtons';
+import { KafkaTopologyModal } from '../KafkaTopologyModal';
+import { ReadyStatus } from '../ReadyChip';
 import { Toast, ToastMessage } from '../Toast';
 import { ClientsSection } from './Clients';
 import { PauseButton } from './Reconciliation';
@@ -73,6 +76,7 @@ export function KafkaDetail(props: { namespace?: string; name?: string; cluster?
   const params = useParams<{ namespace: string; name: string }>();
   const { namespace = params.namespace, name = params.name } = props;
   const [toast, setToast] = React.useState<ToastMessage | null>(null);
+  const [topology, setTopology] = React.useState<Kafka | null>(null);
 
   return (
     <>
@@ -82,16 +86,27 @@ export function KafkaDetail(props: { namespace?: string; name?: string; cluster?
         namespace={namespace}
         cluster={props.cluster}
         withEvents
-        actions={item => (item ? [<PauseButton key="pause" kafka={item} onDone={setToast} />] : [])}
+        actions={item =>
+          item
+            ? [
+                <ActionButtons key="actions">
+                  <Button size="small" variant="outlined" onClick={() => setTopology(item)}>
+                    Topology
+                  </Button>
+                  <PauseButton kafka={item} onDone={setToast} />
+                </ActionButtons>,
+              ]
+            : []
+        }
         extraInfo={item =>
           item
             ? [
                 { name: 'Mode', value: item.clusterMode },
-                { name: 'Kafka Version', value: item.kafkaVersion },
+                { name: 'Kafka version', value: item.kafkaVersion },
                 { name: 'Replicas', value: <KafkaReplicas kafka={item} /> },
                 {
                   name: 'Status',
-                  value: <ReadyChip status={item.readyStatus} paused={item.reconciliationPaused} />,
+                  value: <ReadyStatus resource={item.jsonData} />,
                 },
               ]
             : []
@@ -110,6 +125,7 @@ export function KafkaDetail(props: { namespace?: string; name?: string; cluster?
             : []
         }
       />
+      <KafkaTopologyModal kafka={topology} onClose={() => setTopology(null)} />
       <Toast toast={toast} onClose={() => setToast(null)} />
     </>
   );

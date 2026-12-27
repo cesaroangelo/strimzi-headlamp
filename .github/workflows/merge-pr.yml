@@ -62,7 +62,8 @@ jobs:
           python3 -c "import json; print(json.load(open('pr.json'))['title'])" > title.txt
 
       # Same rule a person follows: merge only when every check on the last
-      # commit has finished and passed.
+      # commit has finished and passed. The two jobs of pr-check.yml must be
+      # there: another check can finish before they even start.
       - name: Check the checks passed
         env:
           GH_TOKEN: ${{ github.token }}
@@ -71,9 +72,11 @@ jobs:
           gh api "repos/${GITHUB_REPOSITORY}/commits/${SHA}/check-runs?per_page=100" > checks.json
           python3 - <<'PY'
           import json, sys
+          REQUIRED = {'Validate Pull Request', 'Build and test on Node.js 22'}
           runs = json.load(open('checks.json'))['check_runs']
-          if not runs:
-              sys.exit('::error::no check has run on the last commit')
+          missing = REQUIRED - {r['name'] for r in runs}
+          if missing:
+              sys.exit('::error::checks not run on the last commit: ' + ', '.join(sorted(missing)))
           bad = [
               f"{r['name']}: {r['conclusion'] or r['status']}"
               for r in runs

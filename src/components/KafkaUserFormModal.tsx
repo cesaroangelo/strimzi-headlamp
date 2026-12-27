@@ -67,7 +67,9 @@ function AclRule({ index, acl, errors, onChange, onRemove }: AclRuleProps) {
       sx={{ border: 1, borderColor: 'divider', borderRadius: 1, p: 1.5, mb: 1.5 }}
     >
       <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-        <Typography variant="subtitle2">Rule {index + 1}</Typography>
+        <Typography variant="subtitle2" component="h4">
+          Rule {index + 1}
+        </Typography>
         <IconButton size="small" onClick={onRemove} aria-label={`Remove ACL rule ${index + 1}`}>
           <Icon icon="mdi:delete" />
         </IconButton>
@@ -281,7 +283,9 @@ export function KafkaUserFormModal({
                   mb: 1,
                 }}
               >
-                <Typography variant="subtitle1">ACL rules</Typography>
+                <Typography variant="subtitle1" component="h3">
+                  ACL rules
+                </Typography>
                 <Button
                   size="small"
                   variant="outlined"
@@ -310,7 +314,7 @@ export function KafkaUserFormModal({
             </Box>
           )}
 
-          <Typography variant="subtitle1" sx={{ mt: 2 }}>
+          <Typography variant="subtitle1" component="h3" sx={{ mt: 2 }}>
             Quotas
           </Typography>
           <Box sx={{ display: 'grid', gridTemplateColumns: { sm: '1fr 1fr' }, columnGap: 1.5 }}>

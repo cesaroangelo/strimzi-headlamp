@@ -20,6 +20,7 @@ const state = vi.hoisted(() => ({
 vi.mock('@kinvolk/headlamp-plugin/lib/components/common', async () => {
   const fakes = await vi.importActual<typeof import('../testing/fakes')>('../testing/fakes');
   return {
+    Link: fakes.FakeLink,
     ResourceListView: fakes.fakeListView(() => state.users as FakeResource[]),
     SectionBox: ({ title }: { title: string }) => <div>{title}</div>,
   };
@@ -56,6 +57,8 @@ vi.mock('../resources', () => ({
   KafkaUser: { apiName: 'kafkausers', apiVersion: ['kafka.strimzi.io/v1'] },
 }));
 
+vi.mock('../resources/kafka', () => ({ Kafka: { detailsRoute: 'Kafka Cluster' } }));
+
 vi.mock('../hooks/useStrimziInstalled', () => ({
   useStrimziInstalled: () => ({ ready: true, installed: true }),
 }));
@@ -69,7 +72,6 @@ function user(name: string, cluster: string, authenticationType: string, secretN
     authorizationType: 'simple',
     hasCredentialsSecret: ['tls', 'scram-sha-512'].includes(authenticationType),
     secretName,
-    readyStatus: 'True',
   });
 }
 

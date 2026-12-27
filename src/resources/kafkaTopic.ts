@@ -1,7 +1,5 @@
 import { KubeObject, KubeObjectInterface } from '@kinvolk/headlamp-plugin/lib/k8s/cluster';
-import { isReconciliationPaused } from '../utils/clusterActions';
 import { isTopicManaged } from '../utils/topicForm';
-import { readyConditionStatus } from '../utils/resourceHelpers';
 import { CLUSTER_LABEL, StrimziStatus } from './common';
 
 /**
@@ -41,8 +39,9 @@ export class KafkaTopic extends KubeObject<KafkaTopicInterface> {
   static apiName = 'kafkatopics';
   static isNamespaced = true;
 
+  /** Name of the page's route, registered in `index.tsx`. */
   static get detailsRoute() {
-    return '/strimzi/topics/:namespace/:name';
+    return 'Kafka Topic';
   }
 
   get spec() {
@@ -51,15 +50,6 @@ export class KafkaTopic extends KubeObject<KafkaTopicInterface> {
 
   get status() {
     return this.jsonData.status || {};
-  }
-
-  get readyStatus(): string | undefined {
-    return readyConditionStatus(this.jsonData);
-  }
-
-  /** True while reconciliation is paused: the operator then reports no Ready condition. */
-  get reconciliationPaused(): boolean {
-    return isReconciliationPaused(this.jsonData);
   }
 
   /** Undefined when the spec leaves it to the broker default. */

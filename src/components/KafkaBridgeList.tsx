@@ -6,9 +6,8 @@ import {
 } from '@kinvolk/headlamp-plugin/lib/components/common';
 import { KafkaBridge } from '../resources/kafkaBridge';
 import { bridgeDirection, formatDirection } from '../utils/kafkaClients';
-import { readyChipProps } from '../utils/readyChip';
 import { useStrimziInstalled } from '../hooks/useStrimziInstalled';
-import { ReadyChip } from './ReadyChip';
+import { statusColumn } from './columns';
 import { StrimziNotInstalledMessage } from './StrimziNotInstalledMessage';
 import { KafkaClusterLink } from './KafkaClusterLink';
 
@@ -22,6 +21,7 @@ export function KafkaBridgeList() {
     'name',
     'namespace',
     'cluster',
+    statusColumn(),
     {
       id: 'replicas',
       label: 'Replicas',
@@ -49,17 +49,15 @@ export function KafkaBridgeList() {
       label: 'URL',
       getValue: (item: KafkaBridge) => item.url || '-',
     },
-    {
-      id: 'status',
-      label: 'Status',
-      getValue: (item: KafkaBridge) =>
-        readyChipProps(item.readyStatus, item.reconciliationPaused).label,
-      render: (item: KafkaBridge) => (
-        <ReadyChip status={item.readyStatus} paused={item.reconciliationPaused} />
-      ),
-    },
     'age',
   ];
 
-  return <ResourceListView title="Kafka Bridges" resourceClass={KafkaBridge} columns={columns} />;
+  return (
+    <ResourceListView
+      id="strimzi-bridges"
+      title="Kafka Bridges"
+      resourceClass={KafkaBridge}
+      columns={columns}
+    />
+  );
 }

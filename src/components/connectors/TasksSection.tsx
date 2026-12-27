@@ -1,10 +1,11 @@
 import React from 'react';
-import { Button, Chip, Dialog, DialogActions, DialogContent, DialogTitle } from '@mui/material';
+import { Button, Dialog, DialogActions, DialogContent, DialogTitle } from '@mui/material';
 import { SectionBox, SimpleTable } from '@kinvolk/headlamp-plugin/lib/components/common';
 import type { KafkaConnector } from '../../resources/kafkaConnector';
-import { runtimeStateColor, type ConnectorTask } from '../../utils/connectorActions';
+import type { ConnectorTask } from '../../utils/connectorActions';
 import type { ToastMessage } from '../Toast';
 import { RestartButton } from './RestartButton';
+import { RuntimeStateChip } from './StateChips';
 
 /** A stack trace to show, with the title of the dialog. */
 export interface TraceTarget {
@@ -38,20 +39,6 @@ export function TraceDialog({
         <Button onClick={onClose}>Close</Button>
       </DialogActions>
     </Dialog>
-  );
-}
-
-/** Chip for a state reported by Kafka Connect. */
-export function RuntimeStateChip({ state }: { state: string | undefined }) {
-  if (!state) return <>-</>;
-  return (
-    <Chip
-      label={state.toLowerCase()}
-      size="small"
-      variant="outlined"
-      color={runtimeStateColor(state)}
-      sx={{ borderRadius: '4px', textTransform: 'capitalize' }}
-    />
   );
 }
 

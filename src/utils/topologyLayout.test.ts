@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { KafkaInterface } from '../resources/kafka';
 import type { KafkaNodePoolInterface } from '../resources/kafkaNodePool';
 import type { StrimziPodSetInterface } from '../resources/strimziPodSet';
-import { layoutTopology, type PodLike, type TopologyLayout } from './topologyLayout';
+import { layoutTopology, limitEditing, type PodLike, type TopologyLayout } from './topologyLayout';
 
 function kafka(name: string, spec: Record<string, unknown>, ready = 'True'): KafkaInterface {
   return {
@@ -237,9 +237,25 @@ describe('layoutTopology', () => {
     });
     expect(kinds(layout)).toEqual(['Namespace prod', 'Kafka new']);
     expect(group(layout, 'cluster')).toMatchObject({
-      status: { label: 'Not Ready' },
+      status: { label: 'Not ready' },
       detail: 'Replicas: 3',
     });
     expectWellFormed(layout);
+  });
+});
+
+describe('limitEditing', () => {
+  it('closes to editing the boxes the user may not edit, and keeps the rest', () => {
+    const layout = layoutTopology({
+      kafka: kafka('main', { kafka: { listeners: [] } }),
+      nodePools: [pool('ctl', ['controller'], 1), pool('brokers', ['broker'], 1)],
+      podSets: [],
+      pods: [],
+    });
+    const limited = limitEditing(layout, target => target.name === 'brokers');
+
+    expect(limited.groups.filter(g => g.edit).map(g => g.name)).toEqual(['brokers']);
+    expect(limited.groups.map(g => g.id)).toEqual(layout.groups.map(g => g.id));
+    expect(limited.pods).toBe(layout.pods);
   });
 });

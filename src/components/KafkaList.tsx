@@ -9,9 +9,8 @@ import { Kafka } from '../resources/kafka';
 import { KafkaTopologyModal } from './KafkaTopologyModal';
 import { useNodePoolIndex } from '../hooks/useNodePoolIndex';
 import { useStrimziInstalled } from '../hooks/useStrimziInstalled';
+import { FIT_CONTENT, statusColumn } from './columns';
 import { StrimziNotInstalledMessage } from './StrimziNotInstalledMessage';
-import { ReadyChip } from './ReadyChip';
-import { readyChipProps } from '../utils/readyChip';
 
 /**
  * Replicas of one cluster, summed over its node pools.
@@ -42,6 +41,7 @@ export function KafkaList() {
     'name',
     'namespace',
     'cluster',
+    statusColumn(),
     {
       id: 'mode',
       label: 'Mode',
@@ -59,16 +59,11 @@ export function KafkaList() {
       render: (item: Kafka) => <KafkaReplicasCell kafka={item} />,
     },
     {
-      id: 'status',
-      label: 'Status',
-      getValue: (item: Kafka) => readyChipProps(item.readyStatus, item.reconciliationPaused).label,
-      render: (item: Kafka) => (
-        <ReadyChip status={item.readyStatus} paused={item.reconciliationPaused} />
-      ),
-    },
-    {
       id: 'topology',
       label: 'Topology',
+      gridTemplate: FIT_CONTENT,
+      sort: false,
+      disableFiltering: true,
       getValue: () => '',
       render: (item: Kafka) => (
         <Button size="small" variant="outlined" onClick={() => setSelectedKafka(item)}>
@@ -83,7 +78,12 @@ export function KafkaList() {
 
   return (
     <>
-      <ResourceListView title="Kafka Clusters" resourceClass={Kafka} columns={columns} />
+      <ResourceListView
+        id="strimzi-kafkas"
+        title="Kafka Clusters"
+        resourceClass={Kafka}
+        columns={columns}
+      />
       <KafkaTopologyModal kafka={selectedKafka} onClose={() => setSelectedKafka(null)} />
     </>
   );

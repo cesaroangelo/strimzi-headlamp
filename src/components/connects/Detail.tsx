@@ -13,9 +13,9 @@ import { KafkaConnect } from '../../resources/kafkaConnect';
 import { KafkaConnector } from '../../resources/kafkaConnector';
 import { connectorTypeMeaning } from '../../utils/connectorActions';
 import { getErrorMessage } from '../../utils/errors';
-import { RuntimeStateChip } from '../connectors/TasksSection';
+import { RuntimeStateChip } from '../connectors/StateChips';
 import { KafkaClusterLink } from '../KafkaClusterLink';
-import { ReadyChip } from '../ReadyChip';
+import { ReadyStatus } from '../ReadyChip';
 
 /**
  * The connectors of a Connect cluster, and which way each moves data: a
@@ -84,7 +84,7 @@ export function KafkaConnectDetail(props: { namespace?: string; name?: string; c
               { name: 'Connect URL', value: item.connectUrl || '-' },
               {
                 name: 'Status',
-                value: <ReadyChip status={item.readyStatus} paused={item.reconciliationPaused} />,
+                value: <ReadyStatus resource={item.jsonData} />,
               },
             ]
           : []

@@ -43,7 +43,7 @@ vi.mock('@kinvolk/headlamp-plugin/lib/components/common', async () => {
     SectionBox: fakes.FakeSectionBox,
     SimpleTable: fakes.FakeSimpleTable,
     ConditionsSection: () => null,
-    Link: ({ children }: { children: React.ReactNode }) => <a>{children}</a>,
+    Link: fakes.FakeLink,
   };
 });
 
@@ -89,9 +89,8 @@ state.item = new FakeResource(
   { kind: 'KafkaMirrorMaker2', metadata: { name: 'kraft-to-cc', namespace: 'prod' } },
   'east',
   {
-    version: 'N/A',
+    version: 'Operator default',
     replicas: 3,
-    readyStatus: 'True',
     target: mirrorMakerTarget(json),
     groupId: mirrorMakerGroupId(json),
     mirrors: mirrorMakerMirrors(json),

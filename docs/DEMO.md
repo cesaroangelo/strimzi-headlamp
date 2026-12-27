@@ -37,8 +37,8 @@ Open Headlamp and pick **Strimzi** in the sidebar.
    status Ready. Open it for its node pool, listeners and clients: the Bridge
    `kraft-http`. **Pause reconciliation** turns the status to Paused; resume
    it before going on.
-2. **Topology.** Back on the list, click **View**. The graph shows the node
-   pool and its pod, and follows the cluster live.
+2. **Topology.** Click **Topology** on the same page, or **View** on the list.
+   The graph shows the node pool and its pod, and follows the cluster live.
 3. **Kafka Node Pools.** Open `dual-role` for its roles, storage and pod.
    **Scale** changes the number of nodes. **Restart pods** restarts them one
    at a time; with one node, Kafka is down until the pod is back.

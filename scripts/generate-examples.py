@@ -3,7 +3,8 @@
 Strimzi 1.0 serves only the `kafka.strimzi.io/v1` API and Strimzi 0.x only
 `v1beta2` (0.49 to 0.51 serve both), so each use case exists twice. Writing
 both from here keeps them identical except for what really differs: the API
-version and the annotations 0.45 and earlier need.
+version, the annotations 0.45 and earlier need, and the shape of a
+MirrorMaker 2 spec.
 
 Usage: python3 scripts/generate-examples.py
 Edit this script, not the files: pull request checks fail when they differ.
@@ -309,7 +310,7 @@ def topics_small(gen, cluster):
                     {"min.insync.replicas": 1}))
 
 def topic_cc(gen, cluster):
-    return (f"# A topic with replicas on every broker, so a rebalance has partitions to move.\n"
+    return ("# A topic with replicas on every broker, so a rebalance has partitions to move.\n"
             + topic(gen, cluster, f"{prefix(cluster)}-rebalance", 12, 3))
 
 def rebalance(gen, cluster, name, comment, mode=None, brokers=None):

@@ -11,9 +11,7 @@
 import type { KafkaInterface } from '../resources/kafka';
 import type { KafkaNodePoolInterface } from '../resources/kafkaNodePool';
 import type { StrimziPodSetInterface } from '../resources/strimziPodSet';
-import { isReconciliationPaused } from './clusterActions';
-import { readyChipProps, type ReadyChipProps } from './readyChip';
-import { readyConditionStatus } from './resourceHelpers';
+import { resourceStatus, type ReadyChipProps } from './readyChip';
 
 const TOPOLOGY_LAYOUT = {
   /** Space for the label at the top of a box, before its content. */
@@ -189,7 +187,7 @@ function podWidth(member: Member, podIP: string, phase: string): number {
     `Role: ${member.role}`,
     `IP: ${podIP}`,
     `Phase: ${phase}`,
-    '✗ Not Ready',
+    'Not ready',
   ];
   const longest = Math.max(...lines.map(line => line.length));
   return Math.max(L.POD_MIN_WIDTH, L.POD_CHROME_WIDTH + longest * L.POD_CHAR_WIDTH);
@@ -333,7 +331,7 @@ export function layoutTopology({ kafka, nodePools, podSets, pods }: TopologyInpu
     kind: 'Kafka',
     name: clusterName,
     detail: clusterDetail,
-    status: readyChipProps(readyConditionStatus(kafka), isReconciliationPaused(kafka)),
+    status: resourceStatus(kafka),
     edit: { kind: 'Kafka', name: clusterName },
     x: L.NAMESPACE_PADDING,
     y: L.NAMESPACE_LABEL_HEIGHT,
@@ -342,4 +340,17 @@ export function layoutTopology({ kafka, nodePools, podSets, pods }: TopologyInpu
   };
 
   return { groups: [namespace, cluster, ...sectionGroups], pods: podBoxes };
+}
+
+/** The layout with only the boxes the user may edit open to editing. */
+export function limitEditing(
+  layout: TopologyLayout,
+  mayEdit: (target: EditTarget) => boolean
+): TopologyLayout {
+  return {
+    ...layout,
+    groups: layout.groups.map(group =>
+      group.edit && !mayEdit(group.edit) ? { ...group, edit: undefined } : group
+    ),
+  };
 }

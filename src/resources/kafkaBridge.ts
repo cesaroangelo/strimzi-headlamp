@@ -1,6 +1,4 @@
 import { KubeObject, KubeObjectInterface } from '@kinvolk/headlamp-plugin/lib/k8s/cluster';
-import { isReconciliationPaused } from '../utils/clusterActions';
-import { readyConditionStatus } from '../utils/resourceHelpers';
 import { StrimziStatus } from './common';
 
 /**
@@ -38,8 +36,9 @@ export class KafkaBridge extends KubeObject<KafkaBridgeInterface> {
   static apiName = 'kafkabridges';
   static isNamespaced = true;
 
+  /** Name of the page's route, registered in `index.tsx`. */
   static get detailsRoute() {
-    return '/strimzi/bridges/:namespace/:name';
+    return 'Kafka Bridge';
   }
 
   get spec(): KafkaBridgeSpec {
@@ -48,15 +47,6 @@ export class KafkaBridge extends KubeObject<KafkaBridgeInterface> {
 
   get status() {
     return this.jsonData.status || {};
-  }
-
-  get readyStatus(): string | undefined {
-    return readyConditionStatus(this.jsonData);
-  }
-
-  /** True while reconciliation is paused: the operator then reports no Ready condition. */
-  get reconciliationPaused(): boolean {
-    return isReconciliationPaused(this.jsonData);
   }
 
   /** Bridge pods. `v1` requires the field; `v1beta2` defaults to 1. */
