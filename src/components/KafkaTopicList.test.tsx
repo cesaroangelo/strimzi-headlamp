@@ -10,6 +10,7 @@ import { KafkaTopicList } from './KafkaTopicList';
 const state = vi.hoisted(() => ({
   /** Kubernetes clusters where the user may not create. */
   denied: [] as string[],
+  kafkasError: null as { status: number } | null,
   topics: [] as unknown[],
   kafkas: [] as unknown[],
   installed: true,
@@ -33,7 +34,7 @@ vi.mock('./Authorized', async () => {
 });
 
 vi.mock('../resources', () => ({
-  Kafka: { useList: () => ({ items: state.kafkas }) },
+  Kafka: { useList: () => ({ items: state.kafkas, error: state.kafkasError }) },
   KafkaTopic: { apiName: 'kafkatopics', apiVersion: ['kafka.strimzi.io/v1'] },
 }));
 
@@ -60,6 +61,7 @@ let west: FakeResource;
 
 beforeEach(() => {
   state.denied = [];
+  state.kafkasError = null;
   vi.clearAllMocks();
   east = topic('east');
   west = topic('west');
@@ -194,6 +196,14 @@ describe('KafkaTopicList', () => {
     render(<KafkaTopicList />);
 
     expect(screen.getByText('Kafka Topics')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: '+ Create Topic' })).toBeNull();
+  });
+
+  it('offers no Create when the Kafka clusters could not be read', () => {
+    state.kafkas = [];
+    state.kafkasError = { status: 403 };
+    render(<KafkaTopicList />);
+
     expect(screen.queryByRole('button', { name: '+ Create Topic' })).toBeNull();
   });
 

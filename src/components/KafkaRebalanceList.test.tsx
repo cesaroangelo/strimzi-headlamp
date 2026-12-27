@@ -8,6 +8,7 @@ import { KafkaRebalanceList } from './KafkaRebalanceList';
 const state = vi.hoisted(() => ({
   /** Kubernetes clusters where the user may not create. */
   denied: [] as string[],
+  kafkasError: null as { status: number } | null,
   rebalances: [] as unknown[],
   kafkas: [] as unknown[],
   columns: [] as unknown[],
@@ -33,7 +34,7 @@ vi.mock('./Authorized', async () => {
 });
 
 vi.mock('../resources', () => ({
-  Kafka: { useList: () => ({ items: state.kafkas }) },
+  Kafka: { useList: () => ({ items: state.kafkas, error: state.kafkasError }) },
   KafkaRebalance: { apiName: 'kafkarebalances', apiVersion: ['kafka.strimzi.io/v1'] },
 }));
 
@@ -77,6 +78,7 @@ const kafka = (name: string, cluster: string, cruiseControl: boolean) =>
 
 beforeEach(() => {
   state.denied = [];
+  state.kafkasError = null;
   vi.clearAllMocks();
   state.rebalances = [];
   state.kafkas = [kafka('plain', 'east', false), kafka('main', 'west', true)];
@@ -223,6 +225,14 @@ describe('KafkaRebalanceList create', () => {
 
   it('offers no Create when the user may not create rebalances next to Cruise Control', () => {
     state.denied = ['west'];
+    render(<KafkaRebalanceList />);
+
+    expect(screen.queryByRole('button', { name: '+ Create Rebalance' })).toBeNull();
+  });
+
+  it('offers no Create when the Kafka clusters could not be read', () => {
+    state.kafkas = [];
+    state.kafkasError = { status: 403 };
     render(<KafkaRebalanceList />);
 
     expect(screen.queryByRole('button', { name: '+ Create Rebalance' })).toBeNull();
