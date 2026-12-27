@@ -101,8 +101,9 @@ function createCheck(resourceClass: CreatableClass, ns: NamespaceRef): Checkable
 /**
  * Where the user may create a `resourceClass`: the Kafka clusters in whose
  * namespace they may, and whether to offer Create at all. Not while the
- * clusters load (null), nor when none of them allows it. With no Kafka
- * cluster at all, Create stays, so its form can say what is missing.
+ * clusters are unknown (null, see `knownClusters`), nor when none of them
+ * allows it. With no Kafka cluster at all, Create stays, so its form can say
+ * what is missing.
  */
 export function useCreatableTargets<T extends KafkaClusterRef>(
   resourceClass: CreatableClass,

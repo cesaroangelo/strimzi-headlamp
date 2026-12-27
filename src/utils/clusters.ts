@@ -134,6 +134,20 @@ function sameNamespace(a: NamespaceRef, b: NamespaceRef): boolean {
   return a.k8sCluster === b.k8sCluster && a.namespace === b.namespace;
 }
 
+/**
+ * The Kafka clusters of a list, or null when they are not known: while the
+ * list loads, and when it failed. Headlamp gives an empty list for a failed
+ * one, which would read as "no Kafka cluster". A 404 only means that a
+ * Kubernetes cluster has no Strimzi, so its empty list stands.
+ */
+export function knownClusters<T extends KafkaClusterRef>(
+  items: T[] | null,
+  error: { status?: number } | null | undefined
+): T[] | null {
+  const failed = Boolean(error) && error?.status !== 404;
+  return items?.length === 0 && failed ? null : items;
+}
+
 /** The namespaces that hold the given Kafka clusters, each once. */
 export function kafkaNamespaces(clusters: KafkaClusterRef[]): NamespaceRef[] {
   const found: NamespaceRef[] = [];

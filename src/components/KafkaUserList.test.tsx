@@ -8,6 +8,7 @@ import { KafkaUserList } from './KafkaUserList';
 const state = vi.hoisted(() => ({
   /** Kubernetes clusters where the user may not create. */
   denied: [] as string[],
+  kafkasError: null as { status: number } | null,
   users: [] as unknown[],
   kafkas: [] as unknown[],
   /** ApiProxy.clusterRequest: the only way the credentials dialog reads a Secret. */
@@ -51,7 +52,7 @@ vi.mock('@kinvolk/headlamp-plugin/lib', () => ({
 }));
 
 vi.mock('../resources', () => ({
-  Kafka: { useList: () => ({ items: state.kafkas }) },
+  Kafka: { useList: () => ({ items: state.kafkas, error: state.kafkasError }) },
   KafkaUser: { apiName: 'kafkausers', apiVersion: ['kafka.strimzi.io/v1'] },
 }));
 
@@ -77,6 +78,7 @@ const SECRET_PATH = '/api/v1/namespaces/prod/secrets/kafka-user-alice';
 
 beforeEach(() => {
   state.denied = [];
+  state.kafkasError = null;
   vi.clearAllMocks();
   // Pending until a test says otherwise: the dialog shows a spinner.
   state.request = vi.fn(() => new Promise<unknown>(() => undefined));
@@ -222,6 +224,14 @@ describe('KafkaUserList', () => {
 
   it('offers no Create when the user may create users next to no Kafka cluster', () => {
     state.denied = ['east'];
+    render(<KafkaUserList />);
+
+    expect(screen.queryByRole('button', { name: '+ Create User' })).toBeNull();
+  });
+
+  it('offers no Create when the Kafka clusters could not be read', () => {
+    state.kafkas = [];
+    state.kafkasError = { status: 403 };
     render(<KafkaUserList />);
 
     expect(screen.queryByRole('button', { name: '+ Create User' })).toBeNull();

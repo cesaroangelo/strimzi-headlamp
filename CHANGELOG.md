@@ -44,7 +44,8 @@ All notable changes to this project will be documented in this file.
   check by name. The plugin now checks each resource on its own
 - Create Topic, Create User and Create Rebalance showed for users who may
   not create them. They now show only when the user may create one in the
-  namespace of a Kafka cluster, and the form lists only those clusters
+  namespace of a Kafka cluster, and the form lists only those clusters. They
+  do not show when the Kafka clusters cannot be read
 - The Map waited 15 seconds, or forever before Headlamp 0.45, for a user
   who may not list a Strimzi kind. It now shows the rest at once
 - The user form accepted quotas of 0, which Kafka refuses, so the user never
@@ -66,6 +67,7 @@ All notable changes to this project will be documented in this file.
   list them: listing would expose the content of every Secret
 
 ### Changed
+- `deploy/` runs Headlamp 0.47.0. The plugin works with it unchanged
 - The README and the Artifact Hub page link the new demo video, which
   shows the 0.7.0 features
 

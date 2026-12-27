@@ -7,7 +7,7 @@ import {
 } from '@kinvolk/headlamp-plugin/lib/components/common';
 import { Kafka, KafkaTopic } from '../resources';
 import { getErrorMessage } from '../utils/errors';
-import { pickKafkaTarget } from '../utils/clusters';
+import { knownClusters, pickKafkaTarget } from '../utils/clusters';
 import { createResource } from '../utils/strimziApi';
 import {
   buildTopicPatch,
@@ -37,11 +37,11 @@ export function KafkaTopicList() {
   const { ready, installed } = useStrimziInstalled();
 
   // All hooks must be called before any early return (Rules of Hooks).
-  const { items } = Kafka.useList({});
+  const { items, error } = Kafka.useList({});
   // `items` is null while loading. Memoise the fallback so it keeps a stable
   // identity between renders.
   const kafkaClusters = React.useMemo(() => items ?? [], [items]);
-  const creatable = useCreatableTargets(KafkaTopic, items);
+  const creatable = useCreatableTargets(KafkaTopic, knownClusters(items, error));
   const [toast, setToast] = React.useState<ToastMessage | null>(null);
   const [formOpen, setFormOpen] = React.useState(false);
   const [editingTopic, setEditingTopic] = React.useState<KafkaTopic | null>(null);

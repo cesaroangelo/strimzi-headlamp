@@ -5,6 +5,7 @@ import {
   findOwner,
   inNamespaces,
   kafkaNamespaces,
+  knownClusters,
   kubernetesClusters,
   pickKafkaTarget,
   type KafkaClusterRef,
@@ -164,6 +165,23 @@ describe('findKafkaCluster', () => {
       findKafkaCluster(clusters, { k8sCluster: 'west', namespace: 'dev', cluster: 'sandbox' })
     ).toBeUndefined();
     expect(findKafkaCluster(null, { k8sCluster: '', namespace: '', cluster: '' })).toBeUndefined();
+  });
+});
+
+describe('knownClusters', () => {
+  it('tells a list that failed from one with no Kafka cluster', () => {
+    expect(knownClusters([], null)).toEqual([]);
+    expect(knownClusters([], { status: 403 })).toBeNull();
+    expect(knownClusters([], new Error('timeout') as { status?: number })).toBeNull();
+    expect(knownClusters(null, null)).toBeNull();
+  });
+
+  it('keeps an empty list when Strimzi is not installed', () => {
+    expect(knownClusters([], { status: 404 })).toEqual([]);
+  });
+
+  it('keeps what was read when only one Kubernetes cluster failed', () => {
+    expect(knownClusters(clusters, { status: 403 })).toBe(clusters);
   });
 });
 

@@ -6,7 +6,7 @@ import {
   type ResourceTableColumn,
 } from '@kinvolk/headlamp-plugin/lib/components/common';
 import { Kafka, KafkaRebalance } from '../resources';
-import { pickKafkaTarget } from '../utils/clusters';
+import { knownClusters, pickKafkaTarget } from '../utils/clusters';
 import { getErrorMessage } from '../utils/errors';
 import { buildRebalanceResource, emptyRebalanceForm, stateChip } from '../utils/rebalance';
 import { createResource } from '../utils/strimziApi';
@@ -28,11 +28,12 @@ export function KafkaRebalanceList() {
   const { ready, installed } = useStrimziInstalled();
 
   // All hooks must be called before any early return (Rules of Hooks).
-  const { items } = Kafka.useList({});
-  // Only a cluster that runs Cruise Control can be rebalanced. Null while loading.
+  const { items, error } = Kafka.useList({});
+  const kafkaClusters = knownClusters(items, error);
+  // Only a cluster that runs Cruise Control can be rebalanced.
   const withCruiseControl = React.useMemo(
-    () => items?.filter(kafka => kafka.hasCruiseControl) ?? null,
-    [items]
+    () => kafkaClusters?.filter(kafka => kafka.hasCruiseControl) ?? null,
+    [kafkaClusters]
   );
   const creatable = useCreatableTargets(KafkaRebalance, withCruiseControl);
   const [toast, setToast] = React.useState<ToastMessage | null>(null);
