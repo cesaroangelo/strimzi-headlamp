@@ -67,7 +67,9 @@ All notable changes to this project will be documented in this file.
   list them: listing would expose the content of every Secret
 
 ### Changed
-- `deploy/` runs Headlamp 0.47.0. The plugin works with it unchanged
+- Tested with Headlamp 0.47. The plugin needed no change, and still asks for
+  Headlamp 0.30 or later
+- `deploy/` runs Headlamp 0.47.0
 - The README and the Artifact Hub page link the new demo video, which
   shows the 0.7.0 features
 
