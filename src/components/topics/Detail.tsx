@@ -6,8 +6,10 @@ import {
   SectionBox,
 } from '@kinvolk/headlamp-plugin/lib/components/common';
 import { useParams } from 'react-router-dom';
+import { Kafka } from '../../resources/kafka';
 import { KafkaTopic } from '../../resources/kafkaTopic';
-import { ReadyChip } from '../ReadyChip';
+import { ReadyStatus } from '../ReadyChip';
+import { ResourceNameLink } from '../ResourceNameLink';
 
 const BROKER_DEFAULT = 'Broker default';
 
@@ -43,7 +45,10 @@ export function KafkaTopicDetail(props: { namespace?: string; name?: string; clu
       extraInfo={item =>
         item
           ? [
-              { name: 'Kafka cluster', value: item.kafkaClusterName || '-' },
+              {
+                name: 'Kafka cluster',
+                value: <ResourceNameLink to={Kafka} name={item.kafkaClusterName} from={item} />,
+              },
               { name: 'Topic name', value: item.topicName },
               {
                 name: 'Managed by the operator',
@@ -54,7 +59,7 @@ export function KafkaTopicDetail(props: { namespace?: string; name?: string; clu
               { name: 'Replicas', value: item.replicas ?? BROKER_DEFAULT },
               {
                 name: 'Status',
-                value: <ReadyChip status={item.readyStatus} paused={item.reconciliationPaused} />,
+                value: <ReadyStatus resource={item.jsonData} />,
               },
             ]
           : []

@@ -8,20 +8,30 @@ import {
   SectionBox,
 } from '@kinvolk/headlamp-plugin/lib/components/common';
 import { useParams } from 'react-router-dom';
+import { Kafka } from '../../resources/kafka';
 import { KafkaRebalance } from '../../resources/kafkaRebalance';
-import { getErrorMessage } from '../../utils/errors';
-import { isAutoApproved, proposalRows, stateCondition, timeAgo } from '../../utils/rebalance';
+import { asSentence, getErrorMessage } from '../../utils/errors';
+import {
+  failureMessage,
+  isAutoApproved,
+  proposalRows,
+  stateCondition,
+  timeAgo,
+} from '../../utils/rebalance';
+import { ActionButtons } from '../ActionButtons';
+import { ResourceNameLink } from '../ResourceNameLink';
 import { Toast, ToastMessage } from '../Toast';
 import { RebalanceActions } from './RebalanceActions';
 import { StateChip } from './StateChip';
 
-/** The operator's message when the rebalance failed, such as a missing Cruise Control. */
 function ErrorSection({ rebalance }: { rebalance: KafkaRebalance }) {
-  const condition = stateCondition(rebalance.jsonData);
-  if (rebalance.state !== 'NotReady' || !condition?.message) return null;
+  const message = failureMessage(rebalance.jsonData);
+  if (!message) return null;
   return (
     <SectionBox title="Error">
-      <Alert severity="error">{condition.message} Fix the cause, then refresh the rebalance.</Alert>
+      <Alert severity="error">
+        {asSentence(message)} Fix the cause, then refresh the rebalance.
+      </Alert>
     </SectionBox>
   );
 }
@@ -96,12 +106,21 @@ export function KafkaRebalanceDetail(props: {
         cluster={props.cluster}
         withEvents
         actions={item =>
-          item ? [<RebalanceActions key="actions" rebalance={item} onDone={setToast} />] : []
+          item
+            ? [
+                <ActionButtons key="actions">
+                  <RebalanceActions rebalance={item} onDone={setToast} />
+                </ActionButtons>,
+              ]
+            : []
         }
         extraInfo={item =>
           item
             ? [
-                { name: 'Kafka cluster', value: item.kafkaClusterName || '-' },
+                {
+                  name: 'Kafka cluster',
+                  value: <ResourceNameLink to={Kafka} name={item.kafkaClusterName} from={item} />,
+                },
                 { name: 'Mode', value: item.mode },
                 {
                   name: 'Brokers',
@@ -117,7 +136,7 @@ export function KafkaRebalanceDetail(props: {
                 { name: 'Approval', value: isAutoApproved(item.jsonData) ? 'Automatic' : 'Manual' },
                 {
                   name: 'State',
-                  value: <StateChip state={item.state} template={item.isTemplate} />,
+                  value: <StateChip rebalance={item} />,
                 },
                 {
                   name: 'Pending request',

@@ -18,14 +18,12 @@ import {
   type UserFormData,
 } from '../utils/userForm';
 import { useStrimziInstalled } from '../hooks/useStrimziInstalled';
+import { actionsColumn, kafkaClusterColumn, statusColumn } from './columns';
 import { StrimziNotInstalledMessage } from './StrimziNotInstalledMessage';
 import { ConfirmDialog } from './ConfirmDialog';
-import { ReadyChip } from './ReadyChip';
-import { readyChipProps } from '../utils/readyChip';
 import { Toast, ToastMessage } from './Toast';
 import { KafkaUserFormModal } from './KafkaUserFormModal';
 import { UserCredentialsDialog, type CredentialsTarget } from './UserCredentialsDialog';
-import { actionsCellValue, RowActions } from './RowActions';
 import { Authorized, useCreatableTargets } from './Authorized';
 
 type SecretJson = ConstructorParameters<typeof K8s.ResourceClasses.Secret>[0];
@@ -135,11 +133,8 @@ export function KafkaUserList() {
     'name',
     'namespace',
     'cluster',
-    {
-      id: 'kafka-cluster',
-      label: 'Kafka cluster',
-      getValue: (item: KafkaUser) => item.kafkaClusterName || '-',
-    },
+    statusColumn(),
+    kafkaClusterColumn(),
     {
       id: 'authentication',
       label: 'Authentication',
@@ -153,68 +148,50 @@ export function KafkaUserList() {
       label: 'Authorization',
       getValue: (item: KafkaUser) => item.authorizationType,
     },
-    {
-      id: 'status',
-      label: 'Status',
-      getValue: (item: KafkaUser) =>
-        readyChipProps(item.readyStatus, item.reconciliationPaused).label,
-      render: (item: KafkaUser) => (
-        <ReadyChip status={item.readyStatus} paused={item.reconciliationPaused} />
-      ),
-    },
-    {
-      id: 'actions',
-      label: 'Actions',
-      gridTemplate: 'min-content',
-      getValue: actionsCellValue,
-      disableFiltering: true,
-      render: (item: KafkaUser) => (
-        <RowActions>
-          {item.hasCredentialsSecret && (
-            <Authorized item={credentialsSecret(item)} authVerb="get">
-              <Button
-                size="small"
-                variant="contained"
-                color="warning"
-                sx={{ marginRight: 1 }}
-                onClick={() =>
-                  setCredentialsTarget({
-                    name: item.metadata.name,
-                    namespace: item.metadata.namespace ?? '',
-                    cluster: item.cluster,
-                    secretName: item.secretName,
-                    authenticationType: item.authenticationType,
-                  })
-                }
-              >
-                View Secret
-              </Button>
-            </Authorized>
-          )}
-          <Authorized item={item} authVerb="patch">
+    actionsColumn((item: KafkaUser) => (
+      <>
+        {item.hasCredentialsSecret && (
+          <Authorized item={credentialsSecret(item)} authVerb="get">
             <Button
               size="small"
               variant="contained"
-              color="primary"
-              sx={{ marginRight: 1 }}
-              onClick={() => openEditDialog(item)}
+              color="warning"
+              onClick={() =>
+                setCredentialsTarget({
+                  name: item.metadata.name,
+                  namespace: item.metadata.namespace ?? '',
+                  cluster: item.cluster,
+                  secretName: item.secretName,
+                  authenticationType: item.authenticationType,
+                })
+              }
             >
-              Edit
+              View Secret
             </Button>
           </Authorized>
-          <Authorized item={item} authVerb="delete">
-            <Button
-              size="small"
-              variant="contained"
-              color="error"
-              onClick={() => setDeletingUser(item)}
-            >
-              Delete
-            </Button>
-          </Authorized>
-        </RowActions>
-      ),
-    },
+        )}
+        <Authorized item={item} authVerb="patch">
+          <Button
+            size="small"
+            variant="contained"
+            color="primary"
+            onClick={() => openEditDialog(item)}
+          >
+            Edit
+          </Button>
+        </Authorized>
+        <Authorized item={item} authVerb="delete">
+          <Button
+            size="small"
+            variant="contained"
+            color="error"
+            onClick={() => setDeletingUser(item)}
+          >
+            Delete
+          </Button>
+        </Authorized>
+      </>
+    )),
     'age',
   ];
 
@@ -223,6 +200,7 @@ export function KafkaUserList() {
   return (
     <>
       <ResourceListView
+        id="strimzi-users"
         title="Kafka Users"
         resourceClass={KafkaUser}
         columns={columns}

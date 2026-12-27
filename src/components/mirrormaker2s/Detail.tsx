@@ -10,9 +10,10 @@ import { useParams } from 'react-router-dom';
 import { KafkaMirrorMaker2 } from '../../resources/kafkaMirrorMaker2';
 import { countFailedTasks } from '../../utils/connectorActions';
 import { mirrorMakerSources, type Mirror, type MirrorConnector } from '../../utils/mirrorMaker2';
-import { ReadyChip } from '../ReadyChip';
+import { ReadyStatus } from '../ReadyChip';
 import { MirrorClusterLinks } from './ClusterLinks';
-import { RuntimeStateChip, TraceDialog, type TraceTarget } from '../connectors/TasksSection';
+import { RuntimeStateChip } from '../connectors/StateChips';
+import { TraceDialog, type TraceTarget } from '../connectors/TasksSection';
 
 /** What a pattern left out means: Kafka's own default, every topic or group. */
 const ALL = '.* (default)';
@@ -138,7 +139,7 @@ export function KafkaMirrorMaker2Detail(props: {
               { name: 'Connect URL', value: item.connectUrl || '-' },
               {
                 name: 'Status',
-                value: <ReadyChip status={item.readyStatus} paused={item.reconciliationPaused} />,
+                value: <ReadyStatus resource={item.jsonData} />,
               },
             ]
           : []

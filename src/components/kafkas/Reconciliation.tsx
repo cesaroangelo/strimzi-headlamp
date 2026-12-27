@@ -43,6 +43,8 @@ export function PauseButton({ kafka, onDone }: PauseButtonProps) {
         size="small"
         variant="outlined"
         color={paused ? 'primary' : 'warning'}
+        // Headlamp's dark theme leaves an outlined warning button without its border.
+        sx={paused ? undefined : { border: '1px solid' }}
         onClick={() => setConfirming(true)}
       >
         {paused ? 'Resume reconciliation' : 'Pause reconciliation'}

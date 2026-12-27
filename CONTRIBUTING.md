@@ -76,6 +76,8 @@ To look at components without a cluster, see [Storybook](docs/STORYBOOK.md).
 - Show an action behind `Authorized`, not Headlamp's `AuthVisible`: before
   Headlamp 0.47 its cache mixes up resources with the same name in different
   namespaces.
+- Show a state with `StatusChip` and link by name with `ResourceNameLink`. The
+  columns that lists share are in `src/components/columns.tsx`.
 - Component tests replace the Headlamp SDK with the doubles in
   `src/testing/`.
 

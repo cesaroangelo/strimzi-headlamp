@@ -20,7 +20,10 @@ export interface ConfirmDialogProps {
   onCancel: () => void;
 }
 
-/** Asks the user to confirm an action before it runs. */
+/**
+ * Asks the user to confirm an action before it runs. Enter confirms, except
+ * for one that destroys something (`error`): there the focus is on Cancel.
+ */
 export function ConfirmDialog({
   open,
   title,
@@ -31,6 +34,7 @@ export function ConfirmDialog({
   onConfirm,
   onCancel,
 }: ConfirmDialogProps) {
+  const destructive = confirmColor === 'error';
   return (
     <Dialog
       open={open}
@@ -44,8 +48,15 @@ export function ConfirmDialog({
         {notice}
       </DialogContent>
       <DialogActions>
-        <Button onClick={onCancel}>Cancel</Button>
-        <Button onClick={onConfirm} color={confirmColor} variant="contained" autoFocus>
+        <Button onClick={onCancel} autoFocus={destructive}>
+          Cancel
+        </Button>
+        <Button
+          onClick={onConfirm}
+          color={confirmColor}
+          variant="contained"
+          autoFocus={!destructive}
+        >
           {confirmLabel}
         </Button>
       </DialogActions>

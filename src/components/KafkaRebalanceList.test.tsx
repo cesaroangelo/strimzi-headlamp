@@ -17,6 +17,7 @@ const state = vi.hoisted(() => ({
 vi.mock('@kinvolk/headlamp-plugin/lib/components/common', async () => {
   const fakes = await vi.importActual<typeof import('../testing/fakes')>('../testing/fakes');
   return {
+    Link: fakes.FakeLink,
     ResourceListView: (props: Parameters<ReturnType<typeof fakes.fakeListView>>[0]) => {
       state.columns = props.columns;
       return fakes.fakeListView(() => state.rebalances as FakeResource[])(props);
@@ -37,6 +38,8 @@ vi.mock('../resources', () => ({
   Kafka: { useList: () => ({ items: state.kafkas, error: state.kafkasError }) },
   KafkaRebalance: { apiName: 'kafkarebalances', apiVersion: ['kafka.strimzi.io/v1'] },
 }));
+
+vi.mock('../resources/kafka', () => ({ Kafka: { detailsRoute: 'Kafka Cluster' } }));
 
 vi.mock('../hooks/useStrimziInstalled', () => ({
   useStrimziInstalled: () => ({ ready: true, installed: true }),

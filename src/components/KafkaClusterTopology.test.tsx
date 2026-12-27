@@ -20,6 +20,7 @@ const state = vi.hoisted(() => ({
   podSets: [] as unknown[] | null,
   pods: [] as unknown[] | null,
   errors: { pools: null, podSets: null, pods: null } as Record<string, unknown>,
+  readOnly: [] as unknown[],
   useGet: vi.fn(),
   useList: vi.fn(),
 }));
@@ -66,6 +67,11 @@ vi.mock('../resources', () => ({
   StrimziPodSet: { useList: list('podSets') },
 }));
 
+vi.mock('./Authorized', () => ({
+  useAuthorizations: (items: unknown[], verb: string) =>
+    items.map(item => verb === 'update' && !state.readOnly.includes(item)),
+}));
+
 vi.mock('@kinvolk/headlamp-plugin/lib', () => ({
   K8s: { ResourceClasses: { Pod: { useList: list('pods') } } },
 }));
@@ -107,6 +113,7 @@ beforeEach(() => {
   state.podSets = [podSet];
   state.pods = [pod];
   state.errors = { pools: null, podSets: null, pods: null };
+  state.readOnly = [];
 });
 
 const show = (editable = true) =>
@@ -164,6 +171,17 @@ describe('KafkaClusterTopology', () => {
     expect(onEditResource).not.toHaveBeenCalled();
   });
 
+  it('offers no edit of what the user may not update', () => {
+    state.readOnly = [opened];
+    show();
+    expect(screen.queryByRole('button', { name: 'Edit Kafka main' })).toBeNull();
+    fireEvent.click(screen.getByTestId('cluster-label'));
+    expect(onEditResource).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Edit KafkaNodePool brokers' }));
+    expect(onEditResource).toHaveBeenCalledWith(brokers);
+  });
+
   it('opens nothing without an editor', () => {
     show(false);
     fireEvent.click(screen.getByTestId('pool-brokers-label'));
@@ -171,15 +189,15 @@ describe('KafkaClusterTopology', () => {
     expect(onEditResource).not.toHaveBeenCalled();
   });
 
-  it('warns about a list it may not read, and not about a resource type that is missing', () => {
+  it('warns about a list that failed, and not about a resource type that is missing', () => {
     state.podSets = null;
-    state.errors.podSets = { status: 403 };
+    state.errors.podSets = { status: 429, message: 'storage is initializing' };
     state.pods = null;
     state.errors.pods = { status: 404 };
     show();
     expect(
       screen.getByText(
-        'You may not list pod sets in this namespace. The topology may be incomplete.'
+        'Could not load pod sets: storage is initializing. The topology may be incomplete.'
       )
     ).toBeTruthy();
     expect(screen.queryByText(/pods/)).toBeNull();

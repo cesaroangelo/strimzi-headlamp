@@ -7,13 +7,9 @@ import {
 } from '@kinvolk/headlamp-plugin/lib/components/common';
 import { Meta, StoryObj } from '@storybook/react';
 import type { KafkaConnectInterface } from '../resources/kafkaConnect';
+import { OPERATOR_DEFAULT } from '../utils/resourceHelpers';
 import { ReadyChip } from './ReadyChip';
 import { mockKafkaConnects } from '../storybookMocks/strimziMocks';
-
-function connectReadyStatus(c: KafkaConnectInterface): string {
-  const condition = c.status?.conditions?.find(x => x.type === 'Ready');
-  return condition?.status ?? 'Unknown';
-}
 
 interface PureKafkaConnectListProps {
   items: KafkaConnectInterface[];
@@ -33,13 +29,13 @@ export function PureKafkaConnectList({ items }: PureKafkaConnectListProps) {
         columns={[
           { label: 'Name', getter: row => row.metadata.name },
           { label: 'Namespace', getter: row => row.metadata.namespace },
-          { label: 'Version', getter: row => row.spec?.version ?? 'N/A' },
+          { label: 'Version', getter: row => row.spec?.version ?? OPERATOR_DEFAULT },
           { label: 'Replicas', getter: row => row.spec?.replicas ?? 3 },
           { label: 'Bootstrap servers', getter: row => row.spec?.bootstrapServers ?? '-' },
           { label: 'Plugins', getter: row => row.status?.connectorPlugins?.length ?? 0 },
           {
             label: 'Status',
-            getter: (row: KafkaConnectInterface) => <ReadyChip status={connectReadyStatus(row)} />,
+            getter: (row: KafkaConnectInterface) => <ReadyChip resource={row} />,
           },
           {
             label: 'Age',

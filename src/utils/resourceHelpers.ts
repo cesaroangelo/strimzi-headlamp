@@ -8,6 +8,8 @@
 interface Condition {
   type: string;
   status: string;
+  reason?: string;
+  message?: string;
 }
 
 export interface WithConditions {
@@ -26,6 +28,19 @@ export function readyConditionStatus(resource: WithConditions): string | undefin
   if (ready) return ready.status;
   return conditions.some(c => c.type === 'NotReady' && c.status === 'True') ? 'False' : undefined;
 }
+
+/** Why the resource is not ready, in the operator's words, or undefined. */
+export function notReadyReason(resource: WithConditions): string | undefined {
+  if (readyConditionStatus(resource) !== 'False') return undefined;
+  const condition = resource.status?.conditions?.find(
+    c =>
+      (c.type === 'Ready' && c.status === 'False') || (c.type === 'NotReady' && c.status === 'True')
+  );
+  return condition?.message || condition?.reason || undefined;
+}
+
+/** Shown for a version the spec leaves out: the operator then uses its own default. */
+export const OPERATOR_DEFAULT = 'Operator default';
 
 export interface KafkaLike {
   spec?: {
@@ -48,7 +63,7 @@ export function getClusterMode(kafka: KafkaLike): 'KRaft' | 'ZooKeeper' {
  * when the spec leaves it to the operator default.
  */
 export function getKafkaVersion(kafka: KafkaLike): string {
-  return kafka.spec?.kafka?.version || kafka.status?.kafkaVersion || 'N/A';
+  return kafka.spec?.kafka?.version || kafka.status?.kafkaVersion || OPERATOR_DEFAULT;
 }
 
 export interface NodePoolLike {

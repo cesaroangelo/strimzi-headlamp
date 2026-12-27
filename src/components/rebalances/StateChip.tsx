@@ -1,19 +1,10 @@
 import React from 'react';
-import { Chip } from '@mui/material';
-import { useTheme } from '@mui/material/styles';
-import { stateChip, type RebalanceState } from '../../utils/rebalance';
+import type { KafkaRebalance } from '../../resources/kafkaRebalance';
+import { failureMessage, stateChip } from '../../utils/rebalance';
+import { StatusChip } from '../StatusChip';
 
-/** State of a KafkaRebalance, styled like the plugin's Ready chip. */
-export function StateChip({ state, template }: { state?: RebalanceState; template?: boolean }) {
-  const theme = useTheme();
-  const { label, color } = stateChip(state, template);
-  return (
-    <Chip
-      label={label}
-      color={color}
-      variant={theme.palette.mode === 'dark' ? 'outlined' : 'filled'}
-      size="medium"
-      sx={{ borderRadius: '4px' }}
-    />
-  );
+/** State of a KafkaRebalance, with the operator's message on hover when it failed. */
+export function StateChip({ rebalance }: { rebalance: KafkaRebalance }) {
+  const { label, color } = stateChip(rebalance.state, rebalance.isTemplate);
+  return <StatusChip label={label} color={color} tooltip={failureMessage(rebalance.jsonData)} />;
 }

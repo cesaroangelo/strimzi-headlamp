@@ -1,6 +1,5 @@
 import { KubeObject, KubeObjectInterface } from '@kinvolk/headlamp-plugin/lib/k8s/cluster';
-import { isReconciliationPaused } from '../utils/clusterActions';
-import { readyConditionStatus } from '../utils/resourceHelpers';
+import { OPERATOR_DEFAULT } from '../utils/resourceHelpers';
 import { StrimziStatus } from './common';
 
 /**
@@ -81,8 +80,9 @@ export class KafkaConnect extends KubeObject<KafkaConnectInterface> {
   static apiName = 'kafkaconnects';
   static isNamespaced = true;
 
+  /** Name of the page's route, registered in `index.tsx`. */
   static get detailsRoute() {
-    return '/strimzi/connects/:namespace/:name';
+    return 'Kafka Connect Cluster';
   }
 
   get spec() {
@@ -91,16 +91,6 @@ export class KafkaConnect extends KubeObject<KafkaConnectInterface> {
 
   get status() {
     return this.jsonData.status || {};
-  }
-
-  /** Status of the `Ready` condition reported by the Strimzi operator. */
-  get readyStatus(): string | undefined {
-    return readyConditionStatus(this.jsonData);
-  }
-
-  /** True while reconciliation is paused: the operator then reports no Ready condition. */
-  get reconciliationPaused(): boolean {
-    return isReconciliationPaused(this.jsonData);
   }
 
   /** Connect REST endpoint, useful as a deep-link from the detail view. */
@@ -118,9 +108,9 @@ export class KafkaConnect extends KubeObject<KafkaConnectInterface> {
     return this.spec?.bootstrapServers ?? '';
   }
 
-  /** Kafka Connect version (best-effort, falls back to "N/A"). */
+  /** Kafka Connect version. The operator does not report the one it picks by default. */
   get connectVersion(): string {
-    return this.spec?.version || 'N/A';
+    return this.spec?.version || OPERATOR_DEFAULT;
   }
 
   /** Plugins discovered by the operator on the workers (may be empty). */

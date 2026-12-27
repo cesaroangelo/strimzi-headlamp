@@ -19,6 +19,7 @@ interface GridProps {
 vi.mock('@kinvolk/headlamp-plugin/lib/components/common', async () => {
   const fakes = await vi.importActual<typeof import('../../testing/fakes')>('../../testing/fakes');
   return {
+    Link: fakes.FakeLink,
     SectionBox: fakes.FakeSectionBox,
     ConditionsSection: () => null,
     NameValueTable: ({ rows }: { rows: Array<{ name: string; value: React.ReactNode }> }) => (
@@ -66,11 +67,12 @@ vi.mock('@kinvolk/headlamp-plugin/lib', () => ({
   },
 }));
 
+vi.mock('../../resources/kafka', () => ({ Kafka: { detailsRoute: 'Kafka Cluster' } }));
 vi.mock('../../resources/kafkaRebalance', () => ({ KafkaRebalance: {} }));
 vi.mock('react-router-dom', () => ({ useParams: () => ({}) }));
 
 function rebalance(stateName: string, status: Record<string, unknown> = {}) {
-  const conditions = [{ type: stateName, status: 'True', message: 'Cruise Control is down.' }];
+  const conditions = [{ type: stateName, status: 'True', message: 'Cruise Control is down' }];
   return new FakeResource(
     {
       kind: 'KafkaRebalance',

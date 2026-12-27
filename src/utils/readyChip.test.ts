@@ -1,29 +1,33 @@
-import { readyChipProps } from './readyChip';
+import { readyChipProps, resourceStatus, type ReadyLike } from './readyChip';
 
 describe('readyChipProps', () => {
-  it('renders Ready/success when status is True', () => {
-    expect(readyChipProps('True')).toEqual({ label: 'Ready', color: 'success' });
+  it.each([
+    ['True', 'Ready', 'success'],
+    ['False', 'Not ready', 'warning'],
+    ['Reconciling', 'Not ready', 'warning'],
+    ['Unknown', 'Unknown', 'default'],
+    [undefined, 'Unknown', 'default'],
+  ])('shows a condition with status %s as %s', (status, label, color) => {
+    expect(readyChipProps(status)).toEqual({ label, color });
+  });
+});
+
+describe('resourceStatus', () => {
+  const failed = { type: 'NotReady', status: 'True', message: 'No quorum' };
+
+  it('gives the reason of a resource that is not ready', () => {
+    const resource: ReadyLike = { metadata: {}, status: { conditions: [failed] } };
+    expect(resourceStatus(resource)).toEqual({
+      label: 'Not ready',
+      color: 'warning',
+      reason: 'No quorum',
+    });
   });
 
-  it('renders Unknown/default when status is the literal string Unknown', () => {
-    expect(readyChipProps('Unknown')).toEqual({ label: 'Unknown', color: 'default' });
-  });
-
-  it('renders Unknown/default when no condition has been reported', () => {
-    expect(readyChipProps(undefined)).toEqual({ label: 'Unknown', color: 'default' });
-    expect(readyChipProps(null)).toEqual({ label: 'Unknown', color: 'default' });
-  });
-
-  it('renders Not Ready/warning when status is False', () => {
-    expect(readyChipProps('False')).toEqual({ label: 'Not Ready', color: 'warning' });
-  });
-
-  it('renders Paused/warning while reconciliation is paused, whatever the condition says', () => {
-    expect(readyChipProps(undefined, true)).toEqual({ label: 'Paused', color: 'warning' });
-    expect(readyChipProps('True', true)).toEqual({ label: 'Paused', color: 'warning' });
-  });
-
-  it('falls back to Not Ready for any unexpected non-True non-Unknown status', () => {
-    expect(readyChipProps('Reconciling')).toEqual({ label: 'Not Ready', color: 'warning' });
+  it('shows Paused, with no reason, whatever the condition says', () => {
+    const metadata = { annotations: { 'strimzi.io/pause-reconciliation': 'true' } };
+    const paused = { label: 'Paused', color: 'warning' };
+    expect(resourceStatus({ metadata })).toEqual(paused);
+    expect(resourceStatus({ metadata, status: { conditions: [failed] } })).toEqual(paused);
   });
 });

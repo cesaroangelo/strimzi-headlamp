@@ -4,12 +4,14 @@ import {
   getConnectorDesiredState,
   getKafkaVersion,
   isKRaftMode,
+  notReadyReason,
   readyConditionStatus,
   summariseKafkaNodes,
   topicTargetWarning,
   userHasCredentialsSecret,
   userSecretName,
   userTargetWarning,
+  type WithConditions,
 } from './resourceHelpers';
 
 describe('readyConditionStatus', () => {
@@ -67,6 +69,37 @@ describe('cluster mode', () => {
   });
 });
 
+describe('notReadyReason', () => {
+  type Conditions = NonNullable<WithConditions['status']>['conditions'];
+  const withConditions = (...conditions: NonNullable<Conditions>) => ({ status: { conditions } });
+
+  it('gives the message of the condition that says the resource is not ready', () => {
+    const warning = { type: 'Warning', status: 'True', message: 'deprecated' };
+    expect(
+      notReadyReason(
+        withConditions(warning, { type: 'NotReady', status: 'True', message: 'No quorum' })
+      )
+    ).toBe('No quorum');
+    expect(
+      notReadyReason(
+        withConditions(warning, { type: 'Ready', status: 'False', message: 'No brokers' })
+      )
+    ).toBe('No brokers');
+  });
+
+  it('gives the reason when there is no message', () => {
+    const creating = { type: 'NotReady', status: 'True', reason: 'Creating' };
+    expect(notReadyReason(withConditions(creating))).toBe('Creating');
+  });
+
+  it('gives nothing for a resource that is ready, or not reported yet', () => {
+    const ready = { type: 'Ready', status: 'True', message: 'all good' };
+    expect(notReadyReason(withConditions(ready))).toBeUndefined();
+    expect(notReadyReason(withConditions({ type: 'NotReady', status: 'True' }))).toBeUndefined();
+    expect(notReadyReason({})).toBeUndefined();
+  });
+});
+
 describe('getKafkaVersion', () => {
   it('prefers the version set in the spec', () => {
     const kafka = { spec: { kafka: { version: '4.0.0' } }, status: { kafkaVersion: '4.1.0' } };
@@ -79,8 +112,8 @@ describe('getKafkaVersion', () => {
     );
   });
 
-  it('returns N/A when neither is known', () => {
-    expect(getKafkaVersion({})).toBe('N/A');
+  it('names the operator default when neither is known', () => {
+    expect(getKafkaVersion({})).toBe('Operator default');
   });
 });
 

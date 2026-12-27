@@ -19,6 +19,7 @@ const state = vi.hoisted(() => ({
 vi.mock('@kinvolk/headlamp-plugin/lib/components/common', async () => {
   const fakes = await vi.importActual<typeof import('../testing/fakes')>('../testing/fakes');
   return {
+    Link: fakes.FakeLink,
     ResourceListView: fakes.fakeListView(() => state.topics as FakeResource[]),
     SectionBox: ({ title }: { title: string }) => <div>{title}</div>,
   };
@@ -38,6 +39,8 @@ vi.mock('../resources', () => ({
   KafkaTopic: { apiName: 'kafkatopics', apiVersion: ['kafka.strimzi.io/v1'] },
 }));
 
+vi.mock('../resources/kafka', () => ({ Kafka: { detailsRoute: 'Kafka Cluster' } }));
+
 vi.mock('../hooks/useStrimziInstalled', () => ({
   useStrimziInstalled: () => ({ ready: true, installed: state.installed }),
 }));
@@ -52,7 +55,7 @@ function topic(cluster: string) {
       spec: { partitions: 6, replicas: 3 },
     },
     cluster,
-    { kafkaClusterName: 'main', partitions: 6, replicas: 3, readyStatus: 'True' }
+    { kafkaClusterName: 'main', partitions: 6, replicas: 3 }
   );
 }
 
@@ -215,17 +218,11 @@ describe('KafkaTopicList', () => {
     expect(screen.getByRole('dialog', { name: 'Edit topic' })).toBeTruthy();
   });
 
-  it('shows a topic whose reconciliation is paused as Paused, not Unknown', () => {
-    state.topics = [
-      new FakeResource(
-        { kind: 'KafkaTopic', metadata: { name: 'orders', namespace: 'prod' } },
-        'east',
-        { readyStatus: undefined, reconciliationPaused: true }
-      ),
-    ];
+  it('links each topic to its Kafka cluster, on the cluster of the row', () => {
     render(<KafkaTopicList />);
 
-    expect(within(row('east')).getByText('Paused')).toBeTruthy();
+    const link = within(row('west')).getByRole('link', { name: 'main' });
+    expect(link.getAttribute('href')).toBe('west/Kafka Cluster/prod/main');
   });
 
   it('says so when Strimzi is not installed', () => {

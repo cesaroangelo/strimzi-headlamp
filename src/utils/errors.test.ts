@@ -1,4 +1,4 @@
-import { getErrorMessage } from './errors';
+import { asSentence, getErrorMessage } from './errors';
 
 describe('getErrorMessage', () => {
   it('should extract message from Error object', () => {
@@ -34,5 +34,15 @@ describe('getErrorMessage', () => {
 
   it('should return fallback for empty objects', () => {
     expect(getErrorMessage({})).toBe('An unknown error occurred');
+  });
+});
+
+describe('asSentence', () => {
+  it.each([
+    ['storage is (re)initializing', 'storage is (re)initializing.'],
+    ['forbidden. ', 'forbidden.'],
+    ['Really?', 'Really?'],
+  ])('ends "%s" with one mark', (message, expected) => {
+    expect(asSentence(message)).toBe(expected);
   });
 });

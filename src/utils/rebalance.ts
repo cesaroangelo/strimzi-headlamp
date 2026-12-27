@@ -51,6 +51,12 @@ export function rebalanceState(rebalance: RebalanceLike): RebalanceState | undef
   return stateCondition(rebalance)?.type as RebalanceState | undefined;
 }
 
+/** The operator's message when the rebalance failed, such as a missing Cruise Control. */
+export function failureMessage(rebalance: RebalanceLike): string | undefined {
+  const condition = stateCondition(rebalance);
+  return condition?.type === 'NotReady' ? condition.message || undefined : undefined;
+}
+
 const isTrue = (value: string | undefined) => value?.toLowerCase() === 'true';
 
 export function isRebalanceTemplate(rebalance: RebalanceLike): boolean {

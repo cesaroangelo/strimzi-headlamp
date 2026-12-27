@@ -66,7 +66,8 @@ export function RebalanceActions({ rebalance, onDone }: RebalanceActionsProps) {
           color={action === 'stop' ? 'warning' : 'primary'}
           disabled={pending !== undefined}
           onClick={() => (action === 'refresh' ? send(action) : setConfirming(action))}
-          sx={{ mr: 1 }}
+          // Headlamp's dark theme leaves an outlined warning button without its border.
+          sx={action === 'stop' ? { border: '1px solid' } : undefined}
         >
           {pending === action ? `${LABELS[action]} requested` : LABELS[action]}
         </Button>

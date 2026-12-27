@@ -8,16 +8,21 @@ import {
 import { Kafka, KafkaRebalance } from '../resources';
 import { knownClusters, pickKafkaTarget } from '../utils/clusters';
 import { getErrorMessage } from '../utils/errors';
-import { buildRebalanceResource, emptyRebalanceForm, stateChip } from '../utils/rebalance';
+import {
+  buildRebalanceResource,
+  emptyRebalanceForm,
+  failureMessage,
+  stateChip,
+} from '../utils/rebalance';
 import { createResource } from '../utils/strimziApi';
 import { useStrimziInstalled } from '../hooks/useStrimziInstalled';
 import { ConfirmDialog } from './ConfirmDialog';
+import { actionsColumn, FIT_CONTENT, kafkaClusterColumn, statusValue } from './columns';
 import { StrimziNotInstalledMessage } from './StrimziNotInstalledMessage';
 import { Toast, ToastMessage } from './Toast';
 import { RebalanceActions } from './rebalances/RebalanceActions';
 import { RebalanceFormModal } from './rebalances/RebalanceFormModal';
 import { StateChip } from './rebalances/StateChip';
-import { actionsCellValue, RowActions } from './RowActions';
 import { Authorized, useCreatableTargets } from './Authorized';
 
 /**
@@ -77,44 +82,30 @@ export function KafkaRebalanceList() {
     'namespace',
     'cluster',
     {
-      id: 'kafka-cluster',
-      label: 'Kafka cluster',
-      getValue: (item: KafkaRebalance) => item.kafkaClusterName || '-',
+      id: 'state',
+      label: 'State',
+      gridTemplate: FIT_CONTENT,
+      getValue: (item: KafkaRebalance) =>
+        statusValue(stateChip(item.state, item.isTemplate).label, failureMessage(item.jsonData)),
+      render: (item: KafkaRebalance) => <StateChip rebalance={item} />,
     },
+    kafkaClusterColumn(),
     { id: 'mode', label: 'Mode', getValue: (item: KafkaRebalance) => item.mode },
     {
       id: 'brokers',
       label: 'Brokers',
       getValue: (item: KafkaRebalance) => item.brokers.join(', ') || '-',
     },
-    {
-      id: 'state',
-      label: 'State',
-      getValue: (item: KafkaRebalance) => stateChip(item.state, item.isTemplate).label,
-      render: (item: KafkaRebalance) => <StateChip state={item.state} template={item.isTemplate} />,
-    },
-    {
-      id: 'actions',
-      label: 'Actions',
-      gridTemplate: 'min-content',
-      getValue: actionsCellValue,
-      disableFiltering: true,
-      render: (item: KafkaRebalance) => (
-        <RowActions>
-          <RebalanceActions rebalance={item} onDone={setToast} />
-          <Authorized item={item} authVerb="delete">
-            <Button
-              size="small"
-              variant="contained"
-              color="error"
-              onClick={() => setDeleting(item)}
-            >
-              Delete
-            </Button>
-          </Authorized>
-        </RowActions>
-      ),
-    },
+    actionsColumn((item: KafkaRebalance) => (
+      <>
+        <RebalanceActions rebalance={item} onDone={setToast} />
+        <Authorized item={item} authVerb="delete">
+          <Button size="small" variant="contained" color="error" onClick={() => setDeleting(item)}>
+            Delete
+          </Button>
+        </Authorized>
+      </>
+    )),
     'age',
   ];
 
@@ -123,6 +114,7 @@ export function KafkaRebalanceList() {
   return (
     <>
       <ResourceListView
+        id="strimzi-rebalances"
         title="Kafka Rebalances"
         resourceClass={KafkaRebalance}
         columns={columns}

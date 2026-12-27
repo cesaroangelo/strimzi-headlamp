@@ -152,8 +152,8 @@ describe('TasksSection', () => {
   it('lists each task with its state and worker', () => {
     render(<TasksSection connector={connector({ tasks })} onDone={onDone} />);
 
-    expect(screen.getByText('running')).toBeTruthy();
-    expect(screen.getByText('failed')).toBeTruthy();
+    expect(screen.getByText('Running')).toBeTruthy();
+    expect(screen.getByText('Failed')).toBeTruthy();
     expect(screen.getByText('10.0.0.2:8083')).toBeTruthy();
   });
 

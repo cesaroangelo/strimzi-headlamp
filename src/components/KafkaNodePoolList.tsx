@@ -7,10 +7,10 @@ import {
 } from '@kinvolk/headlamp-plugin/lib/components/common';
 import { KafkaNodePool } from '../resources/kafkaNodePool';
 import { useStrimziInstalled } from '../hooks/useStrimziInstalled';
+import { actionsColumn, kafkaClusterColumn } from './columns';
 import { StrimziNotInstalledMessage } from './StrimziNotInstalledMessage';
 import { Toast, ToastMessage } from './Toast';
 import { ScaleDialog } from './nodepools/ScaleDialog';
-import { actionsCellValue, RowActions } from './RowActions';
 import { Authorized } from './Authorized';
 
 /**
@@ -28,11 +28,7 @@ export function KafkaNodePoolList() {
     'name',
     'namespace',
     'cluster',
-    {
-      id: 'kafka-cluster',
-      label: 'Kafka cluster',
-      getValue: (item: KafkaNodePool) => item.kafkaClusterName || '-',
-    },
+    kafkaClusterColumn(),
     {
       id: 'roles',
       label: 'Roles',
@@ -53,27 +49,15 @@ export function KafkaNodePoolList() {
       label: 'Node IDs',
       getValue: (item: KafkaNodePool) => item.nodeIds.join(', ') || '-',
     },
-    {
-      id: 'actions',
-      label: 'Actions',
-      gridTemplate: 'min-content',
-      getValue: actionsCellValue,
-      disableFiltering: true,
-      render: (item: KafkaNodePool) => (
-        <RowActions>
-          <Authorized item={item} authVerb="patch">
-            <Button
-              size="small"
-              variant="contained"
-              color="primary"
-              onClick={() => setScaling(item)}
-            >
-              Scale
-            </Button>
-          </Authorized>
-        </RowActions>
-      ),
-    },
+    actionsColumn((item: KafkaNodePool) => (
+      <>
+        <Authorized item={item} authVerb="patch">
+          <Button size="small" variant="contained" color="primary" onClick={() => setScaling(item)}>
+            Scale
+          </Button>
+        </Authorized>
+      </>
+    )),
     'age',
   ];
 
@@ -81,7 +65,12 @@ export function KafkaNodePoolList() {
 
   return (
     <>
-      <ResourceListView title="Kafka Node Pools" resourceClass={KafkaNodePool} columns={columns} />
+      <ResourceListView
+        id="strimzi-nodepools"
+        title="Kafka Node Pools"
+        resourceClass={KafkaNodePool}
+        columns={columns}
+      />
       <ScaleDialog pool={scaling} onClose={() => setScaling(null)} onDone={setToast} />
       <Toast toast={toast} onClose={() => setToast(null)} />
     </>

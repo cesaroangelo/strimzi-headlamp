@@ -1,10 +1,5 @@
 import { KubeObject, KubeObjectInterface } from '@kinvolk/headlamp-plugin/lib/k8s/cluster';
-import { isReconciliationPaused } from '../utils/clusterActions';
-import {
-  getConnectorDesiredState,
-  readyConditionStatus,
-  type KafkaConnectorState,
-} from '../utils/resourceHelpers';
+import { getConnectorDesiredState, type KafkaConnectorState } from '../utils/resourceHelpers';
 import {
   countFailedTasks,
   isRestartRequested,
@@ -88,8 +83,9 @@ export class KafkaConnector extends KubeObject<KafkaConnectorInterface> {
   static apiName = 'kafkaconnectors';
   static isNamespaced = true;
 
+  /** Name of the page's route, registered in `index.tsx`. */
   static get detailsRoute() {
-    return '/strimzi/connectors/:namespace/:name';
+    return 'Kafka Connector';
   }
 
   get spec() {
@@ -98,16 +94,6 @@ export class KafkaConnector extends KubeObject<KafkaConnectorInterface> {
 
   get status() {
     return this.jsonData.status || {};
-  }
-
-  /** Status of the `Ready` condition reported by the Strimzi operator. */
-  get readyStatus(): string | undefined {
-    return readyConditionStatus(this.jsonData);
-  }
-
-  /** True while reconciliation is paused: the operator then reports no Ready condition. */
-  get reconciliationPaused(): boolean {
-    return isReconciliationPaused(this.jsonData);
   }
 
   /** Connector class from the spec. */

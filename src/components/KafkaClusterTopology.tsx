@@ -3,8 +3,9 @@ import { Alert } from '@mui/material';
 import { K8s } from '@kinvolk/headlamp-plugin/lib';
 import { CLUSTER_LABEL, Kafka, KafkaNodePool, StrimziPodSet } from '../resources';
 import { useTopologyTheme } from '../hooks/useTopologyTheme';
-import { getErrorMessage } from '../utils/errors';
-import { layoutTopology, type EditTarget } from '../utils/topologyLayout';
+import { asSentence, getErrorMessage } from '../utils/errors';
+import { layoutTopology, limitEditing, type EditTarget } from '../utils/topologyLayout';
+import { useAuthorizations } from './Authorized';
 import { CANVAS_HEIGHT, TopologyCanvas } from './topology/TopologyCanvas';
 
 /** A resource the user can edit from the topology. */
@@ -53,8 +54,8 @@ function Loading() {
  * Everything is read from the Kafka cluster's own Kubernetes cluster and
  * namespace, so a user with access to one namespace still gets a topology.
  * The lists are watched, so the graph follows the cluster. Only the Kafka
- * cluster and its node pools can be edited: the operator owns the pod sets
- * and overwrites any change to them.
+ * cluster and its node pools can be edited, by a user who may update them:
+ * the operator owns the pod sets and overwrites any change to them.
  */
 export function KafkaClusterTopology({ kafka: openedKafka, onEditResource }: TopologyProps) {
   // The caller passes the object as it was when the user opened the
@@ -81,6 +82,12 @@ export function KafkaClusterTopology({ kafka: openedKafka, onEditResource }: Top
     describeListError('pods', podsError),
   ].filter((message): message is string => message !== null);
 
+  const editables = React.useMemo(
+    (): EditableResource[] => (onEditResource ? [kafka, ...(pools ?? [])] : []),
+    [onEditResource, kafka, pools]
+  );
+  const mayEdit = useAuthorizations(editables, 'update');
+
   const layout = React.useMemo(
     () =>
       layoutTopology({
@@ -92,19 +99,29 @@ export function KafkaClusterTopology({ kafka: openedKafka, onEditResource }: Top
     [kafka, pools, podSets, pods]
   );
 
+  const resourceOf = React.useCallback(
+    (target: EditTarget) =>
+      target.kind === 'Kafka' ? kafka : pools?.find(pool => pool.metadata.name === target.name),
+    [kafka, pools]
+  );
+
+  const shown = React.useMemo(() => {
+    const allowed = new Set<EditableResource | undefined>(editables.filter((_, i) => mayEdit[i]));
+    return limitEditing(layout, target => allowed.has(resourceOf(target)));
+  }, [layout, editables, mayEdit, resourceOf]);
+
   const edit = (target: EditTarget) => {
-    const resource =
-      target.kind === 'Kafka' ? kafka : pools?.find(pool => pool.metadata.name === target.name);
+    const resource = resourceOf(target);
     if (resource) onEditResource?.(resource);
   };
 
   if (loading) return <Loading />;
 
   return (
-    <TopologyCanvas layout={layout} onEdit={onEditResource ? edit : undefined}>
+    <TopologyCanvas layout={shown} onEdit={onEditResource ? edit : undefined}>
       {errors.map(message => (
         <Alert key={message} severity="warning" sx={{ borderRadius: 0 }}>
-          {message} The topology may be incomplete.
+          {asSentence(message)} The topology may be incomplete.
         </Alert>
       ))}
     </TopologyCanvas>

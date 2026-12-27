@@ -40,7 +40,7 @@ export function useTopologyTheme(): TopologyTheme {
         nodeBackground: isDark ? muiTheme.palette.background.paper : '#f3f4f6',
         nodeBorder: isDark ? muiTheme.palette.divider : '#d1d5db',
         nodeText: isDark ? muiTheme.palette.text.primary : '#374151',
-        nodeTextSecondary: isDark ? muiTheme.palette.text.secondary : '#6b7280',
+        nodeTextSecondary: isDark ? muiTheme.palette.text.secondary : '#4b5563',
         nodeShadow: isDark ? '0 4px 6px rgba(0, 0, 0, 0.4)' : '0 4px 6px rgba(0, 0, 0, 0.1)',
         controlsBg: isDark ? '#334155' : '#f1f5f9',
         controlsBorder: isDark ? '#475569' : '#cbd5e1',

@@ -90,7 +90,9 @@ def check(value, schema, path, errors):
 def validate(crds, path):
     """Problems found in one file, as printable lines."""
     problems = []
-    for doc in yaml.safe_load_all(open(path)):
+    with open(path) as f:
+        docs = list(yaml.safe_load_all(f))
+    for doc in docs:
         if not doc:
             continue
         key = (doc['apiVersion'], doc['kind'])

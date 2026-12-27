@@ -17,13 +17,11 @@ import {
   type TopicFormData,
 } from '../utils/topicForm';
 import { useStrimziInstalled } from '../hooks/useStrimziInstalled';
+import { actionsColumn, kafkaClusterColumn, statusColumn } from './columns';
 import { StrimziNotInstalledMessage } from './StrimziNotInstalledMessage';
 import { ConfirmDialog } from './ConfirmDialog';
-import { ReadyChip } from './ReadyChip';
-import { readyChipProps } from '../utils/readyChip';
 import { Toast, ToastMessage } from './Toast';
 import { TopicFormModal } from './TopicFormModal';
-import { actionsCellValue, RowActions } from './RowActions';
 import { Authorized, useCreatableTargets } from './Authorized';
 
 /**
@@ -116,11 +114,8 @@ export function KafkaTopicList() {
     'name',
     'namespace',
     'cluster',
-    {
-      id: 'kafka-cluster',
-      label: 'Kafka cluster',
-      getValue: (item: KafkaTopic) => item.kafkaClusterName || '-',
-    },
+    statusColumn(),
+    kafkaClusterColumn(),
     {
       id: 'partitions',
       label: 'Partitions',
@@ -131,47 +126,30 @@ export function KafkaTopicList() {
       label: 'Replicas',
       getValue: (item: KafkaTopic) => item.replicas ?? '-',
     },
-    {
-      id: 'status',
-      label: 'Status',
-      getValue: (item: KafkaTopic) =>
-        readyChipProps(item.readyStatus, item.reconciliationPaused).label,
-      render: (item: KafkaTopic) => (
-        <ReadyChip status={item.readyStatus} paused={item.reconciliationPaused} />
-      ),
-    },
-    {
-      id: 'actions',
-      label: 'Actions',
-      gridTemplate: 'min-content',
-      getValue: actionsCellValue,
-      disableFiltering: true,
-      render: (item: KafkaTopic) => (
-        <RowActions>
-          <Authorized item={item} authVerb="patch">
-            <Button
-              size="small"
-              variant="contained"
-              color="primary"
-              sx={{ marginRight: 1 }}
-              onClick={() => openEditDialog(item)}
-            >
-              Edit
-            </Button>
-          </Authorized>
-          <Authorized item={item} authVerb="delete">
-            <Button
-              size="small"
-              variant="contained"
-              color="error"
-              onClick={() => setDeletingTopic(item)}
-            >
-              Delete
-            </Button>
-          </Authorized>
-        </RowActions>
-      ),
-    },
+    actionsColumn((item: KafkaTopic) => (
+      <>
+        <Authorized item={item} authVerb="patch">
+          <Button
+            size="small"
+            variant="contained"
+            color="primary"
+            onClick={() => openEditDialog(item)}
+          >
+            Edit
+          </Button>
+        </Authorized>
+        <Authorized item={item} authVerb="delete">
+          <Button
+            size="small"
+            variant="contained"
+            color="error"
+            onClick={() => setDeletingTopic(item)}
+          >
+            Delete
+          </Button>
+        </Authorized>
+      </>
+    )),
     'age',
   ];
 
@@ -180,6 +158,7 @@ export function KafkaTopicList() {
   return (
     <>
       <ResourceListView
+        id="strimzi-topics"
         title="Kafka Topics"
         resourceClass={KafkaTopic}
         columns={columns}

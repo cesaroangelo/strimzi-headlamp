@@ -28,7 +28,7 @@ const { state, fakeList, resource } = vi.hoisted(() => {
   const resource = (name: string, namespace: string, extra: object) => ({
     cluster: 'east',
     metadata: { name, namespace },
-    readyStatus: 'True',
+    jsonData: { metadata: { name, namespace } },
     ...extra,
   });
   return { state, fakeList, resource };
@@ -71,7 +71,7 @@ vi.mock('@kinvolk/headlamp-plugin/lib/components/common', async () => {
   return {
     SectionBox: fakes.FakeSectionBox,
     SimpleTable: fakes.FakeSimpleTable,
-    Link: ({ children }: { children: React.ReactNode }) => <a>{children}</a>,
+    Link: fakes.FakeLink,
   };
 });
 

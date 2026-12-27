@@ -9,12 +9,15 @@ import {
   SimpleTable,
 } from '@kinvolk/headlamp-plugin/lib/components/common';
 import { useParams } from 'react-router-dom';
+import { Kafka } from '../../resources/kafka';
 import { KafkaNodePool } from '../../resources/kafkaNodePool';
 import { getErrorMessage } from '../../utils/errors';
 import { Toast, ToastMessage } from '../Toast';
 import { RestartPodButton, RestartPoolAction, usePoolPods, type Pod } from './RestartPods';
 import { ScaleDialog } from './ScaleDialog';
+import { ActionButtons } from '../ActionButtons';
 import { Authorized } from '../Authorized';
+import { ResourceNameLink } from '../ResourceNameLink';
 
 function ResourcesSection({ pool }: { pool: KafkaNodePool }) {
   const resources = pool.spec?.resources;
@@ -92,19 +95,24 @@ export function KafkaNodePoolDetail(props: {
         actions={item =>
           item
             ? [
-                <Authorized key="scale" item={item} authVerb="patch">
-                  <Button size="small" variant="outlined" onClick={() => setScaling(item)}>
-                    Scale
-                  </Button>
-                </Authorized>,
-                <RestartPoolAction key="restart" pool={item} onDone={setToast} />,
+                <ActionButtons key="actions">
+                  <Authorized item={item} authVerb="patch">
+                    <Button size="small" variant="outlined" onClick={() => setScaling(item)}>
+                      Scale
+                    </Button>
+                  </Authorized>
+                  <RestartPoolAction pool={item} onDone={setToast} />
+                </ActionButtons>,
               ]
             : []
         }
         extraInfo={item =>
           item
             ? [
-                { name: 'Kafka cluster', value: item.kafkaClusterName || '-' },
+                {
+                  name: 'Kafka cluster',
+                  value: <ResourceNameLink to={Kafka} name={item.kafkaClusterName} from={item} />,
+                },
                 { name: 'Roles', value: item.roles.join(', ') || '-' },
                 { name: 'Replicas', value: item.replicas },
                 { name: 'Storage', value: item.storageDisplay },

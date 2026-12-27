@@ -20,10 +20,14 @@ import { KafkaConnector } from '../../resources/kafkaConnector';
 import { connectorTypeMeaning } from '../../utils/connectorActions';
 import { KafkaClusterLink } from '../KafkaClusterLink';
 import { isSecretLike } from '../../utils/secretKeys';
-import { ReadyChip } from '../ReadyChip';
+import { ActionButtons } from '../ActionButtons';
+import { ReadyStatus } from '../ReadyChip';
+import { ResourceNameLink } from '../ResourceNameLink';
 import { Toast, ToastMessage } from '../Toast';
 import { RestartButton } from './RestartButton';
-import { RuntimeStateChip, TasksSection, TraceDialog, type TraceTarget } from './TasksSection';
+import { StateButton } from './StateButton';
+import { DesiredStateChip, RuntimeStateChip } from './StateChips';
+import { TasksSection, TraceDialog, type TraceTarget } from './TasksSection';
 
 const MASK = '••••••••';
 
@@ -156,7 +160,14 @@ export function KafkaConnectorDetail(props: {
         cluster={props.cluster}
         withEvents
         actions={item =>
-          item ? [<RestartButton key="restart" connector={item} onDone={setToast} />] : []
+          item
+            ? [
+                <ActionButtons key="actions">
+                  <StateButton connector={item} onDone={setToast} />
+                  <RestartButton connector={item} onDone={setToast} />
+                </ActionButtons>,
+              ]
+            : []
         }
         extraInfo={item => {
           if (!item) return [];
@@ -164,14 +175,19 @@ export function KafkaConnectorDetail(props: {
           const autoRestarts = item.status?.autoRestart?.count;
           return [
             { name: 'Class', value: item.connectorClass || '-' },
-            { name: 'Connect cluster', value: item.connectClusterName || '-' },
+            {
+              name: 'Connect cluster',
+              value: (
+                <ResourceNameLink to={KafkaConnect} name={item.connectClusterName} from={item} />
+              ),
+            },
             {
               name: 'Kafka cluster',
               value: item.connectClusterName ? <ConnectorKafkaCluster connector={item} /> : '-',
             },
             { name: 'Type', value: connectorTypeMeaning(item.connectorType) },
             { name: 'Tasks max', value: item.tasksMax ?? '-' },
-            { name: 'Desired state', value: item.desiredState },
+            { name: 'Desired state', value: <DesiredStateChip state={item.desiredState} /> },
             { name: 'Runtime state', value: <RuntimeStateChip state={item.runtimeState} /> },
             {
               name: 'Failed tasks',
@@ -200,7 +216,7 @@ export function KafkaConnectorDetail(props: {
             },
             {
               name: 'Status',
-              value: <ReadyChip status={item.readyStatus} paused={item.reconciliationPaused} />,
+              value: <ReadyStatus resource={item.jsonData} />,
             },
           ];
         }}

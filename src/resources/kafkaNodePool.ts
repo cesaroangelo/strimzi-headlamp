@@ -1,6 +1,5 @@
 import { KubeObject, KubeObjectInterface } from '@kinvolk/headlamp-plugin/lib/k8s/cluster';
 import { formatStorage, type PoolStorage } from '../utils/nodePools';
-import { readyConditionStatus } from '../utils/resourceHelpers';
 import { CLUSTER_LABEL, StrimziStatus } from './common';
 
 /**
@@ -34,8 +33,9 @@ export class KafkaNodePool extends KubeObject<KafkaNodePoolInterface> {
   static apiName = 'kafkanodepools';
   static isNamespaced = true;
 
+  /** Name of the page's route, registered in `index.tsx`. */
   static get detailsRoute() {
-    return '/strimzi/nodepools/:namespace/:name';
+    return 'Kafka Node Pool';
   }
 
   get spec() {
@@ -44,10 +44,6 @@ export class KafkaNodePool extends KubeObject<KafkaNodePoolInterface> {
 
   get status() {
     return this.jsonData.status || {};
-  }
-
-  get readyStatus(): string | undefined {
-    return readyConditionStatus(this.jsonData);
   }
 
   /** Kafka cluster the pool belongs to. */

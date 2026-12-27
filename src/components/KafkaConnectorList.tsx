@@ -1,93 +1,67 @@
 import React from 'react';
-import { Button, Chip } from '@mui/material';
-import { useTheme } from '@mui/material/styles';
+import { Box, Tooltip } from '@mui/material';
 import {
   ResourceListView,
   type ColumnType,
   type ResourceTableColumn,
 } from '@kinvolk/headlamp-plugin/lib/components/common';
+import { KafkaConnect } from '../resources/kafkaConnect';
 import { KafkaConnector } from '../resources/kafkaConnector';
-import type { KafkaConnectorState } from '../resources/kafkaConnector';
-import { connectorTypeName } from '../utils/connectorActions';
-import { getErrorMessage } from '../utils/errors';
+import { connectorTypeName, simpleClassName } from '../utils/connectorActions';
 import { useStrimziInstalled } from '../hooks/useStrimziInstalled';
-import { StrimziNotInstalledMessage } from './StrimziNotInstalledMessage';
-import { ConfirmDialog } from './ConfirmDialog';
-import { readyChipProps } from '../utils/readyChip';
-import { ReadyChip } from './ReadyChip';
-import { Toast, ToastMessage } from './Toast';
+import { actionsColumn, FIT_CONTENT, statusColumn } from './columns';
 import { RestartButton } from './connectors/RestartButton';
-import { RuntimeStateChip } from './connectors/TasksSection';
-import { actionsCellValue, RowActions } from './RowActions';
-import { Authorized } from './Authorized';
-
-const STATE_CHIP_COLORS: Record<KafkaConnectorState, 'success' | 'warning' | 'default'> = {
-  running: 'success',
-  paused: 'warning',
-  stopped: 'default',
-};
+import { StateButton } from './connectors/StateButton';
+import { DesiredStateChip, FailedChip, RuntimeStateChip } from './connectors/StateChips';
+import { ResourceNameLink } from './ResourceNameLink';
+import { StrimziNotInstalledMessage } from './StrimziNotInstalledMessage';
+import { Toast, ToastMessage } from './Toast';
 
 /**
- * List view for `KafkaConnector` resources.
- *
- * Shows the desired state from the spec (the user-controlled column) and
- * the runtime state from `status.connectorStatus.connector.state` (what
- * Kafka Connect is actually doing). Pause / Resume actions are
- * single-field PATCHes against `spec.state` so they remain safe even on
- * connectors authored as YAML elsewhere. The patch goes through the
- * connector object, which knows the cluster it came from.
+ * List of KafkaConnector resources: the state Kafka Connect reports, and
+ * pause, resume and restart. The state the spec asks for and the most tasks
+ * are hidden at first, as the table is wide: the button already tells the
+ * first, and the user can show both from the table's column menu.
  */
 export function KafkaConnectorList() {
-  const theme = useTheme();
   const { ready, installed } = useStrimziInstalled();
 
   // All hooks must be called before any early return (Rules of Hooks).
   const [toast, setToast] = React.useState<ToastMessage | null>(null);
-  const [pendingState, setPendingState] = React.useState<{
-    connector: KafkaConnector;
-    targetState: KafkaConnectorState;
-  } | null>(null);
-
-  const patchState = async (connector: KafkaConnector, targetState: KafkaConnectorState) => {
-    try {
-      await connector.patch({ spec: { state: targetState } });
-      setToast({
-        message: `Connector "${connector.metadata.name}" set to ${targetState}`,
-        type: 'success',
-      });
-    } catch (err: unknown) {
-      setToast({
-        message: getErrorMessage(err) || `Failed to set connector to ${targetState}`,
-        type: 'error',
-      });
-    }
-  };
-
-  const confirmStateChange = async () => {
-    if (!pendingState) return;
-    const { connector, targetState } = pendingState;
-    setPendingState(null);
-    await patchState(connector, targetState);
-  };
-
-  const stateChip = (state: KafkaConnectorState) => (
-    <Chip
-      label={state}
-      variant={theme.palette.mode === 'dark' ? 'outlined' : 'filled'}
-      size="small"
-      color={STATE_CHIP_COLORS[state]}
-      sx={{ borderRadius: '4px', textTransform: 'capitalize' }}
-    />
-  );
 
   const columns: (ColumnType | ResourceTableColumn<KafkaConnector>)[] = [
     'name',
     'namespace',
     'cluster',
+    statusColumn(),
+    {
+      id: 'desired',
+      label: 'Desired state',
+      show: false,
+      gridTemplate: FIT_CONTENT,
+      getValue: (item: KafkaConnector) => item.desiredState,
+      render: (item: KafkaConnector) => <DesiredStateChip state={item.desiredState} />,
+    },
+    {
+      id: 'runtime',
+      label: 'Runtime state',
+      gridTemplate: FIT_CONTENT,
+      getValue: (item: KafkaConnector) =>
+        `${item.runtimeState ?? '-'}${item.failedTaskCount > 0 ? ` ${item.failedTaskCount} failed` : ''}`,
+      render: (item: KafkaConnector) => (
+        <Box sx={{ display: 'flex', gap: 0.5 }}>
+          <RuntimeStateChip state={item.runtimeState} />
+          <FailedChip count={item.failedTaskCount} />
+        </Box>
+      ),
+    },
     {
       id: 'connect-cluster',
       label: 'Connect cluster',
       getValue: (item: KafkaConnector) => item.connectClusterName || '-',
+      render: (item: KafkaConnector) => (
+        <ResourceNameLink to={KafkaConnect} name={item.connectClusterName} from={item} />
+      ),
     },
     {
       id: 'type',
@@ -99,75 +73,24 @@ export function KafkaConnectorList() {
       id: 'class',
       label: 'Class',
       getValue: (item: KafkaConnector) => item.connectorClass,
+      render: (item: KafkaConnector) => (
+        <Tooltip title={item.connectorClass} describeChild>
+          <span>{simpleClassName(item.connectorClass) || '-'}</span>
+        </Tooltip>
+      ),
     },
     {
       id: 'tasks',
       label: 'Tasks max',
+      show: false,
       getValue: (item: KafkaConnector) => item.tasksMax ?? '-',
     },
-    {
-      id: 'desired',
-      label: 'Desired state',
-      getValue: (item: KafkaConnector) => item.desiredState,
-      render: (item: KafkaConnector) => stateChip(item.desiredState),
-    },
-    {
-      id: 'runtime',
-      label: 'Runtime state',
-      getValue: (item: KafkaConnector) =>
-        `${item.runtimeState ?? '-'}${item.failedTaskCount > 0 ? ` ${item.failedTaskCount} failed` : ''}`,
-      render: (item: KafkaConnector) => (
-        <>
-          <RuntimeStateChip state={item.runtimeState} />
-          {item.failedTaskCount > 0 && (
-            <Chip
-              label={`${item.failedTaskCount} failed`}
-              size="small"
-              color="error"
-              variant="outlined"
-              sx={{ borderRadius: '4px', ml: 0.5 }}
-            />
-          )}
-        </>
-      ),
-    },
-    {
-      id: 'status',
-      label: 'Status',
-      getValue: (item: KafkaConnector) =>
-        readyChipProps(item.readyStatus, item.reconciliationPaused).label,
-      render: (item: KafkaConnector) => (
-        <ReadyChip status={item.readyStatus} paused={item.reconciliationPaused} />
-      ),
-    },
-    {
-      id: 'actions',
-      label: 'Actions',
-      gridTemplate: 'min-content',
-      getValue: actionsCellValue,
-      disableFiltering: true,
-      render: (item: KafkaConnector) => {
-        const desired = item.desiredState;
-        const targetState: KafkaConnectorState = desired === 'running' ? 'paused' : 'running';
-        const label = desired === 'running' ? 'Pause' : desired === 'paused' ? 'Resume' : 'Start';
-        return (
-          <RowActions>
-            <Authorized item={item} authVerb="patch">
-              <Button
-                size="small"
-                variant="contained"
-                color={targetState === 'paused' ? 'warning' : 'primary'}
-                sx={{ marginRight: 1 }}
-                onClick={() => setPendingState({ connector: item, targetState })}
-              >
-                {label}
-              </Button>
-            </Authorized>
-            <RestartButton connector={item} onDone={setToast} />
-          </RowActions>
-        );
-      },
-    },
+    actionsColumn((item: KafkaConnector) => (
+      <>
+        <StateButton connector={item} onDone={setToast} />
+        <RestartButton connector={item} onDone={setToast} />
+      </>
+    )),
     'age',
   ];
 
@@ -175,18 +98,12 @@ export function KafkaConnectorList() {
 
   return (
     <>
-      <ResourceListView title="Kafka Connectors" resourceClass={KafkaConnector} columns={columns} />
-      <ConfirmDialog
-        open={pendingState !== null}
-        title="Change connector state"
-        confirmLabel="Confirm"
-        confirmColor={pendingState?.targetState === 'paused' ? 'warning' : 'primary'}
-        onConfirm={confirmStateChange}
-        onCancel={() => setPendingState(null)}
-      >
-        Set connector <strong>{pendingState?.connector.metadata.name}</strong> to{' '}
-        <strong>{pendingState?.targetState}</strong>?
-      </ConfirmDialog>
+      <ResourceListView
+        id="strimzi-connectors"
+        title="Kafka Connectors"
+        resourceClass={KafkaConnector}
+        columns={columns}
+      />
       <Toast toast={toast} onClose={() => setToast(null)} />
     </>
   );

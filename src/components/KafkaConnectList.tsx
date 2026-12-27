@@ -5,9 +5,8 @@ import {
   type ResourceTableColumn,
 } from '@kinvolk/headlamp-plugin/lib/components/common';
 import { KafkaConnect } from '../resources/kafkaConnect';
-import { readyChipProps } from '../utils/readyChip';
-import { ReadyChip } from './ReadyChip';
 import { useStrimziInstalled } from '../hooks/useStrimziInstalled';
+import { statusColumn } from './columns';
 import { StrimziNotInstalledMessage } from './StrimziNotInstalledMessage';
 import { KafkaClusterLink } from './KafkaClusterLink';
 
@@ -28,6 +27,7 @@ export function KafkaConnectList() {
     'name',
     'namespace',
     'cluster',
+    statusColumn(),
     {
       id: 'version',
       label: 'Version',
@@ -55,20 +55,12 @@ export function KafkaConnectList() {
       label: 'Plugins',
       getValue: (item: KafkaConnect) => item.connectorPlugins.length,
     },
-    {
-      id: 'status',
-      label: 'Status',
-      getValue: (item: KafkaConnect) =>
-        readyChipProps(item.readyStatus, item.reconciliationPaused).label,
-      render: (item: KafkaConnect) => (
-        <ReadyChip status={item.readyStatus} paused={item.reconciliationPaused} />
-      ),
-    },
     'age',
   ];
 
   return (
     <ResourceListView
+      id="strimzi-connects"
       title="Kafka Connect Clusters"
       resourceClass={KafkaConnect}
       columns={columns}

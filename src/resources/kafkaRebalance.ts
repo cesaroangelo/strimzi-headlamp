@@ -50,8 +50,9 @@ export class KafkaRebalance extends KubeObject<KafkaRebalanceInterface> {
   static apiName = 'kafkarebalances';
   static isNamespaced = true;
 
+  /** Name of the page's route, registered in `index.tsx`. */
   static get detailsRoute() {
-    return '/strimzi/rebalances/:namespace/:name';
+    return 'Kafka Rebalance';
   }
 
   get spec(): KafkaRebalanceSpec {

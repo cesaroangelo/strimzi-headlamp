@@ -45,6 +45,8 @@ from the [Headlamp](https://headlamp.dev/) UI.
   cluster
 - **Several clusters** — every action goes to the cluster of the row you act on
 - **Permissions** — an action shows only when you may run it
+- **Status** — a resource that is not ready says why, in the operator's words:
+  hover its status in a list, or open its page
 
 ## Requirements
 
@@ -52,6 +54,9 @@ from the [Headlamp](https://headlamp.dev/) UI.
 - A cluster running the Strimzi operator. Both API versions work: `v1beta2` on
   Strimzi 0.x, and `v1` on Strimzi 1.0 and later. The plugin uses the one the
   cluster serves.
+- To view a Strimzi 0.x cluster and a 1.x one at the same time, Headlamp 0.47
+  or later. Older versions read both with the same API version, so the lists
+  miss the resources of one.
 
 ## Install
 
@@ -97,11 +102,13 @@ The package is also on npm as
   confirm a warning, and is kept only while the dialog is open. Connector
   config values that look like credentials stay masked until you ask for
   them.
-- Connect clusters, MirrorMaker 2, Bridges and pod sets are read-only: their
-  specs are easier to keep in YAML, and the operator owns the pod sets.
-- The topology view can edit the Kafka cluster and its node pools as JSON.
-  Saving sends the whole resource, not a patch, and fails if it changed
-  since you opened it.
+- The plugin has no form of its own for Connect clusters, MirrorMaker 2 and
+  Bridges: their specs are easier to keep in YAML. Headlamp's own buttons on
+  their pages still edit and delete them. Pod sets belong to the operator, so
+  the plugin only reads them.
+- The topology view can edit the Kafka cluster and its node pools as JSON, if
+  you may update them. Saving sends the whole resource, not a patch, and fails
+  if it changed since you opened it.
 
 ## Development
 

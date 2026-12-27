@@ -9,7 +9,7 @@ import { useParams } from 'react-router-dom';
 import { KafkaBridge } from '../../resources/kafkaBridge';
 import { bridgeDirection, formatDirection } from '../../utils/kafkaClients';
 import { KafkaClusterLink } from '../KafkaClusterLink';
-import { ReadyChip } from '../ReadyChip';
+import { ReadyStatus } from '../ReadyChip';
 
 /** Which way the Bridge moves data: its producer writes to Kafka, its consumer reads. */
 function directionText(bridge: KafkaBridge): string {
@@ -76,7 +76,7 @@ export function KafkaBridgeDetail(props: { namespace?: string; name?: string; cl
               { name: 'HTTP port', value: item.httpPort },
               {
                 name: 'Status',
-                value: <ReadyChip status={item.readyStatus} paused={item.reconciliationPaused} />,
+                value: <ReadyStatus resource={item.jsonData} />,
               },
             ]
           : []

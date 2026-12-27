@@ -1,5 +1,4 @@
 import React from 'react';
-import { Chip } from '@mui/material';
 import {
   ResourceListView,
   type ColumnType,
@@ -11,10 +10,10 @@ import {
   mirrorMakerSources,
   summariseConnectors,
 } from '../utils/mirrorMaker2';
-import { readyChipProps } from '../utils/readyChip';
 import { useStrimziInstalled } from '../hooks/useStrimziInstalled';
-import { ReadyChip } from './ReadyChip';
+import { statusColumn } from './columns';
 import { StrimziNotInstalledMessage } from './StrimziNotInstalledMessage';
+import { FailedChip } from './connectors/StateChips';
 import { MirrorClusterLinks } from './mirrormaker2s/ClusterLinks';
 
 /**
@@ -30,6 +29,7 @@ export function KafkaMirrorMaker2List() {
     'name',
     'namespace',
     'cluster',
+    statusColumn(),
     {
       id: 'reads-from',
       label: 'Reads from',
@@ -61,34 +61,17 @@ export function KafkaMirrorMaker2List() {
         if (summary.total === 0) return '-';
         return (
           <>
-            {summary.running}/{summary.total} running
-            {summary.failed > 0 && (
-              <Chip
-                label={`${summary.failed} failed`}
-                size="small"
-                color="error"
-                variant="outlined"
-                sx={{ borderRadius: '4px', ml: 0.5 }}
-              />
-            )}
+            {summary.running}/{summary.total} running <FailedChip count={summary.failed} />
           </>
         );
       },
-    },
-    {
-      id: 'status',
-      label: 'Status',
-      getValue: (item: KafkaMirrorMaker2) =>
-        readyChipProps(item.readyStatus, item.reconciliationPaused).label,
-      render: (item: KafkaMirrorMaker2) => (
-        <ReadyChip status={item.readyStatus} paused={item.reconciliationPaused} />
-      ),
     },
     'age',
   ];
 
   return (
     <ResourceListView
+      id="strimzi-mirrormaker2s"
       title="Kafka MirrorMaker 2"
       resourceClass={KafkaMirrorMaker2}
       columns={columns}

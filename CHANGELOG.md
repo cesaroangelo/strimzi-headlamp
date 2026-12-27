@@ -24,6 +24,15 @@ All notable changes to this project will be documented in this file.
   the one it writes to. The page of a Connect cluster lists its connectors
 - Connectors: their type, source or sink, in the list and on their page,
   with the Kafka cluster their Connect cluster uses
+- A resource that is not ready says why: its page shows the operator's message
+  next to the status, and a list shows it when you hover the status. The list
+  search finds it too
+- Topics, users, node pools and rebalances link to their Kafka cluster, and
+  connectors to their Connect cluster, in the lists and on the pages
+- Connectors: pause, resume and start on the connector page, not only in the
+  list
+- Kafka cluster page: a button opens the topology
+- Lists remember the columns you show or hide
 - Examples: an HTTP Bridge in the `kraft` use case, and a `mirror-maker-2`
   use case that copies `strimzi-demo-kraft` to `strimzi-demo-cc`
 
@@ -31,7 +40,7 @@ All notable changes to this project will be documented in this file.
 - Connect clusters: with the `v1beta2` API and no replicas in the spec, the
   replicas showed 0. Strimzi's default is 3
 - Resources that failed or were still being created showed the status
-  Unknown instead of Not Ready. Strimzi reports them with a `NotReady`
+  Unknown instead of Not ready. Strimzi reports them with a `NotReady`
   condition, not `Ready: False`
 - `examples/strimzi.sh uninstall` asks before it removes the operator and
   its CRDs, lists the Strimzi resources in other namespaces that go with
@@ -63,10 +72,26 @@ All notable changes to this project will be documented in this file.
 - A bootstrap Service of a listener linked to the wrong Kafka cluster when
   one cluster name is the start of another, such as `a` and `a-kafka-b`
 - A cleared goal list no longer leaves the hard goal check in a new rebalance
+- Lists cut off long states, such as "Not ready" and "Proposal ready", and the
+  number of failed tasks. The state columns are now as wide as their text
+- The topology offered to edit the Kafka cluster and its node pools to users
+  who may not update them. It now does only to those who may, and works with
+  the keyboard too
+- Error messages closed after four seconds. They now stay until you close them
+- Delete dialogs had the focus on Delete, so Enter deleted at once. The focus
+  is now on Cancel
+- States were hard to read in the dark theme, and blue ones in the light theme
 - `deploy/headlamp-minimal.yaml` lets Headlamp only get Secrets by name, not
   list them: listing would expose the content of every Secret
 
 ### Changed
+- Lists show the status next to the name. In a narrow window Headlamp hides
+  the columns on the right first, and the status was one of them
+- The connector list hides the desired state and the maximum number of tasks
+  at first, so it fits a laptop screen. The column menu of the table shows
+  them. The class shows without its package; hover it for the full name
+- A Connect cluster or MirrorMaker 2 with no version in its spec shows
+  "Operator default" instead of "N/A"
 - Tested with Headlamp 0.47. The plugin needed no change, and still asks for
   Headlamp 0.30 or later
 - `deploy/` runs Headlamp 0.47.0
